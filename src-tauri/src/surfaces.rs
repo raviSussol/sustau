@@ -49,6 +49,21 @@ pub const PAGES: [&str; 13] = [
 ];
 
 /// The app window (Activity + Settings). Created on first use, then hidden on close and reused.
+/// The app menu (shown while the window is open): Tauri's default, except that *Quit sustau* (⌘Q) is our own item,
+/// `app-quit`, so it can ask first (APP-12). The tray's menu handler gets the app menu's events too.
+/// Logging out or shutting down doesn't go through it.
+pub fn app_menu(app: &AppHandle) -> tauri::Result<()> {
+    use tauri::menu::{Menu, MenuItem, MenuItemKind};
+    let menu = Menu::default(app)?;
+    if let Some(MenuItemKind::Submenu(sustau)) = menu.items()?.into_iter().next() {
+        let quit = sustau.items()?.len().saturating_sub(1); // the default's last item is Quit
+        sustau.remove_at(quit)?;
+        sustau.append(&MenuItem::with_id(app, "app-quit", "Quit sustau", true, Some("CmdOrCtrl+Q"))?)?;
+    }
+    app.set_menu(menu)?;
+    Ok(())
+}
+
 pub fn open_window(app: &AppHandle, page: &str) {
     let page = if PAGES.contains(&page) { page } else { "today" };
     let win = match app.get_webview_window("main") {

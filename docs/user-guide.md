@@ -29,6 +29,7 @@ sustau lives in the menu bar and has no Dock icon, except while its window is op
   paused. The gear opens Settings; the button at the bottom right quits sustau, after asking (turn the question
   off in Settings › General › *Ask before quitting*).
 - **The menu** (right-click the item): *Take a break ▸*, snooze, pause, Settings and Quit (it asks in the panel).
+  In the window, ⌘Q asks too.
 - **The window** has two groups: **Activity** (Today, This week) and **Settings** (General, Breaks, Heads-up &
   alerts, Break screen, Sounds, Check-ins, Smart Pause, Discipline, Data & privacy, About). Changes apply at once,
   and pages with pop-ups have **Preview** buttons to see them.

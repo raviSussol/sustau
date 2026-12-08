@@ -264,3 +264,13 @@ button.kbd.rec.on { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accen
 /* ACC-4: the sheet's scrim doesn't blur what's under it */
 html.rt .sheetwrap { -webkit-backdrop-filter: none; background: rgba(8, 10, 24, .78); }
 .sheet:focus { outline: none; } /* the sheet takes focus as it opens (ACC-2); its controls show theirs */
+/* APP-12: Quit sustau? over the window */
+.quitsheet { width: min(360px, 100%); align-items: center; gap: 6px; padding: 26px 24px 18px; text-align: center; }
+.quitsheet .qic { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; color: var(--rose);
+                  background: rgba(240,138,143,.16); margin-bottom: 6px; }
+.quitsheet .qic .icon { width: 22px; height: 22px; }
+.quitsheet h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.quitsheet p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+.quitsheet .qbtns { display: flex; gap: 10px; margin: 16px 0 10px; }
+.quitsheet .qbtns button { min-width: 104px; }
+.quitsheet .qoff { font-size: 11.5px; color: var(--ink-3); }

@@ -149,7 +149,16 @@ pub fn act(app: &AppHandle, action: &str) {
             PANEL_QUIT.store(true, Ordering::Relaxed);
             return platform().show(Surface::Panel, &json!({}));
         }
-        "quit" | "quit-now" => return app.exit(0),
+        // the app menu's Quit (⌘Q in the window) asks in the window
+        "app-quit" if state.settings().ask_before_quit => {
+            if let Some(w) = app.get_webview_window("main").filter(|w| w.is_visible().unwrap_or(false)) {
+                let _ = w.emit("ask-quit", ());
+                return;
+            }
+            PANEL_QUIT.store(true, Ordering::Relaxed);
+            return platform().show(Surface::Panel, &json!({}));
+        }
+        "quit" | "app-quit" | "quit-now" => return app.exit(0),
         "close" => return,
         "break" => Intent::StartNow,
         "long" => Intent::StartLong,

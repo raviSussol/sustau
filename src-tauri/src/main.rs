@@ -258,6 +258,7 @@ fn main() {
             platform().resign_active();
 
             tray::build(app, &settings)?;
+            surfaces::app_menu(&handle)?;
             shortcuts::register(&handle, &settings);
             // The engine decides from here on: ticks, signals, intents → tray, panel, history.
             runner::spawn(handle.clone(), inbox, settings, saved);
