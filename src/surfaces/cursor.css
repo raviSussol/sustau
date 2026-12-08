@@ -1,0 +1,92 @@
+
+/* ── centre orb (176x176 clear window: only the chautari skeleton shows, PRE-2) */
+.orb { height: 100%; display: grid; place-items: center; align-content: center; gap: 6px;
+       background: radial-gradient(circle at 50% 44%, rgba(12,14,34,.34), rgba(12,14,34,.14) 40%, transparent 66%); }
+/* the halo: a dark hairline then a soft shadow round every stroke, so white lines read on white pages too */
+.omark { filter: drop-shadow(0 0 1px rgba(6,8,22,.95)) drop-shadow(0 0 1.5px rgba(6,8,22,.7)) drop-shadow(0 2px 5px rgba(6,8,22,.45)); }
+/* what draws the eye: a warm glow behind the canopy (its centre is 63.75 px down the 136 px mark) that swells and
+   settles each second */
+.ostage { position: relative; width: 136px; height: 136px; margin-top: -6px; }
+.ostage .omark { margin-top: 0; }
+.oglow { position: absolute; left: 50%; top: 63.75px; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%;
+  background: radial-gradient(rgba(245,179,66,.5), rgba(245,179,66,.14) 45%, transparent 70%); animation: glow 1s ease-out both; }
+.ostage.last .oglow { animation: glow-last 1.2s ease-out both; }
+@keyframes glow { 0% { opacity: .55; transform: scale(.82) } 30% { opacity: 1; transform: scale(1.06) } 100% { opacity: .7; transform: scale(.96) } }
+@keyframes glow-last { 0% { opacity: .6; transform: scale(.9) } 40% { opacity: 1; transform: scale(1.3) } 100% { opacity: .9; transform: scale(1.2) } }
+/* the chautari builds itself (see Cursor.tsx): pieces slide and drop in, the canopy lands with a squash */
+.omark { width: 136px; height: 136px; overflow: visible; margin-top: -6px; transition: filter .5s; }
+.omark .o-step1 { animation: slide-l .62s cubic-bezier(.3, 1.45, .5, 1) both .04s; }
+.omark .o-step2 { animation: slide-r .62s cubic-bezier(.3, 1.45, .5, 1) both .16s; }
+.omark .o-legs { stroke-dasharray: 1; animation: draw1 .3s ease-out both .5s; }
+.omark .o-trunk { transform-origin: 12px 18.5px; animation: trunk 1.05s both .3s; }
+.omark .o-canopy { transform-origin: 12px 15px; animation: drop .78s both .5s; }
+.omark .o-shadow { fill: rgba(0,0,0,.35); stroke: none; transform-origin: 12px 23px; animation: shadow .8s both .5s; }
+.omark .o-sway { transform-origin: 12px 21.5px; }
+.omark .o-lift, .omark .o-stretch { transition: transform .6s var(--spring); }
+.omark .o-stretch { transform-origin: 12px 18.5px; }
+.omark .o-beat { transform-origin: 12px 9px; }
+.omark .o-base { opacity: .3; }
+.omark .o-fill { stroke: var(--marigold); transform: rotate(90deg); transform-origin: 12px 9px; }
+.omark .o-hand { transform-origin: 12px 9px; animation: fade-in .3s ease-out both .85s; }
+.omark .o-hand rect { fill: #fff; stroke: none; filter: drop-shadow(0 0 .6px rgba(255,255,255,.9)); }
+.omark .o-marks { animation: fade-in .4s ease-out both .85s; }
+.omark .o-marks rect { fill: rgba(255,255,255,.42); stroke: none; }
+.omark .o-ripple { stroke: var(--marigold); stroke-width: .9; transform-origin: 12px 9px; animation: ripple-big 1s ease-out both; }
+.omark .o-digits { animation: pop-in .4s cubic-bezier(.3, 1.6, .5, 1) both .82s; transform-origin: 12px 9px; }
+.omark .o-digit { fill: #fff; stroke: none; font-family: var(--clock); font-size: 7.2px; font-weight: 700;
+                  text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.omark .o-digit.two { font-size: 5.6px; letter-spacing: -.2px; }
+.omark .o-digit.in { animation: digit-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.omark .o-digit.out { animation: digit-out .3s cubic-bezier(.5, 0, .9, .4) both; }
+.omark .o-leaves { --at: .84s; }
+.omark .o-leaves.drift { --at: 0s; }
+.omark .o-leaves path { fill: var(--marigold); stroke: none; opacity: 0; transform-origin: 12px 9px; animation: leaf .95s ease-out both; }
+.omark .o-leaves path.teal { fill: var(--accent); }
+.omark .o-leaves.drift path { animation: drift 1.5s cubic-bezier(.2, .7, .4, 1) both; }
+/* the last second: the canopy lifts off the trunk and glows, the trunk stretches after it */
+.omark.last .o-canopy { filter: drop-shadow(0 0 2px rgba(245,179,66,.8)); }
+.omark.last .o-lift { transform: translateY(-1.8px); }
+.omark.last .o-stretch { transform: scaleY(1.5); }
+@keyframes slide-l { from { opacity: 0; transform: translateX(-13px) } to { opacity: 1; transform: none } }
+@keyframes slide-r { from { opacity: 0; transform: translate(13px, -2px) } to { opacity: 1; transform: none } }
+@keyframes draw1 { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+@keyframes trunk {
+  0% { transform: scaleY(0); animation-timing-function: ease-out }
+  30% { transform: scaleY(1.14) } 42% { transform: scaleY(1) } 53% { transform: scaleY(1); animation-timing-function: ease-in }
+  60% { transform: scaleY(.7); animation-timing-function: ease-out } 77% { transform: scaleY(1.07) } 100% { transform: scaleY(1) } }
+@keyframes drop {
+  0% { opacity: 0; transform: translateY(-15px) scale(.55); animation-timing-function: cubic-bezier(.55, 0, .9, .5) }
+  44% { opacity: 1; transform: translateY(0) scale(1); animation-timing-function: ease-out }
+  60% { transform: translateY(.6px) scale(1.18, .82) } 78% { transform: translateY(-.7px) scale(.94, 1.07) } 100% { transform: none } }
+@keyframes shadow { 0% { opacity: 0; transform: scaleX(.4) } 44% { opacity: .5; transform: scaleX(.8) } 60% { opacity: 1; transform: scaleX(1.2) } 100% { opacity: .8; transform: none } }
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.4) } to { opacity: 1; transform: none } }
+@keyframes ripple-big { from { opacity: .8; transform: scale(1) } to { opacity: 0; transform: scale(2.3) } }
+@keyframes digit-in { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
+@keyframes digit-out { from { opacity: 1; transform: none } to { opacity: 0; transform: translateY(6px) } }
+@keyframes leaf {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.3) }
+  25% { opacity: 1 }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(var(--d)) rotate(160deg) scale(1.1) } }
+@keyframes drift {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(-3px) scale(.4) }
+  20% { opacity: 1 }
+  100% { opacity: 0; transform: translateY(-9px) rotate(var(--a)) translateY(var(--d)) rotate(-200deg) scale(1.2) } }
+@media (prefers-reduced-motion: reduce) { .omark *, .omark { animation: none !important; transition: none !important; } }
+.orb .lbl { margin-top: -10px; font-size: 13px; font-weight: 700; letter-spacing: .02em; animation: lbl .5s var(--spring) both 1s;
+            text-shadow: 0 0 1px rgba(6,8,22,.95), 0 0 2px rgba(6,8,22,.8), 0 1px 6px rgba(6,8,22,.6); }
+@keyframes lbl { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+
+/* ── cursor countdown (56x56 clear window: the skeleton in small) and huggers (pill, 40 high) */
+.countdown { position: relative; height: 100%; padding: 2px; display: grid; place-items: center; font-family: var(--clock); font-size: 22px; font-weight: 700;
+             background: radial-gradient(circle at 50% 50%, rgba(12,14,34,.5), rgba(12,14,34,.22) 45%, transparent 70%); }
+.countdown .cglow { position: absolute; left: 50%; top: 37.5%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+  background: radial-gradient(rgba(245,179,66,.5), rgba(245,179,66,.12) 45%, transparent 70%); animation: glow 1s ease-out both; }
+.countdown.last .cglow { animation: glow-last 1.2s ease-out both; }
+.countdown .cmark { position: relative; width: 100%; height: 100%; }
+.countdown .cmark .mark { width: 100%; height: 100%; filter: drop-shadow(0 0 .5px rgba(6,8,22,1)) drop-shadow(0 0 1px rgba(6,8,22,.85)) drop-shadow(0 1px 2px rgba(6,8,22,.5)); }
+.countdown .cnum { position: absolute; left: 0; right: 0; top: 37.5%; transform: translateY(-50%); display: flex; justify-content: center;
+                   font-size: 11.5px; line-height: 1; letter-spacing: -.02em; text-shadow: 0 0 1px rgba(6,8,22,.95), 0 0 3px rgba(6,8,22,.7); }
+.hugger { height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 10px; font-size: 13px; font-weight: 600; white-space: nowrap;
+           border-radius: 999px; background: rgba(18,22,48,.45); } /* ACC-6: the pill's text on glass over a white page */
+.hugger .icon { width: 22px; height: 22px; }

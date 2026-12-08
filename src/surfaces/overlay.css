@@ -1,0 +1,56 @@
+/* Break screen: one per display, over a native backdrop (frosted glass or blurred wallpaper) or dusk. */
+.overlay { position: relative; height: 100%; display: grid; place-items: center; text-shadow: 0 1px 14px rgba(0,0,0,.25); }
+/* ACC-6: frosted glass or a blurred wallpaper can be light (a white page behind): a dusk veil keeps the text readable */
+html[data-bg="frosted"] .overlay, html[data-bg="wallpaper"] .overlay { background: linear-gradient(rgba(18,22,48,.6), rgba(18,22,48,.6)); }
+html[data-bg="dusk"] .overlay { background:
+  radial-gradient(90% 70% at 20% 10%, rgba(53,112,138,.55), transparent 60%),
+  radial-gradient(70% 60% at 85% 90%, rgba(240,138,143,.16), transparent 65%),
+  linear-gradient(160deg, var(--dusk-1), #121633 70%); }
+.overlay > .card { text-align: center; width: min(640px, 90vw); }
+.overlay .clock { position: absolute; top: 28px; left: 0; right: 0; text-align: center; font-family: var(--clock); font-size: 15px;
+                  color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.overlay .clock .tag { margin-left: 10px; font-family: var(--ui); font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+                       padding: 3px 8px; border-radius: 999px; background: var(--btn); color: var(--ink); }
+.overlay .wordmark { position: absolute; bottom: 34px; left: 0; right: 0; text-align: center; font-size: 22px; color: var(--ink-3); }
+.overlay .hero { width: 112px; height: 112px; margin: 0 auto 2px; animation: rise .9s var(--spring) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.85) } to { opacity: 1; transform: none } }
+.overlay h1 { font-family: var(--display); font-style: italic; font-size: 58px; font-weight: 400; margin: 4px 0 4px; letter-spacing: -.005em; line-height: 1.05;
+              animation: rise .9s .08s var(--spring) both; }
+.overlay .msg { font-size: 18px; color: var(--ink-2); font-weight: 500; min-height: 1.3em; animation: rise .9s .14s var(--spring) both; }
+.overlay .big { font-family: var(--clock); font-size: 100px; font-weight: 300; letter-spacing: -.02em; margin: 8px 0 0; font-variant-numeric: tabular-nums;
+                animation: rise .9s .2s var(--spring) both; }
+.overlay .big.over { color: var(--marigold); }
+.overlay .sub { font-size: 14px; color: var(--ink-2); min-height: 1.2em; margin-bottom: 18px; }
+.overlay .actions { display: flex; gap: 10px; justify-content: center; align-items: center; animation: rise .9s .26s var(--spring) both; }
+.overlay .actions button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; }
+.overlay .actions .icon { width: 15px; height: 15px; }
+.overlay .actions kbd { font: 600 10.5px var(--ui); opacity: .6; letter-spacing: .04em; }
+.overlay .hint { opacity: 0; font-size: 13px; color: var(--ink-2); margin-top: 14px; transition: opacity .2s; }
+.overlay .hint.show { opacity: 1; }
+
+/* skip hold (DSC-1): the ring fills as the engine counts the hold down */
+.skip { position: relative; }
+.skip .ring { width: 15px; height: 15px; display: none; transform: rotate(-90deg); }
+.skip .ring circle { fill: none; stroke-width: 2.4; }
+.skip .ring .track { stroke: rgba(255,255,255,.22); }
+.skip .ring .fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.skip.held { opacity: .65; cursor: not-allowed; }
+.skip.held .ring { display: inline-block; }
+.skip.held:hover { background: var(--btn); }
+.shake { animation: shake .42s ease; }
+@keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
+/* Snooze ▾ (+1 / +5 min) */
+.snooze { position: relative; }
+.snooze .chev { width: 11px !important; height: 11px !important; transform: rotate(90deg); opacity: .7; transition: transform .2s; }
+.snooze .open .chev { transform: rotate(-90deg); }
+.snooze .menu { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translate(-50%, 4px); display: flex; gap: 6px; padding: 6px;
+                border-radius: 999px; background: rgba(255,255,255,.12); -webkit-backdrop-filter: blur(18px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 8px 30px rgba(0,0,0,.25); opacity: 0; pointer-events: none; visibility: hidden;
+                transition: opacity .15s, transform .2s var(--spring), visibility .15s; }
+/* closed, its buttons are out of the Tab order and hidden from VoiceOver too (ACC-2) */
+.snooze .menu.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); visibility: visible; }
+.snooze .menu button { padding: 6px 12px !important; font-size: 13px; white-space: nowrap; }
+
+/* your break types (TYP-5): the type's icon sits in the dial instead of the mark */
+.overlay .hero .centre > .icon { width: 72%; height: 72%; }
+.overlay .big.up { color: var(--ink); }

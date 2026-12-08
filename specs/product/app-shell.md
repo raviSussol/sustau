@@ -1,0 +1,163 @@
+# Menu bar and app shell
+
+sustau lives in the menu bar. The menu-bar item, its panel and menu, the app window, shortcuts and launch at login.
+
+## Requirements
+
+### APP-1 · A menu-bar app
+**Scope** v1
+
+No Dock icon, except while the app window (Activity / Settings) is open: then it's in the Dock and ⌘Tab like any
+app, so it's easy to get back to.
+
+**Acceptance**
+
+- **AC1** With the window closed sustau isn't in the Dock or ⌘Tab; with it open, it is in both; closing it takes it out again. → manual
+
+### APP-2 · The menu-bar item
+**Scope** v1 · **Default** icon and time
+
+The mark and a compact countdown ("12m", "45s"), or the icon alone, or the time alone. The mark shows the state:
+working (its ring filling), held, paused, off hours, on a break, away (APP-2a).
+
+**Settings** `menuBar`
+
+**Acceptance**
+
+- **AC1** The countdown is compact: minutes, then seconds in the last minute. → test `src-tauri/src/tray.rs::titles_are_compact`
+- **AC2** Each state has its mark. → test `src-tauri/src/tray.rs::icon_states`
+
+### APP-2a · Away in the menu bar
+**Scope** v1 · **Default** on
+
+Once you're away (ADB-2) the mark rests: its canopy becomes 12 dots that light up clockwise as the time away comes
+to a fresh start (*R*, ADB-3), with a small "z" beside it; all lit, the ring closes, so you can see you'll come back
+to a fresh start. No countdown beside it while away (it would be frozen). The panel says *Away for* with the time
+counting up, its ring filling the same way, and *Fresh start in 1:20* or *Fresh start when you're back*.
+
+**Acceptance**
+
+- **AC1** Away, the mark rests and its dots show how close a fresh start is; there's no countdown. → test `src-tauri/src/tray.rs::away_shows_rest_and_how_close_a_fresh_start_is`
+- **AC2** The panel, opened while away, counts the time away up and says when the fresh start comes. → manual
+
+### APP-3 · The panel
+**Scope** v1
+
+A left click opens a tinted glass panel under the menu-bar item, with keyboard focus:
+- the next break and the chautari in a ticking clock (it ticks while the count runs, stops when it stops), the
+  time rolling, the current hold's reason (SMP-9);
+- chips for today's screen time and breaks taken (they open Today and This week) and Smart Pause (it opens its
+  page);
+- tiles: **Break now ▸** (your break types and *Custom…*, TYP-2), **Long break**, **Snooze ▸** 5 / 10 / 15,
+  **Pause ▸** 30 m / 1 h / until tomorrow, or **Resume**;
+- a *Lunch is ready · Start* row while a scheduled type waits (TYP-9);
+- a footer with Settings (gear, bottom left), the सुस्ताउ wordmark, and Quit (bottom right).
+
+Keys: the arrows move between tiles, Tab, Return selects, Esc closes, B / S / P, ⌘, for Settings, ⌘Q. It closes on
+Esc, an action, a click outside or switching apps; clicking the item again toggles it. Focus goes back to your app
+when it closes.
+
+**Acceptance**
+
+- **AC1** A click opens the panel with focus, the arrows and letters work, and Esc, a click outside or an action closes it, giving focus back to the app in front. → manual
+- **AC2** Each tile and chip does what it says. → manual
+
+### APP-4 · The right-click menu
+**Scope** v1
+
+A compact native menu: **Take a break ▸** (your types, *Custom…*), snooze, pause.
+
+**Acceptance**
+
+- **AC1** The menu lists your break types, turned-off ones left out. → test `src-tauri/src/tray.rs::menu_lists_your_break_types`
+- **AC2** Each item works from a right click. → manual
+
+### APP-5 · The app window
+**Scope** v1
+
+One window, the same look on every OS, with a sidebar in two groups: **Activity** (Today, This week) and
+**Settings** (General, Breaks, Heads-up & alerts, Break screen, Sounds, Check-ins, Smart Pause, Discipline, Data &
+privacy, About). Changes apply at once. Pop-ups have Preview buttons. A plain-English summary of the rhythm sits on
+the Breaks page.
+
+**Acceptance**
+
+- **AC1** Settings files missing keys, with keys no longer known, or not JSON at all load with defaults for what's missing. → test `crates/sustau-core/src/settings.rs::json_uses_ui_keys_and_tolerates_old_files`
+- **AC2** Settings files from before lengths were in seconds are converted. → test `crates/sustau-core/src/settings.rs::files_from_before_seconds_are_converted`
+- **AC3** Every page opens from the sidebar, a change applies without restarting, and each Preview button shows its pop-up. → manual
+
+### APP-6 · Launch at login
+**Scope** v1 · **Default** on
+
+As the app's own login item. sustau turns it on by itself once, on its first launch; after that the switch
+(General) and System Settings › Login Items change it, and the switch shows what macOS has. If macOS waits for
+your OK, the row says so, with *Open Login Items*.
+
+**Acceptance**
+
+- **AC1** Installed in Applications, the first launch adds sustau to Login Items; turning the switch off removes it, and turning it off in System Settings shows as off. → manual
+
+### APP-7 · Global shortcuts
+**Scope** v1 · **Default** ⌃⌥B break now, ⌃⌥P pause / resume, ⌃⌥S snooze 5 min, ⌃⌥M panel; break types unassigned
+
+Take a break now, pause / resume, snooze 5 min, open the panel, and one per break type. Recorded on the General
+page (click, type the keys, Esc cancels, × removes). They need ⌘, ⌃ or ⌥ (or are a function key), and each keys is
+used once; a row says when macOS refused its keys. *Pause / resume* pauses until pressed again. A break type's
+shortcut goes when the type is deleted and sleeps while it's turned off. They work while a toast is up. The four
+fixed actions have defaults that can be re-recorded or removed (*Use ⌃⌥B* puts one back), and a removed one stays
+removed.
+
+**Settings** `shortcuts`
+
+**Acceptance**
+
+- **AC1** Shortcuts read like macOS writes them and map to the right key codes. → test `crates/sustau-core/src/shortcut.rs::shortcuts_parse_to_carbon_codes_and_read_like_macos`
+- **AC2** A shortcut needs a real modifier and a known key. → test `crates/sustau-core/src/shortcut.rs::a_shortcut_needs_a_real_modifier_and_a_known_key`
+- **AC3** Each shortcut is used once, for an action that exists. → test `crates/sustau-core/src/shortcut.rs::each_shortcut_is_used_once_for_an_action_that_exists`
+- **AC4** The fixed actions have defaults you can change or remove, and a removed one stays removed. → test `crates/sustau-core/src/shortcut.rs::the_fixed_actions_have_defaults_you_can_change_or_remove`
+- **AC5** A break type's shortcut follows the type. → test `crates/sustau-core/src/settings.rs::shortcuts_have_defaults_and_follow_your_break_types`
+- **AC6** Each default works from another app, also while a toast is up; a newly recorded one works at once. → manual
+
+### APP-8 · Debug page
+**Scope** v1
+
+A hidden page (⌥-click the panel's ring) with a live view of idle time, the engine's state, holds, and every Smart
+Pause signal.
+
+**Acceptance**
+
+- **AC1** ⌥-click on the panel's ring opens the Debug page, and its values change live. → manual
+
+### APP-9 · First-run onboarding
+**Scope** v1.x
+
+Interval, length, launch at login, on the first run.
+
+### APP-10 · Updates
+**Scope** v1.x · **Default** on
+
+Not in v1.0, where new versions come from the Releases page ([ADR 0006](../decisions/0006-no-updater-in-v1.md)). When
+built: sustau checks for a new version at launch and about once a day. When there is one, a toast says so with its version,
+*Install and restart* and *Later*; *Later* asks again the next day. Nothing installs or restarts until you choose
+it, and never during a break. Every update is signed, and one whose signature doesn't match is refused. About shows
+the version and *Check for updates*, which works with automatic checks off too. NFR-3 changes first: the update check becomes
+sustau's only network use, carrying nothing but the app's version, platform and architecture.
+
+**Settings** `autoUpdate`
+
+**Acceptance**
+
+- **AC1** With updates on, sustau checks at launch and then about every 24 hours; with them off, never on its own. → todo
+- **AC2** A newer version shows one toast with its version, *Install and restart* and *Later*; *Later* asks again the next day. → todo
+- **AC3** An update installs only when you choose it, and never while a break is on screen. → todo
+- **AC4** A download whose signature doesn't match the app's key is refused, and the running version carries on. → todo
+- **AC5** *Check for updates* in About says whether a newer version exists, also with automatic checks off. → todo
+
+### APP-11 · Languages
+**Scope** v1.x · **Default** follow macOS
+
+Everything sustau shows in English or नेपाली: follow macOS, English or Nepali, applied at once like any setting.
+Times, durations and day names in the chosen language; Devanagari digits as an option. No text is cut off in
+either language.
+
+**Settings** `language`

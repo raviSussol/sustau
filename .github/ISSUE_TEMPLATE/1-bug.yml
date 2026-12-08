@@ -1,0 +1,71 @@
+name: Bug report
+description: sustau did something it shouldn't, or didn't do something it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. A **security problem** goes privately instead: see [SECURITY.md](../blob/main/SECURITY.md).
+        What sustau should do is written down in [specs/](../tree/main/specs/product); if you know which part it breaks, say so.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you saw, and when. A screenshot or a short screen recording helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The steps, from a fresh launch if you can. Say if it happens every time or only sometimes.
+      placeholder: |
+        1. Set Settings › Discipline to Strict
+        2. Wait for a short break
+        3. Press Esc twice
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: sustau version
+      description: Settings › About.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      description: Apple menu › About This Mac.
+      placeholder: "macOS 26.1"
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Displays and anything else in play
+      description: How many displays, full-screen apps, a call or video, apps that keep the Mac awake…
+      placeholder: "Two displays; a Zoom call was on"
+  - type: textarea
+    id: trace
+    attributes:
+      label: Trace (optional)
+      description: |
+        For a break that misbehaved: quit sustau, run it from Terminal with
+        `SUSTAU_TRACE=1 /Applications/sustau.app/Contents/MacOS/sustau`, make it happen, and paste what it printed.
+        It names the apps that held breaks: remove anything you'd rather not share.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I've searched the open and closed issues, and this isn't one of them.
+          required: true

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sustau — icon concepts</title>
+<style>
+  :root {
+    --dusk-1: #1d2752; --dusk-2: #35708a;          /* Himalayan dusk: indigo → glacier teal */
+    --marigold: #f5b342;                            /* Sayapatri (Tihar garlands) */
+    --gurans: #c8323c;                              /* Lali Gurans, the national flower */
+    --stone: #efe6d6;                               /* chautari stone, warm off-white */
+    --pipal: #2f6b4f;                               /* pipal / bar leaves */
+    --crimson: #a51c30; --flag-blue: #003893;       /* flag colours */
+    font-family: -apple-system, system-ui, sans-serif; color: #1c1c1e; background: #f4f1ec;
+  }
+  body { margin: 0; padding: 40px clamp(16px, 5vw, 64px) 80px; }
+  h1 { font-weight: 650; margin: 0 0 4px; letter-spacing: -.01em; }
+  .sub { color: #6b6b70; margin: 0 0 32px; }
+  .np { font-family: "Kohinoor Devanagari", "Devanagari Sangam MN", "Noto Sans Devanagari", sans-serif; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .card { background: #fff; border-radius: 20px; padding: 22px; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.05); position: relative; }
+  .card.pick { box-shadow: 0 0 0 2px var(--dusk-2), 0 8px 24px rgba(0,0,0,.08); }
+  .badge { position: absolute; top: 16px; right: 16px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+           color: #fff; background: var(--dusk-2); padding: 4px 8px; border-radius: 999px; }
+  .appicon { width: 132px; height: 132px; border-radius: 29.5px; display: grid; place-items: center; margin-bottom: 18px;
+             box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 10px 24px rgba(0,0,0,.18); }
+  .appicon svg { width: 62%; height: 62%; }
+  h2 { font-size: 18px; margin: 0 0 2px; } h2 small { font-weight: 400; color: #6b6b70; }
+  p { line-height: 1.45; margin: 8px 0; font-size: 14px; }
+  .bars { display: grid; gap: 6px; margin-top: 14px; }
+  .bar { height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 0 10px;
+         font: 500 13px/1 -apple-system, system-ui; font-variant-numeric: tabular-nums; }
+  .bar svg { width: 16px; height: 16px; }
+  .bar.light { background: rgba(236,236,236,.95); color: #111; }
+  .bar.dark { background: #2b2b2e; color: #f2f2f2; }
+  .pc { font-size: 13px; color: #4a4a4f; }
+  section { margin-top: 44px; }
+  .row { display: flex; gap: 28px; flex-wrap: wrap; align-items: center; }
+  .sw { display: flex; gap: 10px; flex-wrap: wrap; }
+  .sw div { width: 120px; border-radius: 12px; overflow: hidden; background: #fff; font-size: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .sw i { display: block; height: 56px; }
+  .sw span { display: block; padding: 8px 10px; }
+
+  /* pre-break orb preview (same animation the spike uses) */
+  .stage { width: 420px; height: 260px; border-radius: 18px; display: grid; place-items: center; overflow: hidden;
+           background: linear-gradient(135deg, #8aa5b8, #c7b8a3 55%, #9d8f7f); position: relative; }
+  .stage::before { content: ""; position: absolute; inset: 22px 30px; border-radius: 10px; background: rgba(255,255,255,.55); }
+  .orb { position: relative; width: 168px; height: 168px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+         background: rgba(20,24,40,.38); backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
+         box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 18px 40px rgba(0,0,0,.25); animation: orb 4.2s cubic-bezier(.2,.9,.25,1) infinite; }
+  .orb .mark { width: 78px; height: 78px; margin-top: -14px; }
+  .orb .lbl { position: absolute; bottom: 30px; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+  .mark .base { opacity: .28; }
+  .mark .fill { stroke-dasharray: 37.7; stroke-dashoffset: 37.7; animation: fill 3s linear .5s infinite; transform: rotate(90deg); transform-origin: 12px 9px; }
+  .mark .trunk { transform-origin: 12px 18.5px; animation: grow 4.2s ease-out infinite; }
+  .mark .plat { stroke-dasharray: 14; stroke-dashoffset: 14; animation: draw 4.2s ease-out infinite; }
+  @keyframes orb { 0% { transform: scale(.6); opacity: 0 } 10%, 82% { transform: scale(1); opacity: 1 } 100% { transform: scale(1.5); opacity: 0 } }
+  @keyframes fill { 0% { stroke-dashoffset: 37.7 } 70%, 100% { stroke-dashoffset: 0 } }
+  @keyframes grow { 0%, 6% { transform: scaleY(0) } 20%, 100% { transform: scaleY(1) } }
+  @keyframes draw { 0%, 4% { stroke-dashoffset: 14 } 22%, 100% { stroke-dashoffset: 0 } }
+  @media (prefers-reduced-motion: reduce) { .orb, .mark * { animation: none !important; stroke-dashoffset: 0 !important; } }
+</style>
+</head>
+<body>
+<h1>sustau <span class="np">सुस्ताउ</span> — icon concepts</h1>
+<p class="sub"><span class="np">सुस्ताउनु</span> means to stop for a breather, to rest a while. Each concept works as a one-colour menu-bar glyph (shown at 16 pt), as an app icon, and as the animated pre-break orb.</p>
+
+<div class="grid">
+  <div class="card pick">
+    <span class="badge">Recommended</span>
+    <div class="appicon" style="background: linear-gradient(160deg, var(--dusk-1), var(--dusk-2));">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="9" r="6" stroke="var(--marigold)"/><path d="M12 15v3.5" stroke="var(--stone)"/>
+        <path d="M8 18.5h8M5 21.5h14M8 18.5l-1 3M16 18.5l1 3" stroke="var(--stone)"/></svg>
+    </div>
+    <h2>Chautari <small class="np">चौतारी</small></h2>
+    <p>The stone platform under a pipal or banyan tree where porters and travellers put down their load and <em>sustau</em>. It is the most literal image of the app's name.</p>
+    <p class="pc">+ The round canopy doubles as the <b>timer ring</b>: it fills as a break gets closer, in the menu bar, the toast and the orb.<br>+ Simple, calm, reads clearly at 16 pt, culturally specific without being religious.</p>
+    <div class="bars">
+      <div class="bar light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M12 15v3.5M8 18.5h8M5 21.5h14M8 18.5l-1 3M16 18.5l1 3"/></svg>18:42</div>
+      <div class="bar dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M12 15v3.5M8 18.5h8M5 21.5h14M8 18.5l-1 3M16 18.5l1 3"/></svg>18:42</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="appicon" style="background: linear-gradient(160deg, #1f4636, var(--pipal));">
+      <svg viewBox="0 0 24 24" fill="none" stroke="var(--stone)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 6C10 3.4 4.2 3.6 4.2 9.2c0 4.4 4.6 7.4 7 10.3L12 22.5l.8-3c2.4-2.9 7-5.9 7-10.3C19.8 3.6 14 3.4 12 6z" fill="rgba(239,230,214,.12)"/>
+        <path d="M12 2v4M12 6v12.5M12 10.5l-3.2-2M12 13.5l3.2-2" stroke="var(--marigold)"/></svg>
+    </div>
+    <h2>Pipal leaf <small class="np">पीपलको पात</small></h2>
+    <p>The heart-shaped leaf with its long drip tip. The pipal is the tree of the chautari, and the tree the Buddha (born in Lumbini) rested and meditated under.</p>
+    <p class="pc">+ Very elegant, organic, recognisable.<br>− Can read as a heart or a generic "eco" leaf at 16 pt; no natural place for a timer ring.</p>
+    <div class="bars">
+      <div class="bar light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C10 3.4 4.2 3.6 4.2 9.2c0 4.4 4.6 7.4 7 10.3L12 22.5l.8-3c2.4-2.9 7-5.9 7-10.3C19.8 3.6 14 3.4 12 6zM12 6v12.5"/></svg>18:42</div>
+      <div class="bar dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C10 3.4 4.2 3.6 4.2 9.2c0 4.4 4.6 7.4 7 10.3L12 22.5l.8-3c2.4-2.9 7-5.9 7-10.3C19.8 3.6 14 3.4 12 6zM12 6v12.5"/></svg>18:42</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="appicon" style="background: linear-gradient(170deg, #26306a 0%, #6c4f86 55%, #e48a6a 100%);">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="16" cy="7.5" r="3.2" stroke="var(--marigold)" fill="rgba(245,179,66,.25)"/>
+        <path d="M2.5 20 9 9.5l3.6 5.6L15 12l6.5 8z" stroke="var(--stone)" fill="rgba(29,39,82,.35)"/>
+        <path d="M7.4 12.1 9 13.2l1.4-1.2" stroke="var(--stone)"/></svg>
+    </div>
+    <h2>Himal at dawn <small class="np">हिमाल</small></h2>
+    <p>A sun rising behind two peaks. It says "look far away", the heart of the 20-20-20 eye rule, with the view every Nepali knows.</p>
+    <p class="pc">+ Beautiful as an app icon; the sun can be the timer dot.<br>− Mountain logos are common (many apps and brands use peaks).</p>
+    <div class="bars">
+      <div class="bar light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="7.5" r="3.2"/><path d="M2.5 20 9 9.5l3.6 5.6L15 12l6.5 8z"/></svg>18:42</div>
+      <div class="bar dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="7.5" r="3.2"/><path d="M2.5 20 9 9.5l3.6 5.6L15 12l6.5 8z"/></svg>18:42</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="appicon" style="background: linear-gradient(160deg, var(--crimson), #6e1022); box-shadow: inset 0 0 0 5px var(--flag-blue), 0 10px 24px rgba(0,0,0,.18);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="var(--stone)" stroke-width="1.3"><circle cx="12" cy="12" r="10"/>
+        <text x="12" y="16.6" text-anchor="middle" font-size="12.5" class="np" fill="var(--stone)" stroke="none">स</text></svg>
+    </div>
+    <h2>स monogram <small class="np">स</small></h2>
+    <p>The first letter of <span class="np">सुस्ताउ</span> inside a ring, in the crimson and blue of the flag. Typographic and very clearly Nepali.</p>
+    <p class="pc">+ Distinctive, and the ring can be the timer.<br>− Final art needs a licensed Devanagari font outlined to paths; less obvious meaning for non-Nepali colleagues.</p>
+    <div class="bars">
+      <div class="bar light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><text x="12" y="16.6" text-anchor="middle" font-size="12.5" class="np" fill="currentColor" stroke="none">स</text></svg>18:42</div>
+      <div class="bar dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><text x="12" y="16.6" text-anchor="middle" font-size="12.5" class="np" fill="currentColor" stroke="none">स</text></svg>18:42</div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <h2>Pre-break orb (Chautari)</h2>
+  <p class="sub">Shown in the centre of the screen for the last 3 seconds: the trunk grows, the platform draws in, the canopy ring fills, then the orb swells and dissolves as the break screen fades in. It doesn't take clicks or focus.</p>
+  <div class="row">
+    <div class="stage">
+      <div class="orb">
+        <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle class="base" cx="12" cy="9" r="6"/><circle class="fill" cx="12" cy="9" r="6" stroke="var(--marigold)"/>
+          <path class="trunk" d="M12 15v3.5"/><path class="plat" d="M8 18.5h8M5 21.5h14"/><path class="plat" d="M8 18.5l-1 3M16 18.5l1 3"/>
+        </svg>
+        <span class="lbl">Time to sustau</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Palette</h2>
+  <div class="sw">
+    <div><i style="background:linear-gradient(160deg,var(--dusk-1),var(--dusk-2))"></i><span>Himalayan dusk<br>#1d2752 → #35708a</span></div>
+    <div><i style="background:var(--marigold)"></i><span>Sayapatri marigold<br>#f5b342</span></div>
+    <div><i style="background:var(--gurans)"></i><span>Lali Gurans<br>#c8323c</span></div>
+    <div><i style="background:var(--stone)"></i><span>Chautari stone<br>#efe6d6</span></div>
+    <div><i style="background:var(--pipal)"></i><span>Pipal green<br>#2f6b4f</span></div>
+  </div>
+</section>
+</body>
+</html>

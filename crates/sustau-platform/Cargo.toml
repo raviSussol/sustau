@@ -1,0 +1,18 @@
+[package]
+name = "sustau-platform"
+description = "sustau's native layer: one Platform trait, a Swift implementation on macOS, a no-op stub elsewhere."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+build = "build.rs"
+
+[dependencies]
+serde_json.workspace = true
+
+[build-dependencies]
+swift-rs = { version = "1.0.9", features = ["build"] }
+
+[lints]
+workspace = true

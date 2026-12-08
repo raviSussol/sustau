@@ -1,0 +1,58 @@
+# Stage: effects to surfaces
+
+`src-tauri/src/stage.rs`, with `runner.rs` (the engine thread), `surfaces.rs` and `tray.rs`.
+
+The runner hands every break effect to the stage, which drives the surfaces and reports back only what the engine
+must know: `DismissToast` when the heads-up hides itself or is swiped, `ToastHover` while it's hovered or focused.
+
+## Menu-bar icon
+
+`tray.rs` (APP-2, APP-2a) draws an 18 pt template image per state: `Working(step of 48)`, `Held`, `Paused`,
+`OffHours`, `Break`, `Away(dots lit of 12)`. Away uses `UiModel.away_for` (seconds since the last input) over
+`UiModel.fresh_at` (the absence that makes a fresh start); a break that ended while you were away shows fully lit.
+The icon is set only when its state changes, so away redraws at most 12 times.
+
+## Events to the UI
+
+| Event | Payload | Surface |
+|---|---|---|
+| `toast` | `{kind: heads-up \| welcome \| ready \| smart \| keepawake \| history, preview, …}`; `ready` = `{id, name, icon}`; `welcome` may carry `maybe: {id, name, icon}` ("was that Lunch?"); `history` = `{problem}`, as `data_info` has it (HIS-9) | Toast (its words and buttons are built in `Toast.tsx`) |
+| `toast-tick` | `{secs, total}` | Toast countdown |
+| `countdown` | `{secs, total, run}` | Orb, cursor countdown |
+| `break` | `{view, progress}` at the start (also from `get_break`, for break screens made mid-break), `null` at the end. `view.kind` is short, long or own; own runs add `own: {id, name, icon, open}` and `messages` | Break screen |
+| `break-tick` | the engine's `Progress` (`elapsed, secs, skipIn, canEnd, overtime, canCancel`) | Break screen (skip-hold ring, End break, Cancel, overtime) |
+| `panel-open` | `{custom}` (true when the menu's *Custom…* opened it) | Panel |
+| `status` | the runner's `Status` (phase, next, held or holding, counts…), only when it changes, and only to the panel while it's open and the window while it's visible; each also gets the latest as it shows | Panel, Breaks page |
+| `smart` | live Smart Pause signals ([smart-pause.md](smart-pause.md)) | Debug page |
+| `check-in` | the view, or `null` ([check-ins.md](check-ins.md)) | Check-in |
+| `pill` | `{icon, text}` | Cursor pill |
+| `reject` | `{reason, intent}` | Break screen (the button shakes) |
+| `display` | `{reduceTransparency, increaseContrast, reduceMotion}` when one changes (also `get_display`) | Every surface (`html.rt`, `html.ic`; ACC-3/4/5) |
+
+Every button answers with `engine_intent {intent, preview}`.
+
+**Idle cost.** A hidden web view that re-renders every second costs about 2.5% CPU, so `status` goes only to who
+is looking (NFR-1). A status that arrives after a gap of more than 1.5 s shows without the digit roll, so a panel
+that opens doesn't animate its catch-up.
+
+## Rules the stage keeps
+
+- The heads-up stays 10 s, not counting time it's hovered or focused. Welcome back stays exactly the engine's 20 s
+  (`UNDO_FOR`).
+- One toast at a time: a heads-up replaces a greeting, never the other way round.
+- The history file's toast (HIS-9) is told once: it waits 3 s after launch (the toast's web view is still loading)
+  and until nothing else is on screen, a Smart Pause notice doesn't replace it, and a heads-up or another toast that
+  does puts it back, to show again when the screen is clear. *Got it*, ×, Esc, a swipe or 15 s of not being read
+  ends it.
+- All break screens of one break show the same message: `view.message` indexes the type's list, so messages rotate
+  without repeats.
+- Esc Esc (BRK-10) does nothing in Strict and, in Balanced, nothing until the engine's `skipIn` reaches 0.
+- A break type set to lock: the stage locks once the break screen has faded in.
+- **Ticks.** The runner ticks every second, and every 50 ms from 6 s before a break and while a countdown is up, so
+  countdown steps land on the second.
+
+## Previews
+
+Settings buttons and *Run demo* play a small script on the same surfaces with `preview: true`. Their intents come
+back to the stage, never to the engine, and a real break always takes over from a preview. Autotests drive
+previews with `gallery:<surface>` and `gallery:sound:<cue>` (`autotest.rs`).

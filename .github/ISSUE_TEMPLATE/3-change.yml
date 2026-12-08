@@ -1,0 +1,37 @@
+name: Change
+description: "Agreed work, ready to build: what changes and when it's done. For an idea still being discussed, use Idea."
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One change, built spec first ([specs/README.md](../blob/main/specs/README.md)): the requirements and their acceptance criteria, then tests, then code.
+  - type: input
+    id: requirements
+    attributes:
+      label: Requirements
+      description: The IDs this builds or changes, and the roadmap item.
+      placeholder: "HIS-9 · roadmap M6b, History file problems"
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: What changes
+      description: One line per part, in the person's words where you can. Link the spec files.
+      placeholder: |
+        Build HIS-9 (`specs/product/history.md`):
+        - **Damaged file:** set it aside beside a fresh one, never delete it.
+        - **Folder can't be written:** breaks carry on with the default settings.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      value: |
+        - `npm run check` passes.
+        - `npm run trace -- --todo` lists nothing for these requirements.
+        - The manual checks are done on a build.
+        - The roadmap item is ticked and `CHANGELOG.md` has a line for anything a user would notice.
+    validations:
+      required: true

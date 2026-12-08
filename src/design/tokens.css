@@ -1,0 +1,46 @@
+/* sustau design tokens: colour, type, motion. One look on every OS (specs/product/look-and-feel.md). */
+:root {
+  --ink: rgba(255, 255, 255, 0.96);
+  --ink-2: rgba(255, 255, 255, 0.78);   /* ACC-6 (was 0.66) */
+  --ink-3: rgba(255, 255, 255, 0.72);   /* ACC-6: 4.5:1 on every surface, glass over a white page included (was 0.42) */
+  --line: rgba(255, 255, 255, 0.1);
+  --accent: #7dd3c0;            /* glacier teal */
+  --marigold: #f5b342;          /* sayapatri */
+  --rose: #f08a8f;              /* lali gurans, softened for dark glass */
+  --violet: #a9a2f5;
+  --dusk-1: #1d2752;
+  --dusk-2: #35708a;
+  --btn: rgba(255, 255, 255, 0.12);
+  --btn-hover: rgba(255, 255, 255, 0.2);
+  /* ACC-4: the opaque surface glass becomes under Reduce Transparency (Surfaces.swift `solid`) */
+  --solid: #212645;
+  /* ACC-5: a control's or card's edge under Increase Contrast */
+  --edge: rgba(255, 255, 255, 0.62);
+  --spring: cubic-bezier(.2, .9, .25, 1);
+  /* Type: the Mac's own SF Pro for UI, SF Pro Rounded for numbers, an italic serif for headlines.
+     System fonts are drawn by macOS (never bundled); Windows falls back to Segoe UI Variable. */
+  --ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --display: "Instrument Serif", ui-serif, "New York", Georgia, serif;
+  --deva: "Tiro Devanagari Hindi", "Kohinoor Devanagari", serif;
+  /* the two panel-header faces: elegant label + calm, tabular clock */
+  --clock: ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI Variable Display", system-ui, sans-serif;
+  font-family: var(--ui);
+  font-feature-settings: "tnum";
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+html, body, #root { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; cursor: default; }
+* { box-sizing: border-box; }
+p { margin: 0; }
+.display { font-family: var(--display); font-style: italic; font-weight: 400; }
+.num { font-variant-numeric: tabular-nums; }
+.deva { font-family: var(--deva); font-weight: 400; letter-spacing: 0; }
+.eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* The macOS display options, as root classes (src/lib/display.ts). rm: Reduce Motion forced on for a preview. */
+html.rm *, html.rm *::before, html.rm *::after { animation: none !important; transition: none !important; }
+/* ACC-5 Increase Contrast: secondary text at full strength, every edge visible */
+html.ic { --ink-2: var(--ink); --ink-3: var(--ink); --line: rgba(255, 255, 255, 0.45); }

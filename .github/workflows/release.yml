@@ -1,0 +1,68 @@
+# A tag v<version> checks, builds the app for Apple silicon (ADR 0007) and its .dmg, verifies them and makes a draft
+# GitHub Release with the version's CHANGELOG section as its notes; a person publishes it (specs/design/release.md).
+# No secrets: the app is ad-hoc signed and has no updater (ADR 0006). macOS minutes count ten times against a private
+# repository's allowance, so this runs only on a tag, on check.yml's runner, restoring check.yml's caches without
+# saving its own (a tag's cache is never read by another tag).
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # the draft release
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always # as in check.yml: part of the Cargo cache's key
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # Before anything costly: every file names the same version, and the tag is v + that version.
+      - run: node scripts/version.mjs --tag "$GITHUB_REF_NAME"
+
+      # check.yml's toolchain; the runner is Apple silicon, so aarch64-apple-darwin is its own target.
+      - name: Rust
+        run: |
+          rust=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
+          rustup toolchain install "$rust" --profile minimal --component rustfmt,clippy,llvm-tools
+          rustup default "$rust"
+          rustc --version
+          xcodebuild -version
+
+      # check.yml's Cargo cache (from main): the same key, restored only.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: check
+          save-if: false
+
+      - run: npm ci --no-audit --no-fund
+
+      - run: npm run check
+
+      # No v1 acceptance criterion still to build.
+      - run: npm run trace -- --release
+
+      # sustau.app for Apple silicon, ad-hoc signed, and sustau-<version>.dmg with its .sha256; the script verifies the
+      # architecture, the minimum macOS and the signature of the app and of the app inside the .dmg.
+      - run: npm run release:build
+
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          dmg=target/aarch64-apple-darwin/release/bundle/dmg/sustau-$version.dmg
+          node scripts/version.mjs --notes "$version" >"$RUNNER_TEMP/notes.md"
+          prerelease=
+          case $version in *-*) prerelease=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" --draft $prerelease --verify-tag --title "sustau $version" \
+            --notes-file "$RUNNER_TEMP/notes.md" "$dmg" "$dmg.sha256"

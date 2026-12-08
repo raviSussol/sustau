@@ -1,0 +1,22 @@
+//! sustau core: everything that decides *what* happens, with no Tauri and no OS APIs.
+//!
+//! - [`settings`]: the user's settings (typed, serde, defaults from `specs/product/`).
+//! - [`history`]: the local SQLite history (segments, events, kv) and the stats read from it.
+//! - [`time`]: local-day arithmetic (a day starts at 04:00) and human formatting.
+//! - [`engine`]: the break engine, a pure state machine (`Engine::reduce`), and a simulator for it.
+//! - [`sound`]: the break sounds, synthesised (no recorded audio ships).
+//! - [`smart`]: Smart Pause, what the native layer observed → holds (mic delays, exclusions, video, apps, typing).
+//! - [`checkin`]: check-ins (blink, sit up tall, your own), small wordless nudges between breaks.
+
+pub mod checkin;
+pub mod engine;
+pub mod history;
+pub mod settings;
+pub mod shortcut;
+pub mod smart;
+pub mod sound;
+pub mod time;
+
+pub use engine::{Effect, Engine, Input, Intent, Now};
+pub use history::History;
+pub use settings::Settings;

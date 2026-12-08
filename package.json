@@ -1,0 +1,40 @@
+{
+  "name": "sustau",
+  "private": true,
+  "version": "1.0.0-rc.1",
+  "description": "A menu-bar break reminder for macOS",
+  "license": "Apache-2.0",
+  "author": "Ravi Shrestha <rvreturn@gmail.com>",
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "release:build": "scripts/release/build.sh",
+    "check": "node scripts/version.mjs && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && npm run typecheck && npm run test:ui && npm run trace && node scripts/notices.mjs --check",
+    "trace": "node scripts/trace.mjs",
+    "notices": "node scripts/notices.mjs",
+    "versions": "node scripts/version.mjs",
+    "preview": "scripts/preview/scenarios.sh",
+    "sim": "cargo run -q -p sustau-core --bin sustau-sim --",
+    "vite:dev": "vite",
+    "vite:build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit -p .",
+    "test:ui": "vitest run",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@fontsource/tiro-devanagari-hindi": "^5.3.0",
+    "@tauri-apps/api": "^2.13.0",
+    "solid-js": "^1.9.20"
+  },
+  "devDependencies": {
+    "@solidjs/testing-library": "^0.8.10",
+    "@tauri-apps/cli": "^2.13.0",
+    "jsdom": "^29.1.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-solid": "^2.11.17",
+    "vitest": "^5.1.2"
+  }
+}

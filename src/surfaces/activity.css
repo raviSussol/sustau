@@ -1,0 +1,105 @@
+
+/* ── Activity (Today / This week). Card surface ≈ #1d2134, the surface the chart palette was validated on. */
+.win nav .group { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding: 12px 10px 4px; }
+.win nav .group:first-child { padding-top: 0; }
+.icon.flip { transform: scaleX(-1); }
+.win .ahead { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 34px 14px; }
+.win .ahead h1 { font-family: var(--display); font-style: italic; font-weight: 400; font-size: 38px; margin: 0; letter-spacing: -.005em; line-height: 1.1; }
+.win .ahead p { color: var(--ink-2); font-size: 13.5px; margin-top: 2px; }
+.win .arrows { display: flex; gap: 6px; }
+.win .arrows .round { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--line); }
+.win .arrows .round:disabled { opacity: .3; cursor: default; }
+.win .arrows .icon { width: 16px; height: 16px; }
+
+.win .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.win .stat { border-radius: 16px; background: rgba(255,255,255,.045); box-shadow: inset 0 0 0 1px var(--line); padding: 14px 16px 14px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.win .stat .label { font-size: 10px; font-weight: 600; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; color: var(--ink-3); }
+/* hero numbers: proportional figures, light weight (dataviz: stat tiles) */
+.win .stat .value { font-family: var(--clock); font-weight: 400; font-size: 30px; letter-spacing: -.02em; line-height: 1.15; font-feature-settings: "tnum" 0; margin-top: 4px; white-space: nowrap; }
+.win .stat .sub { font-size: 11px; letter-spacing: -.005em; color: var(--ink-3); font-weight: 450; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win .meter { height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); margin: 4px 0 2px; overflow: hidden; }
+.win .meter span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+
+.win .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.win .chart { border-radius: 16px; background: rgba(255,255,255,.045); box-shadow: inset 0 0 0 1px var(--line); padding: 14px 16px 16px; min-width: 0; }
+.win .chead { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+.win .chead h3 { font-size: 14px; font-weight: 700; margin: 0; }
+.win .csub { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+.win .cright { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.win .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--ink-2); }
+.win .legend span { display: inline-flex; align-items: center; gap: 5px; }
+.win .legend i { width: 9px; height: 9px; border-radius: 3px; }
+
+/* day strip: one lane; segments with a 2 px surface gap, 4 px rounded ends; away = bare track */
+.win .strip { padding: 2px 0 0; }
+.win .track { position: relative; height: 30px; border-radius: 6px; background: rgba(255,255,255,.05); }
+.win .tl-seg { position: absolute; top: 3px; bottom: 3px; border-radius: 4px; outline: none; }
+.win .tl-seg.k-break { top: 0; bottom: 0; z-index: 1; box-shadow: 0 0 0 2px #1d2134; }
+.win .tl-seg:hover, .win .tl-seg:focus-visible { filter: brightness(1.18); }
+/* your breaks (TYP-8): the name inside when it fits; a type that counts as away is a quiet outlined block */
+.win .tl-seg em { position: absolute; inset: 0; display: grid; place-items: center; font: 600 10.5px var(--ui); font-style: normal;
+                  color: #1d2134; white-space: nowrap; overflow: hidden; pointer-events: none; }
+.win .tl-seg.named { top: 3px; bottom: 3px; z-index: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+.win .tl-seg.named em { color: var(--ink-2); }
+.win .now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 2px; z-index: 2; }
+.win .axis { position: relative; height: 18px; margin-top: 6px; }
+.win .axis span { position: absolute; transform: translateX(-50%); font-size: 10.5px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.win .axis span:first-child { transform: none; }
+.win .axis span:last-child { transform: translateX(-100%); }
+
+/* columns: hairline grid, bars ≤ 24 px with rounded data-ends anchored to the baseline */
+.win .columns { position: relative; height: 168px; margin: 6px 0 0 26px; }
+.win .grid { position: absolute; inset: 0 0 22px 0; }
+.win .grid div { position: absolute; left: 0; right: 0; border-top: 1px solid rgba(255,255,255,.07); }
+.win .grid div:first-child { border-top-color: rgba(255,255,255,.2); }
+.win .grid span { position: absolute; right: calc(100% + 6px); transform: translateY(-50%); font-size: 10.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.win .bars { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, 1fr); }
+.win .slot { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 22px; outline: none; border-radius: 6px; }
+.win .slot:hover, .win .slot:focus-visible { background: rgba(255,255,255,.04); }
+.win .col, .win .stack { width: min(24px, 60%); border-radius: 4px 4px 0 0; position: relative; }
+.win .stack { display: flex; flex-direction: column; gap: 2px; }
+.win .stack div { border-radius: 4px 4px 0 0; min-height: 3px; }
+.win .stack div + div { border-radius: 0; }
+.win .col em { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-style: normal; font-size: 10.5px; font-weight: 560; color: var(--ink-2); white-space: nowrap; }
+.win .xl { position: absolute; bottom: 2px; font-size: 11px; color: var(--ink-3); }
+.win .xl.today { color: var(--ink); font-weight: 600; }
+
+/* heatmap: one hue, 5 ordinal steps; zero = bare track */
+.win .heat { display: flex; flex-direction: column; gap: 2px; }
+.win .hrow { display: grid; grid-template-columns: 34px repeat(16, 1fr); gap: 2px; align-items: center; }
+.win .hl { font-size: 11px; color: var(--ink-3); }
+.win .cell { height: 20px; border-radius: 4px; background: rgba(255,255,255,.05); outline: none; }
+.win .cell:not(.lbl):hover, .win .cell:not(.lbl):focus-visible { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.win .cell.lbl { background: none; height: 16px; font-size: 10.5px; color: var(--ink-3); white-space: nowrap; overflow: visible; }
+.win .scale { display: flex; align-items: center; gap: 2px; justify-content: flex-end; margin-top: 8px; font-size: 10.5px; color: var(--ink-3); }
+.win .scale i { width: 16px; height: 10px; border-radius: 3px; }
+.win .scale span { margin: 0 6px; }
+
+.win .ctable { max-height: 260px; overflow: auto; }
+.win table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.win th { text-align: left; font-weight: 600; color: var(--ink-3); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; padding: 4px 8px 6px 0; position: sticky; top: 0; background: #1d2134; }
+.win td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); color: var(--ink-2); }
+.win .r { text-align: right; }
+.win td.day { white-space: nowrap; }
+.win .heat-t th, .win .heat-t td { padding-right: 4px; font-size: 10.5px; }
+
+.win .blist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 220px; overflow-y: auto; }
+.win .blist li { display: grid; grid-template-columns: 66px 1fr auto; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 12.5px; }
+.win .blist li:first-child { border-top: 0; }
+.win .blist .t { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.win .blist .k { font-weight: 540; }
+.win .blist small { font-weight: 440; color: var(--ink-3); font-size: 12px; }
+.win .blist .o { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--ink-2); }
+.win .blist .o .icon { width: 13px; height: 13px; color: var(--accent); }
+.win .blist li.skipped .o .icon { color: var(--ink-3); }
+.win .blist li.skipped .k { color: var(--ink-2); font-weight: 460; }
+
+.win .insights { display: flex; flex-direction: column; gap: 10px; }
+.win .insights p { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px; font-weight: 500; line-height: 1.5; color: var(--ink-2); }
+.win .insights .icon { width: 15px; height: 15px; flex: none; margin-top: 2px; color: var(--marigold); }
+.win .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; user-select: text; word-break: break-all; }
+
+.tip { position: fixed; z-index: 50; transform: translate(-50%, calc(-100% - 8px)); pointer-events: none; padding: 6px 10px; border-radius: 9px;
+       background: rgba(10,12,24,.94); box-shadow: 0 6px 20px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.12); white-space: nowrap; display: flex; flex-direction: column; gap: 1px; }
+.tip b { font-size: 13px; font-weight: 640; }
+.tip span { font-size: 11px; color: var(--ink-2); }

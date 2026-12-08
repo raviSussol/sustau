@@ -1,0 +1,53 @@
+# `npm run check` (rustfmt, clippy -D warnings, cargo test, tsc, requirement trace) on a macOS runner
+# (specs/design/release.md, CI). macOS minutes count ten times against a private repo's allowance, so this job runs
+# the check and nothing else, with Cargo and npm caches.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # The Xcode 27 image (macOS 27, arm64): the Swift package (crates/sustau-platform/native) and Tauri's macOS code
+    # only build on macOS. It runs the image's default Xcode 27.x.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v7
+
+      # The project's minimum Rust (`rust-version` in Cargo.toml), not the image's newer stable, so clippy and
+      # rustfmt here match a local `npm run check`. llvm-tools: swift-rs promotes the Swift @_cdecl exports, which
+      # Xcode 27 makes local in a static library, with its llvm-objcopy.
+      - name: Rust
+        run: |
+          rust=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
+          rustup toolchain install "$rust" --profile minimal --component rustfmt,clippy,llvm-tools
+          rustup default "$rust"
+          rustc --version
+          xcodebuild -version
+          swift --version
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      # No `vite build` first: without the `custom-protocol` feature (only `tauri build` turns it on),
+      # `generate_context!` loads the UI from devUrl and doesn't need dist/, so clippy and the tests build without it.
+      - run: npm run check

@@ -1,0 +1,106 @@
+
+/* ── menu-bar panel (340x452) */
+.panel { height: 100%; padding: 18px 14px 12px; display: flex; flex-direction: column; gap: 14px; border-radius: 18px; }
+.panel { background:
+  radial-gradient(130% 70% at 0% 0%, rgba(53,112,138,.48), transparent 62%),
+  radial-gradient(90% 60% at 100% 100%, rgba(200,50,60,.16), transparent 65%),
+  linear-gradient(rgba(16,20,46,.6), rgba(16,20,46,.6)); } /* ACC-6: dark enough over the glass on a white page */
+.panel header { display: flex; gap: 14px; align-items: center; padding: 0 4px; }
+.panel .ringwrap { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: rgba(255,255,255,.08);
+                   box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.panel .pmark { width: 46px; height: 46px; }
+/* a small regular label over a bold rounded clock */
+.panel .lead { font-family: var(--ui); font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); line-height: 1.2; margin-bottom: 1px; }
+.panel .time { font-family: var(--clock); font-size: 40px; font-weight: 700; letter-spacing: .005em; line-height: 1.05;
+               font-variant-numeric: lining-nums tabular-nums; }
+.panel .chips { display: flex; gap: 6px; padding: 0 2px; }
+.panel .chips button { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 5px 9px 5px 7px;
+                     border-radius: 999px; background: rgba(255,255,255,.08); color: var(--ink-2); }
+.panel .chips .icon { width: 13px; height: 13px; opacity: .8; }
+.panel .chips button:hover, .panel .chips button.sel { background: rgba(255,255,255,.16); color: var(--ink); }
+.panel .chips button.on { color: #ffb4a8; }
+.panel .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile { position: relative; display: grid; grid-template-rows: auto auto auto; justify-items: start; gap: 2px; text-align: left;
+        padding: 12px 12px 11px; border-radius: 16px; background: rgba(255,255,255,.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+.tile:hover { background: rgba(255,255,255,.07); }
+.tile.sel { background: rgba(255,255,255,.11); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+.tile.pressed { transform: scale(.96); }
+.tile.open { background: rgba(255,255,255,.13); }
+.tile .ic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 6px;
+  background-color: rgba(16,20,46,.5); /* ACC-6: a dark base, so the icon reads at 3:1 even over a white page */ }
+.tile .ic .icon { width: 20px; height: 20px; }
+.tone-marigold .ic { background-image: linear-gradient(rgba(245,179,66,.2), rgba(245,179,66,.2)); color: var(--marigold); }
+.tone-teal .ic { background-image: linear-gradient(rgba(125,211,192,.18), rgba(125,211,192,.18)); color: var(--accent); }
+.tone-violet .ic { background-image: linear-gradient(rgba(169,162,245,.2), rgba(169,162,245,.2)); color: var(--violet); }
+.tone-rose .ic { background-image: linear-gradient(rgba(240,138,143,.2), rgba(240,138,143,.2)); color: var(--rose); }
+.tile .lbl { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; }
+.tile .chev { width: 14px; height: 14px; opacity: .5; transition: transform .2s; }
+.tile.open .chev { transform: rotate(90deg); }
+.tile .hint { font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
+.tile kbd { position: absolute; top: 10px; right: 11px; margin: 0; }
+.panel .subs { display: flex; gap: 6px; max-height: 0; opacity: 0; overflow: hidden; transition: max-height .25s var(--spring), opacity .2s; }
+.panel .subs.show { max-height: 40px; opacity: 1; }
+.panel .subs button { flex: 1; padding: 8px 6px; font-size: 12.5px; background: rgba(255,255,255,.08); border-radius: 12px; }
+.panel .subs button.sel { background: rgba(255,255,255,.2); }
+/* out of snoozes (DSC-2/3): the row says why instead of offering times */
+.panel .subs.out { align-items: center; }
+.panel .subs .why { flex: 1.6; display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1.25; color: var(--ink-2); }
+.panel .subs .why .icon { flex: none; width: 15px; height: 15px; opacity: .8; }
+.panel .subs.out button { flex: 1; white-space: nowrap; }
+.tile.off .ic, .tile.off .lbl { opacity: .5; }
+.panel footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; }
+.panel .round { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; background: transparent; color: var(--ink-2); }
+.panel .round .icon { width: 19px; height: 19px; }
+.panel .round.sel, .panel .round:hover { background: rgba(255,255,255,.14); color: var(--ink); }
+.panel .round:first-child.sel .icon, .panel .round:first-child:hover .icon { animation: spin 1.2s var(--spring); }
+@keyframes spin { to { transform: rotate(90deg) } }
+.panel .wordmark { font-size: 19px; color: var(--ink-3); cursor: default; }
+/* Break now ▸ (TYP-2): a glass menu over the lower tiles; scrolls when you have many types */
+.panel .tilewrap { position: relative; }
+.panel .tiles.covered .tile:nth-child(n+3) { opacity: .12; transition: opacity .15s; }
+.panel .pmark.own { width: 34px; height: 34px; color: var(--marigold); }
+.panel .bmenu { position: absolute; left: 0; right: 0; top: calc(50% + 4px); max-height: 168px; overflow-y: auto; z-index: 3;
+                display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border-radius: 16px;
+                background: rgba(34,38,66,.97); -webkit-backdrop-filter: blur(20px);
+                box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 14px 40px rgba(0,0,0,.4); animation: pop .2s var(--spring) both; }
+.panel .bmenu > button { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border-radius: 11px; text-align: left;
+                         font-size: 13px; background: rgba(255,255,255,.06); }
+.panel .bmenu > button.sel { background: rgba(255,255,255,.18); }
+.panel .bmenu > button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel .bmenu .icon { flex: none; width: 16px; height: 16px; color: var(--marigold); }
+.panel .bmenu::-webkit-scrollbar { width: 0; }
+/* Custom…: a length and a unit (TYP-3) */
+.panel .custom { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 2px 0 2px 6px; }
+.panel .custom .clbl { flex: 1; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.panel .custom input { width: 52px; padding: 6px 8px; border-radius: 9px; border: 0; background: rgba(0,0,0,.3); color: var(--ink);
+                       font: 600 13px var(--ui); text-align: right; font-variant-numeric: tabular-nums; outline: none; }
+.panel .custom input:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.panel .custom input::-webkit-inner-spin-button { display: none; }
+.panel .custom .units { display: flex; padding: 2px; border-radius: 9px; background: rgba(0,0,0,.25); }
+.panel .custom .units button { padding: 4px 8px; font-size: 12px; border-radius: 7px; background: transparent; color: var(--ink-2); }
+.panel .custom .units button.on { background: rgba(255,255,255,.18); color: var(--ink); }
+.panel .custom .primary { padding: 6px 14px; font-size: 12.5px; }
+.panel .custom .primary.sel { box-shadow: 0 0 0 2px rgba(125,211,192,.6); }
+@keyframes pop { from { opacity: 0; transform: translateY(-3px) } to { opacity: 1; transform: none } }
+/* "Lunch is ready · Start" (TYP-9), in the chips' place */
+.panel .ready { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 3px 0 3px; margin: -2px 0; }
+.panel .ready .ric { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--accent);
+                     background: rgba(125,211,192,.18); }
+.panel .ready .ric .icon { width: 16px; height: 16px; }
+.panel .ready .rname { flex: 1; min-width: 0; margin-left: 3px; display: flex; flex-direction: column; font-size: 13px; font-weight: 700; line-height: 1.1;
+                       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel .ready .rname small { font-size: 10px; font-weight: 600; color: var(--accent); overflow: hidden; text-overflow: ellipsis; }
+.panel .ready button { flex: none; padding: 5px 10px; font-size: 12px; }
+.panel .ready button.ghost { box-shadow: none; background: rgba(255,255,255,.1); }
+.panel .ready button.sel { box-shadow: 0 0 0 2px rgba(125,211,192,.6); }
+/* APP-2a: away, how far off a fresh start is */
+.panel .when .fresh { font-size: 11.5px; color: var(--ink-3); margin-top: 3px; line-height: 1.3; }
+.panel .when .fresh.done { color: var(--accent); }
+.panel .when .fresh.hold { color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 230px; }
+/* ACC-4: an opaque panel and menu (the same tint over --solid); ACC-5: the keyboard's place, thicker */
+html.rt .panel { background-color: var(--solid); }
+html.rt .panel .bmenu { background: rgb(34, 38, 66); -webkit-backdrop-filter: none; }
+html.ic .panel .sel { outline: 3px solid var(--accent); outline-offset: 1px; }
+/* ACC-2: the keyboard's place is .sel (focus follows it for VoiceOver), so no second ring */
+.panel [data-nav]:focus-visible, .panel .custom input:focus-visible { outline: none; }
+.panel .custom .units button.sel { box-shadow: 0 0 0 2px rgba(125,211,192,.6); }

@@ -1,0 +1,40 @@
+# Allow-list: only the sustau project is versioned. Everything else at the top level stays local
+# (reverse-engineering toolchain and outputs: tools/, notes/, work/, samples/, ghidra-projects/;
+# the architecture spike in spikes/; editor and agent config).
+/*
+!/.gitignore
+!/.github/
+!/README.md
+!/CHANGELOG.md
+!/LICENSE
+!/NOTICE
+!/THIRD_PARTY_NOTICES.md
+!/CONTRIBUTING.md
+!/SECURITY.md
+!/Cargo.toml
+!/Cargo.lock
+!/rustfmt.toml
+!/package.json
+!/package-lock.json
+!/index.html
+!/vite.config.ts
+!/vitest.config.ts
+!/tsconfig.json
+!/src/
+!/src-tauri/
+!/crates/
+!/scripts/
+!/specs/
+!/docs/
+!/design/
+
+# Build output and dependencies inside the project
+target/
+node_modules/
+dist/
+src-tauri/gen/
+crates/*/native/*/.build/
+crates/*/native/*/.swiftpm/
+scripts/preview/fixtures.js
+scripts/preview/out/
+.DS_Store

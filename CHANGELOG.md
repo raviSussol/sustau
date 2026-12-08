@@ -1,0 +1,37 @@
+# Changelog
+
+What changed for the person using sustau, per release. Format: [Keep a Changelog](https://keepachangelog.com/),
+versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
+
+## [Unreleased]
+
+The first version, for dogfooding on macOS.
+
+### Added
+
+- **Breaks**: a short break every 20 minutes and a long one every third, on every display, with a heads-up a minute
+  before and the last seconds counted down; skip, snooze and end-early rules set by strictness; lock the screen and
+  keep the Mac awake during a break; work hours and pause.
+- **Your break types**: Lunch, Walk, Coffee, Stepping out or your own, started by hand or reminded at a set time;
+  custom breaks of any length; "was that Lunch?" when you were away at its time.
+- **Time away** counts as a break, with a welcome back after a long absence.
+- **Smart Pause**: breaks wait for calls (microphone per app, camera), video, full-screen apps, apps you choose and
+  typing, and say why; all without permission prompts.
+- **Sounds**: five synthesised themes with a ticking clock, a switch and preview per moment, and themes of your own
+  sounds.
+- **Check-ins**: wordless nudges between breaks to blink and sit up, and your own.
+- **Activity**: Today and This week from history kept on the Mac, with retention and *Delete all history*.
+- **When the history file can't be used**: a damaged file is set aside beside a fresh one, never deleted; if the
+  folder can't be written, breaks carry on with the default settings. A toast says so once, and Data & privacy shows
+  it with *Show in Finder*.
+- **Menu bar**: a live mark and countdown, a panel, a menu, global shortcuts, launch at login.
+- **For Apple silicon Macs** on macOS 15 or later, as a `.dmg`.
+- **Open source** under the Apache License 2.0, with a user guide. The app carries the licences of everything it
+  includes, and its Get Info shows the copyright.
+- **Accessibility**: VoiceOver announces a toast as it appears and a break with its time left; every control has
+  a spoken name; Tab reaches every control whatever the Mac's keyboard navigation setting, sheets keep and give
+  back focus, and the panel's keyboard focus is real focus. Reduce Transparency makes every surface opaque and the
+  break screen dusk; Increase Contrast puts text at full strength with an edge on every control and card; Reduce
+  Motion fades the toast, panel, orb and pills instead of moving them. Text and icons meet WCAG AA contrast even
+  over a white page: the glass is always dark, the toast, panel, pills and frosted break screen are tinted a little
+  darker, secondary text is brighter, and the panel's tiles are a little quieter when selected.

@@ -1,0 +1,92 @@
+# Roadmap
+
+Each milestone ends with something runnable. Requirement IDs refer to [`product/`](product/); what's still to build
+is marked `→ todo` there (`npm run trace -- --todo`). Finished work is summarised in `CHANGELOG.md`; the details are
+in git history. The riskiest parts were spiked before M1 ([ADR 0004](decisions/0004-tauri-rust-solid-swift.md)).
+
+## v1 — macOS
+
+### Built
+
+- [x] **M0 Skeleton**: Cargo workspace, Swift package linked by `swift-rs`, web views moved into Swift panels,
+  menu-bar item, panel and window, design tokens, `npm run check`
+- [x] **M1 Engine**: the pure state machine with scenario tests and `sustau-sim` ([engine](design/engine.md))
+- [x] **M2 Signals and menu bar**: idle, sleep, lock and screen saver; the engine thread; the live menu-bar mark,
+  panel, menu and Debug page (APP-2…4, APP-8)
+- [x] **M3 Break experience**: break screen on every display, backdrops, skip hold, Esc Esc, lock, keep awake,
+  overtime; heads-up, countdown, welcome back and cursor pills; previews and *Run demo* (BRK, PRE, ADB-5, NOT-5)
+- [x] **M3a Your break types**: types and custom breaks, schedules and the ready toast, "was that Lunch?", history
+  schema v2, End break per kind (TYP, SCH-4/5, BRK-5, DSC-6)
+- [x] **M3b Sounds**: the synthesised themes, a cue per moment, the ticking clock, countdown length (SND-1…7, PRE-2)
+- [x] **M3c Check-ins** (CHK)
+- [x] **M3d/M3f Your own sounds and sound themes** (SND-8)
+- [x] **M3e Away in the menu bar** (APP-2a)
+- [x] **M4 Smart Pause**: microphone per app, camera, video, full screen, your apps, typing; hold reasons and
+  notices; the keep-awake warning (SMP, NOT-3, NOT-4)
+- [x] **M5 Settings, persistence, activity**: every Settings page, launch at login, global shortcuts, the crash
+  checkpoint, single instance, Today and This week, retention and *Delete all* (APP-5…7, SCH-7, HIS)
+- [x] **Idle CPU** under budget (NFR-1): the status goes only to surfaces that are showing
+
+### M6 — Dogfood and tune (1–2 weeks)
+
+- [ ] Release build as the daily app; a [verification record](verification/README.md) for that build
+  (`npm run trace -- --record v0.1-dogfood`), filled in over the fortnight: Smart Pause with real calls, video,
+  AirPods, a virtual microphone and a game; the lock types; walk-away and welcome back; two displays and display
+  changes mid-break; hover and swipe on toasts; shortcuts by hand; a reboot mid-session
+- [ ] Notes of anything that annoys: a break at a bad moment, a hold that didn't happen, a wrong reason
+- [ ] Tune defaults from history and notes (interval, snooze limits, the hold cooldown, the video words)
+- **Done when:** a week of daily use without a surprise you'd want fixed before colleagues see it, and the record
+  has no unexplained `[ ]`
+
+### M6b — v1.0 for Mac colleagues
+
+Specified; everything here is `→ todo` until built.
+
+- [x] **History file problems** (HIS-9): set a damaged file aside, carry on when the folder can't be written, say so
+- [x] **Accessibility** (ACC-1…6): toasts and the break screen announced, Reduce Transparency, Increase Contrast,
+  contrast checked against the tokens; component tests for the controls and the panel (keyboard, labels)
+- [x] **CI, check**: `npm run check` on every push to `main` and every pull request ([release](design/release.md#ci))
+- [x] **CI, release builds**: a tag builds the `.app` and `.dmg` for Apple silicon, verifies them, and makes a draft GitHub
+  Release that a person publishes; one version everywhere, checked ([release](design/release.md); no updater in
+  v1.0, [ADR 0006](decisions/0006-no-updater-in-v1.md))
+- [x] **Open-source files**: licence, a README for users, user guide (including installing and getting new
+  versions), developer guide, CONTRIBUTING, SECURITY, CHANGELOG kept per release
+- [ ] **Release v1.0**: `npm run trace -- --release` passes, a verification record for the release build
+- **Done when:** a colleague installs v1.0 from the Releases page by following the user guide, and hears about the
+  next release through GitHub
+
+## v1.1 — Nepali
+
+### M7 — English and नेपाली (APP-11)
+
+- [ ] Every string in one catalogue per language, shared by the UI and Rust (menu, tooltips, toasts and reasons
+  built in Rust); English stays the source
+- [ ] *Language*: follow macOS, English or नेपाली, applied at once; old settings files load in English
+- [ ] Numbers and dates: Devanagari digits as an option; times, durations and day names in Nepali; plurals per
+  language
+- [ ] Layout checked for fit in both languages (previews); the Devanagari face for UI text
+- [ ] Translation reviewed by a native speaker
+- [ ] *Decide:* Bikram Sambat dates on the Activity pages, or Gregorian only
+- **Done when:** switched to नेपाली, everything you can see is in Nepali and nothing is cut off
+
+## v1.2 — Windows
+
+### M8 — Windows platform layer
+
+- [ ] `windows-rs` implementation of the `Platform` trait ([native Windows](design/native-windows.md))
+- [ ] Installer through the Tauri bundler, launch at login
+- **Done when:** the same manual checks pass on Windows 11
+
+## v1.x (rough priority)
+
+1. In-app updates (APP-10), when the triggers in [ADR 0006](decisions/0006-no-updater-in-v1.md) are met
+2. Automations: a shell command, AppleScript or Shortcut at a break's start and end; a `sustau://` URL scheme
+3. Overtime nudge (PRE-4); label breaks afterwards and time per break type (TYP-10/11)
+4. Export, month view, trends (HIS-7/8)
+5. macOS Focus filter and App Intents
+6. Strict-mode app blocking (DSC-4), onboarding (APP-9)
+
+## Later
+
+Linux (X11 first), calendar holds, screen-recording detection, telling reading from being away, schedules with
+several breaks, animated backgrounds, skipping a break in advance.

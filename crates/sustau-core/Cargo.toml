@@ -1,0 +1,17 @@
+[package]
+name = "sustau-core"
+description = "sustau engine, settings and history. No Tauri, no OS APIs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+rusqlite.workspace = true
+
+[lints]
+workspace = true

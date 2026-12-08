@@ -1,0 +1,58 @@
+# Commands: UI to Rust
+
+What the web views can ask of Rust, through Tauri's `invoke`. Events going the other way are in
+[stage.md](stage.md#events-to-the-ui). Code: `src-tauri/src/commands.rs`, `login.rs`, `shortcuts.rs`, `sounds.rs`;
+registered in `main.rs`.
+
+Rules: a command never decides break logic, it passes an intent or a setting on; settings are validated in Rust
+(`set_setting` refuses a bad value with the reason); a command that needs the history file answers `null` or an
+error when there is none (HIS-9).
+
+## Engine and surfaces
+
+| Command | Arguments | Answers | For |
+|---|---|---|---|
+| `engine_intent` | `intent` (`{"intent": "kebab-case", …}`, [engine.md](engine.md#types)), `preview?` | — | every button on a toast, the break screen or the panel; with `preview` it goes to the stage, never the engine |
+| `panel_action` | `action`: `break`, `long`, `snooze5`/`10`/`15`, `pause30`, `pause60`, `pauseday`, `resume`, `custom` (opens the panel's field), `custom:<secs>`, `type:<id>`, `ready-start:<id>`, `ready-later:<id>`, `ready-skip:<id>`, `settings`, `today`, `week`, `smart`, `discipline`, `debug`, `demo`, `gallery:<what>`, `close`, `quit` | — | the panel, the menu and previews; hides the panel first |
+| `check_in_action` | `what`: `done` \| `dismiss` | — | the check-in surface |
+| `get_status` | — | the runner's `Status` | the panel and window as they open |
+| `get_break` | — | `{view, progress}` or `null` | a break screen made mid-break |
+| `get_smart` | — | the live Smart Pause signals | Smart Pause and Debug pages |
+| `debug_state` | — | engine phase, inputs, last log lines | Debug page |
+| `choose_app` | — | `{id, name}` (bundle ID and name) or `null` | *Choose…* on Smart Pause lists (an open panel) |
+| `get_display` | — | `{reduceTransparency, increaseContrast, reduceMotion}` | every surface as it loads (ACC-3/4/5) |
+| `announce` | `text` | — | VoiceOver says it (ACC-1): a toast as it appears, a break as it starts; the same words twice within 2 s are said once |
+
+## Settings
+
+| Command | Arguments | Answers | For |
+|---|---|---|---|
+| `get_settings` | — | the settings, camelCase ([settings.md](settings.md)) | every page |
+| `get_limits` | — | `{key: [min, max]}` from `settings::LIMITS` | controls clamp exactly as Rust validates |
+| `set_setting` | `key`, `value` | ok, or the reason it was refused | every control; applies live and emits `settings` |
+| `login_item` | — | `{status: enabled \| off \| needs-approval \| not-found \| unavailable, bundle}` | General page (APP-6) |
+| `open_login_items` | — | — | *Open Login Items* |
+| `shortcut_status` | — | per action: registered, or the clash | General page (APP-7) |
+| `shortcut_defaults` | — | `{action: keys}` | *Use ⌃⌥B* |
+| `record_shortcut` | `on` | — | lets go of the shortcuts while a row records |
+
+## Your sounds (SND-8)
+
+| Command | Arguments | Answers |
+|---|---|---|
+| `choose_sound` | `theme`, `slot` | the imported sound, `null` if cancelled, or the reason it was refused |
+| `import_sound` | `theme`, `slot`, `path` (a drop) | the imported sound or the reason |
+| `remove_sound` | `theme`, `slot` | ok |
+| `match_sound` | `theme`, `slot`, `on` | ok |
+
+## History (HIS)
+
+| Command | Arguments | Answers |
+|---|---|---|
+| `stats_day` | `offset` (0 today, −1 yesterday) | Today's numbers, timeline and insights, or `null` |
+| `stats_week` | `offset` | This week's, or `null` |
+| `data_info` | — | location, days, rows, size, and `problem` (HIS-9): `null`, `{kind: "fresh-after-damage", broken, error}` or `{kind: "unavailable", path, diskFull, error}`. With no history file it's only `{path, problem}` |
+| `history_days_before` | `keep` (a `keepHistory` value) | `{days, from}`: what shortening would delete |
+| `delete_history` | — | the new `data_info` |
+| `clear_demo` | — | the new `data_info` |
+| `reveal_data` | `what?`: `"broken"` for the file set aside at launch | — (*Show in Finder*: the history file; with none, the nearest of it and the folders above it that's there) |

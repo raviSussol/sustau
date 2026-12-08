@@ -1,0 +1,50 @@
+
+/* ── toast (window 420x116, top centre; native glass draws the shape) */
+.toast { position: relative; height: 100%; padding: 14px 16px 12px; display: flex; flex-direction: column; justify-content: space-between;
+         border-radius: 22px; transition: box-shadow .2s; animation: pop .35s var(--spring) both; }
+.toast { background:
+  radial-gradient(120% 120% at 0% 0%, rgba(53,112,138,.40), transparent 60%),
+  radial-gradient(80% 90% at 100% 100%, rgba(245,179,66,.10), transparent 65%),
+  linear-gradient(rgba(18,22,48,.6), rgba(18,22,48,.6)); } /* ACC-6: dark enough over the glass on a white page */
+@keyframes pop { from { opacity: 0; transform: translateY(-4px) } to { opacity: 1; transform: none } }
+.toast .head { display: flex; gap: 13px; align-items: center; padding-right: 22px; }
+.toast .badge { flex: none; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center;
+                background: rgba(255,255,255,.1); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.toast .badge .icon { width: 30px; height: 30px; }
+.toast .badge.alive .icon { animation: breathe 2.6s ease-in-out infinite 1s; }
+.toast .text { min-width: 0; }
+.toast .title { margin-top: 2px; font-family: var(--ui); font-size: 17px; font-weight: 600; letter-spacing: -.01em;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v-heads-up .title .num { font-family: var(--clock); font-weight: 600; }
+/* buttons only: snooze as one joined group on the left, the rest on the right; nothing shrinks or wraps */
+.toast .foot { display: flex; align-items: center; gap: 8px; }
+.toast .actions { display: flex; gap: 6px; flex: none; margin-left: auto; }
+.toast .foot button { flex: none; white-space: nowrap; padding: 7px 14px; font-size: 12.5px; }
+.toast .snooze { display: flex; flex: none; padding: 2px; gap: 2px; border-radius: 999px;
+                 background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.toast .snooze button { padding: 5px 11px; background: transparent; color: var(--ink); font-variant-numeric: tabular-nums;
+                        border-radius: 999px; box-shadow: none; transition: background .15s; }
+.toast .snooze button:hover, .toast .snooze button:focus-visible { background: var(--btn); }
+.toast .snooze .unit { color: var(--ink-2); }
+.toast .snooze-out { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--ink-2);
+                     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toast .snooze-out .icon { flex: none; width: 15px; height: 15px; opacity: .8; }
+.toast.focused { box-shadow: inset 0 0 0 1.5px rgba(125,211,192,.7); }
+.toast .close { position: absolute; top: 9px; right: 10px; width: 22px; height: 22px; padding: 3px; display: grid; place-items: center;
+  background: transparent; color: var(--ink-2); opacity: 0; transition: opacity .15s; }
+.toast .close .icon { width: 14px; height: 14px; }
+.toast.hover .close, .toast.focused .close { opacity: 1; }
+/* ADB-5: on the welcome back, × is an answer (Keep going), so it's always there, quietly */
+.toast.v-welcome.keep .close { opacity: .7; }
+.toast.v-welcome.keep.hover .close, .toast.v-welcome.keep.focused .close { opacity: 1; }
+.toast .close:hover { background: var(--btn); color: var(--ink); }
+.v-smart .badge { color: #ffb4a8; }
+.v-hours .badge, .v-keepawake .badge, .v-history .badge { color: var(--marigold); }
+/* welcome back: the Undo window drains along the bottom edge (ADB-5) */
+.toast .undo-bar { position: absolute; left: 18px; right: 18px; bottom: 5px; height: 2px; border-radius: 2px; background: var(--accent);
+  opacity: .7; transform-origin: left; animation: drain linear both; }
+@keyframes drain { from { transform: scaleX(1) } to { transform: scaleX(0) } }
+.v-ready .badge { color: var(--accent); }
+.v-ready .title { font-size: 16px; }
+/* ACC-4: an opaque toast (the same tint over --solid) */
+html.rt .toast { background-color: var(--solid); }

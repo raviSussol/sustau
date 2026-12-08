@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Chautari: a tree's round canopy over the stone resting platform travellers stop at -->
+  <circle cx="12" cy="9" r="6"/>
+  <path d="M12 15v3.5"/>
+  <path d="M8 18.5h8M5 21.5h14M8 18.5l-1 3M16 18.5l1 3"/>
+</svg>

@@ -1,0 +1,38 @@
+name: Idea
+description: Something you'd like sustau to do, or do differently.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas start with what you need, not how to build it: sustau is built spec first, and the spec is agreed before any code.
+        Check the [roadmap](../blob/main/specs/roadmap.md) first; it may already be planned.
+  - type: textarea
+    id: need
+    attributes:
+      label: What you'd like
+      description: What should sustau do for you, and in which moment of your day does it matter?
+      placeholder: "When I'm presenting from a second display, I'd like breaks to…"
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What happens today
+      description: What sustau does now in that moment, and why it isn't enough.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ways you've thought of
+      description: Settings or habits you've tried, or other ways sustau could solve it.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I've checked the roadmap and the existing issues.
+          required: true
+        - label: It needs no network access and no permission prompt, or I've said why it would be worth one.
+          required: false

@@ -1,0 +1,112 @@
+/* Base components shared by every surface: buttons, keys, icons, the chautari mark, form controls. */
+button { font: inherit; font-weight: 600; color: var(--ink); background: var(--btn); border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer;
+         transition: background .15s, opacity .15s, transform .15s, box-shadow .15s; }
+button:hover { background: var(--btn-hover); }
+button:active { transform: scale(.97); }
+button.ghost { background: transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+button.ghost:hover { background: var(--btn); }
+button.primary { background: var(--ink); color: #15193a; }
+button.primary:hover { background: #fff; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: .4; cursor: default; }
+kbd { font: 600 10.5px var(--ui); opacity: .55; margin-left: 6px; }
+.icon { width: 18px; height: 18px; flex: none; }
+
+/* Tinted glass: the native glass draws the blur; this adds sustau's dusk colour on top */
+.tint { background:
+  radial-gradient(120% 90% at 0% 0%, rgba(53,112,138,.42), transparent 60%),
+  radial-gradient(90% 80% at 100% 100%, rgba(200,50,60,.16), transparent 65%),
+  linear-gradient(rgba(18,22,48,.28), rgba(18,22,48,.28)); }
+
+/* ── mark (chautari): canopy ring = timer */
+.mark .base { opacity: .3; }
+.mark .fill { stroke: var(--marigold); transform: rotate(90deg); transform-origin: 12px 9px; transition: stroke-dashoffset 1s linear; }
+.mark.intro .trunk { transform-origin: 12px 18.5px; animation: grow .7s var(--spring) both .1s; }
+.mark.intro .plat { stroke-dasharray: 14; animation: draw .8s ease-out both .25s; }
+/* dial (Dial.tsx): a ticking clock face filling its box, the chautari (or a break's icon) in the middle and the
+   hand a bright mark on the rim, sprung in motion.ts */
+.dial { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
+.dial .face { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dial .m { fill: rgba(255,255,255,.38); }
+.dial .hand { transform-origin: 20px 20px; filter: drop-shadow(0 0 1.5px rgba(255,255,255,.8)); }
+.dial .hand rect { fill: #fff; }
+.dial .centre { position: relative; width: 62%; height: 62%; display: grid; place-items: center; }
+.dial .centre > .icon, .dial .centre > svg { width: 100%; height: 100%; }
+/* rolling figures (Roll.tsx): the old digit drops out, the new one drops in from above and settles */
+.roll { display: inline-flex; font-variant-numeric: tabular-nums; }
+.roll .slot { position: relative; display: inline-block; }
+.roll .ch { display: inline-block; }
+.roll .ch.in { animation: roll-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.roll .ch.out { position: absolute; left: 0; top: 0; animation: roll-out .32s cubic-bezier(.5, 0, .9, .4) both; }
+@keyframes roll-in { from { opacity: 0; transform: translateY(-62%) scale(.9); filter: blur(2px) } to { opacity: 1; transform: none; filter: none } }
+@keyframes roll-out { from { opacity: 1; transform: none } to { opacity: 0; transform: translateY(62%) scale(.9); filter: blur(2px) } }
+@media (prefers-reduced-motion: reduce) { .roll .ch.in, .roll .ch.out { animation: none; } .roll .ch.out { display: none; } }
+html.rm .roll .ch.out { display: none; }
+@keyframes ripple { from { opacity: .6; transform: scale(1) } to { opacity: 0; transform: scale(1.7) } }
+@keyframes grow { from { transform: scaleY(0) } to { transform: scaleY(1) } }
+@keyframes draw { from { stroke-dashoffset: 14 } to { stroke-dashoffset: 0 } }
+@keyframes breathe { 50% { transform: scale(1.06) } }
+.hint { min-height: 16px; transition: opacity .2s; }
+
+/* ── form controls */
+.toggle { width: 40px; height: 24px; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.16); position: relative; }
+.toggle span { display: block; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .22s var(--spring); }
+.toggle.on { background: var(--accent); }
+.toggle.on span { transform: translateX(16px); }
+.toggle:active { transform: none; }
+.seg { display: inline-flex; padding: 3px; border-radius: 11px; background: rgba(0,0,0,.25); box-shadow: inset 0 0 0 1px var(--line); }
+.seg button { background: transparent; border-radius: 8px; padding: 5px 12px; font-size: 12.5px; color: var(--ink-2); }
+.seg button.on { background: rgba(255,255,255,.16); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.seg.disabled { opacity: .4; }
+.stepper { display: inline-flex; align-items: center; gap: 4px; border-radius: 11px; background: rgba(0,0,0,.25); box-shadow: inset 0 0 0 1px var(--line); padding: 3px; }
+.stepper button { width: 28px; height: 26px; padding: 0; border-radius: 8px; background: transparent; font-size: 16px; }
+.stepper button:hover:not(:disabled) { background: rgba(255,255,255,.12); }
+.stepper span { min-width: 96px; text-align: center; font-size: 12.5px; color: var(--ink-2); }
+.stepper input.num { font: 600 14px var(--ui); color: var(--ink); background: transparent; border: 0; border-radius: 6px; padding: 2px 3px;
+  text-align: center; font-variant-numeric: tabular-nums; user-select: text; cursor: text; outline: none; }
+.stepper input.num:hover:not(:disabled) { background: rgba(255,255,255,.08); }
+.stepper input.num:focus { background: rgba(255,255,255,.12); box-shadow: 0 0 0 1.5px var(--accent); }
+.stepper span { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
+.stepper select.unit { -webkit-appearance: none; appearance: none; font: 500 12.5px var(--ui); color: var(--ink-2); background-color: transparent;
+  border: 0; border-radius: 6px; padding: 3px 15px 3px 5px; cursor: pointer; outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23aab' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 4px center; }
+.stepper select.unit:hover:not(:disabled) { background-color: rgba(255,255,255,.08); color: var(--ink); }
+.stepper select.unit:focus-visible { box-shadow: 0 0 0 1.5px var(--accent); }
+.stepper select.unit option { color: initial; }
+.stepper.disabled { opacity: .4; }
+.times { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 12.5px; }
+input.time { color-scheme: dark; font: 600 14px var(--ui); font-variant-numeric: tabular-nums; color: var(--ink); border: 0; outline: none;
+  border-radius: 10px; background: rgba(0,0,0,.25); box-shadow: inset 0 0 0 1px var(--line); padding: 6px 10px; }
+input.time:hover:not(:disabled) { background: rgba(255,255,255,.06); }
+input.time:focus-within { box-shadow: inset 0 0 0 1px var(--line), 0 0 0 1.5px var(--accent); }
+input.time::-webkit-datetime-edit-hour-field:focus, input.time::-webkit-datetime-edit-minute-field:focus,
+input.time::-webkit-datetime-edit-ampm-field:focus { background: var(--accent); color: #0d1424; border-radius: 4px; }
+input.time:disabled { opacity: .4; }
+.slider { display: inline-flex; align-items: center; gap: 10px; }
+.slider span { min-width: 38px; font-size: 13px; font-weight: 700; text-align: right; }
+.slider.disabled { opacity: .4; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 180px; height: 6px; border-radius: 6px; outline: none;
+  background: linear-gradient(90deg, var(--accent) var(--v), rgba(255,255,255,.16) var(--v)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.link { background: transparent; color: var(--accent); padding: 4px 8px; font-size: 12.5px; }
+.link:hover { background: rgba(125,211,192,.12); }
+.kbd { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); }
+.choices { display: grid; gap: 10px; padding: 6px 0 14px; }
+.choices.two { grid-template-columns: 1fr 1fr; }
+.choices.three { grid-template-columns: repeat(3, 1fr); }
+.choice { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; padding: 10px 10px 12px; border-radius: 14px;
+          background: rgba(0,0,0,.18); box-shadow: inset 0 0 0 1px var(--line); }
+.choice:hover { background: rgba(255,255,255,.06); }
+.choice.on { box-shadow: inset 0 0 0 2px var(--accent); background: rgba(125,211,192,.07); }
+.choice .t { font-size: 13px; font-weight: 700; margin-top: 8px; }
+.choice .s { font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
+.choice .art { width: 100%; }
+
+/* ── ACC-4 Reduce Transparency (html.rt): nothing shows through; the glass is an opaque --solid underneath */
+html.rt .snooze .menu { background: #2b3157; -webkit-backdrop-filter: none; }
+/* ── ACC-5 Increase Contrast (html.ic): every control and card gets an edge, focus rings thicken, nothing faded */
+html.ic :is(button, .card, .tile, .choice, .seg, .stepper, .toggle, input, select, .kbd) { outline: 1px solid var(--edge); outline-offset: -1px; }
+html.ic :is(.seg, .stepper) button:not(.on) { outline: 0; }
+html.ic :is(button, input, select, [tabindex]):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+html.ic :is(kbd, .tile .chev, .snooze .chev, .tile.off .ic, .tile.off .lbl) { opacity: 1; }

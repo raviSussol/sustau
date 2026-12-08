@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- स monogram (first letter of सुस्ताउ) inside a ring. Concept only: the final glyph would be outlined from a licensed font -->
+  <circle cx="12" cy="12" r="10"/>
+  <text x="12" y="16.6" text-anchor="middle" font-size="12.5" font-family="Kohinoor Devanagari, Devanagari Sangam MN, Noto Sans Devanagari, sans-serif" fill="currentColor" stroke="none">स</text>
+</svg>
