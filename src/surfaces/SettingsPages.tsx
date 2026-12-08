@@ -69,6 +69,7 @@ export function General() {
   return (<>
     <Card>
       <LaunchAtLogin />
+      <Row title="Ask before quitting" sub="Quit asks first, so sustau isn't closed by mistake"><Toggle k="askBeforeQuit" /></Row>
       <Row title="Menu bar shows"><Seg k="menuBar" options={[["icon-time", "Icon & time"], ["icon", "Icon"], ["time", "Time"]]} /></Row>
       <Row title="Language" sub="Nepali messages are coming later"><Seg k="language" options={[["en", "English"]]} /></Row>
     </Card>

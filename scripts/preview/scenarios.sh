@@ -19,6 +19,8 @@ snap panel-break panel "$STATUS $(CLICK '[data-nav=break]')" 340 452 "$GLASS"
 snap panel-snooze panel "$STATUS $(CLICK '[data-nav=snooze]')" 340 452 "$GLASS"
 snap panel-snooze-none panel "${STATUS/snoozesLeft:2/snoozesLeft:0} $(CLICK '[data-nav=snooze]')" 340 452 "$GLASS"
 snap panel-custom panel "$STATUS setTimeout(() => __emit('panel-open',{custom:true}), 300);" 340 452 "$GLASS"
+# APP-12: Quit asks first
+snap panel-quit panel "$STATUS $(CLICK '[data-nav=quit]')" 340 452 "$GLASS"
 snap panel-ready panel '__emit("status",{phase:"working",next:278,nextLong:false,held:null,paused:0,breakLeft:null,snoozesLeft:2,worked:2820,breaks:3,interval:1200,breakFor:20,longFor:300,ready:{id:"lunch",name:"Lunch",icon:"fork"}});' 340 452 "$GLASS"
 snap panel-snooze panel "$STATUS $(CLICK '[data-nav=snooze]')" 340 452 "$GLASS"
 # out of snoozes (DSC-2/3): the row says why

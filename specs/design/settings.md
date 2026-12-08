@@ -20,6 +20,7 @@ with `get_settings` and changes one with `set_setting` ([ipc.md](ipc.md)).
 | Key | Type | Default | Range | Owner |
 |---|---|---|---|---|
 | `launchAtLogin` | bool | true | | APP-6 |
+| `askBeforeQuit` | bool | true | | APP-12 |
 | `menuBar` | `icon-time` \| `icon` \| `time` | `icon-time` | | APP-2 |
 | `language` | string | `en` | | APP-11 |
 | `shortEverySecs` | seconds | 1200 | 1 min–24 h | SCH-1 |

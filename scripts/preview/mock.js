@@ -35,7 +35,7 @@
                     smartMicExclude: ["com.apple.SpeechRecognitionCore", "com.superwhisper.app"], smartVideoExclude: [],
                     smartApps: [{ id: "com.apple.Keynote", name: "Keynote", mode: "fullscreen" }, { id: "com.figma.Desktop", name: "Figma", mode: "frontmost" }],
                     workDays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
-                    workStart: "09:00", workEnd: "18:00", maxHoldSecs: 0, endLongAfter: 80, launchAtLogin: true, keepHistory: "forever",
+                    workStart: "09:00", workEnd: "18:00", maxHoldSecs: 0, endLongAfter: 80, launchAtLogin: true, askBeforeQuit: true, keepHistory: "forever",
                     shortcuts: { snooze5: "", panel: "cmd+shift+KeyM", "type:lunch": "ctrl+alt+KeyL", "type:walk": "cmd+shift+F5" },
                     checkInsOn: true, checkInPos: "top-center", checkInDim: false, checkInRipple: false, checkInLook: "glass", checkInHidden: true,
                     checkInVolume: 50, checkInRestart: true, checkInSmartPause: false, checkInCombine: true,
