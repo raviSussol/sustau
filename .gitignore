@@ -3,6 +3,7 @@
 # the architecture spike in spikes/; editor and agent config).
 /*
 !/.gitignore
+!/.gitattributes
 !/.github/
 !/README.md
 !/CHANGELOG.md
