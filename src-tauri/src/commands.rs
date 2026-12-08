@@ -120,10 +120,14 @@ pub fn check_in_action(app: AppHandle, what: String) {
 
 /// The tray's Custom… opens the panel on its length field (the native menu can't take typing).
 static PANEL_CUSTOM: AtomicBool = AtomicBool::new(false);
+/// The tray's Quit opens the panel on its question (APP-12).
+static PANEL_QUIT: AtomicBool = AtomicBool::new(false);
 
-/// The panel opened: tell it, and whether to go straight to Custom….
+/// The panel opened: tell it, and whether to go straight to Custom… or to *Quit sustau?*.
 pub fn panel_opened(app: &AppHandle) {
-    let _ = app.emit("panel-open", json!({ "custom": PANEL_CUSTOM.swap(false, Ordering::Relaxed) }));
+    let custom = PANEL_CUSTOM.swap(false, Ordering::Relaxed);
+    let quit = PANEL_QUIT.swap(false, Ordering::Relaxed);
+    let _ = app.emit("panel-open", json!({ "custom": custom, "quit": quit }));
 }
 
 /// One action from the panel, the tray menu or (later) a shortcut. Break decisions go to the engine.
@@ -140,7 +144,12 @@ pub fn act(app: &AppHandle, action: &str) {
     let intent = match action {
         "settings" => return open_window(app, "general"),
         "today" | "week" | "smart" | "discipline" | "debug" => return open_window(app, action),
-        "quit" => return app.exit(0),
+        // APP-12: `quit` asks first (in the panel) unless that's turned off; `quit-now` is the answer
+        "quit" if state.settings().ask_before_quit => {
+            PANEL_QUIT.store(true, Ordering::Relaxed);
+            return platform().show(Surface::Panel, &json!({}));
+        }
+        "quit" | "quit-now" => return app.exit(0),
         "close" => return,
         "break" => Intent::StartNow,
         "long" => Intent::StartLong,

@@ -13,7 +13,7 @@ error when there is none (HIS-9).
 | Command | Arguments | Answers | For |
 |---|---|---|---|
 | `engine_intent` | `intent` (`{"intent": "kebab-case", …}`, [engine.md](engine.md#types)), `preview?` | — | every button on a toast, the break screen or the panel; with `preview` it goes to the stage, never the engine |
-| `panel_action` | `action`: `break`, `long`, `snooze5`/`10`/`15`, `pause30`, `pause60`, `pauseday`, `resume`, `custom` (opens the panel's field), `custom:<secs>`, `type:<id>`, `ready-start:<id>`, `ready-later:<id>`, `ready-skip:<id>`, `settings`, `today`, `week`, `smart`, `discipline`, `debug`, `demo`, `gallery:<what>`, `close`, `quit` | — | the panel, the menu and previews; hides the panel first |
+| `panel_action` | `action`: `break`, `long`, `snooze5`/`10`/`15`, `pause30`, `pause60`, `pauseday`, `resume`, `custom` (opens the panel's field), `custom:<secs>`, `type:<id>`, `ready-start:<id>`, `ready-later:<id>`, `ready-skip:<id>`, `settings`, `today`, `week`, `smart`, `discipline`, `debug`, `demo`, `gallery:<what>`, `close`, `quit` (asks first in the panel unless `askBeforeQuit` is off), `quit-now` | — | the panel, the menu and previews; hides the panel first |
 | `check_in_action` | `what`: `done` \| `dismiss` | — | the check-in surface |
 | `get_status` | — | the runner's `Status` | the panel and window as they open |
 | `get_break` | — | `{view, progress}` or `null` | a break screen made mid-break |

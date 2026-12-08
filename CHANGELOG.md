@@ -24,7 +24,8 @@ The first version, for dogfooding on macOS.
 - **When the history file can't be used**: a damaged file is set aside beside a fresh one, never deleted; if the
   folder can't be written, breaks carry on with the default settings. A toast says so once, and Data & privacy shows
   it with *Show in Finder*.
-- **Menu bar**: a live mark and countdown, a panel, a menu, global shortcuts, launch at login.
+- **Menu bar**: a live mark and countdown, a panel, a menu, global shortcuts, launch at login. Quit asks first
+  (⌘Q twice quits), and Settings › General can turn the question off.
 - **For Apple silicon Macs** on macOS 15 or later, as a `.dmg`.
 - **Open source** under the Apache License 2.0, with a user guide. The app carries the licences of everything it
   includes, and its Get Info shows the copyright.

@@ -11,6 +11,8 @@ use serde_json::Value;
 pub struct Settings {
     // General
     pub launch_at_login: bool,
+    /// APP-12: Quit asks first, in the panel.
+    pub ask_before_quit: bool,
     pub menu_bar: MenuBar,
     pub language: String,
 
@@ -164,6 +166,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             launch_at_login: true,
+            ask_before_quit: true,
             menu_bar: MenuBar::IconTime,
             language: "en".into(),
             short_every_secs: 20 * 60,
@@ -1010,6 +1013,17 @@ mod tests {
         assert_eq!((s.short_every_secs, s.short_for_secs, s.long_every, s.long_for_secs), (1200, 20, 3, 300));
         assert_eq!((s.strictness, s.skip_hold), (Strictness::Balanced, 5));
         assert_eq!((s.toast_pos, s.final_style, s.heads_up_lead), (ToastPos::Center, FinalStyle::Orb, 60));
+    }
+
+    /// Proves APP-12 AC4.
+    #[test]
+    fn quitting_asks_first_unless_turned_off() {
+        assert!(Settings::default().ask_before_quit);
+        assert!(Settings::from_json(r#"{"shortEverySecs":1500}"#).ask_before_quit, "older files ask too");
+        let mut s = Settings::default();
+        s.set("askBeforeQuit", json!(false)).unwrap();
+        assert!(!Settings::from_json(&s.to_json()).ask_before_quit);
+        assert!(s.set("askBeforeQuit", json!("no")).is_err());
     }
 
     /// Proves APP-5 AC1.

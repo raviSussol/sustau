@@ -72,6 +72,8 @@ export function Panel() {
   const [customN, setCustomN] = createSignal(20);
   const [customUnit, setCustomUnit] = createSignal<60 | 3600>(60);
   const [pressed, setPressed] = createSignal("");
+  /** APP-12: *Quit sustau?* in place of the tiles. */
+  const [quitting, setQuitting] = createSignal(false);
   /** ACC-1/2: the keyboard's selection is also the page's focus, so VoiceOver follows it. Hover only selects. */
   const select = (id: string) => {
     setSel(id);
@@ -88,9 +90,11 @@ export function Panel() {
   });
   invoke<Status | null>("get_status").then((s) => s?.phase && setSt(s));
   loadSettings();
-  // the right-click menu's Custom… opens the panel with the length field showing (TYP-3)
-  listen<{ custom?: boolean }>("panel-open", (e) => {
-    if (e.payload?.custom) openCustom();
+  // the right-click menu's Custom… opens the panel with the length field showing (TYP-3), its Quit on the question
+  listen<{ custom?: boolean; quit?: boolean }>("panel-open", (e) => {
+    setQuitting(false);
+    if (e.payload?.quit) openQuit();
+    else if (e.payload?.custom) openCustom();
     else { setOpen(null); setCustom(false); queueMicrotask(() => select("break")); }
   });
 
@@ -132,7 +136,15 @@ export function Panel() {
     setSel("custom-start");
     queueMicrotask(() => { const el = document.querySelector<HTMLInputElement>(".custom input"); el?.focus(); el?.select(); });
   }
-  const go = (id: string) => {
+  /** APP-12: Cancel has the focus, so a stray Return keeps sustau running. */
+  function openQuit() {
+    batch(() => { setOpen(null); setCustom(false); setQuitting(true); });
+    queueMicrotask(() => select("quit-cancel"));
+  }
+  const cancelQuit = () => { setQuitting(false); queueMicrotask(() => select("quit")); };
+  const go = (id: string): void => {
+    if (id === "quit") return settings().askBeforeQuit === false ? go("quit-now") : openQuit();
+    if (id === "quit-cancel") return cancelQuit();
     const t = tiles().find((x) => x.id === id);
     if (t?.opens) {
       const next = open() === t.opens ? null : t.opens;
@@ -142,7 +154,7 @@ export function Panel() {
       return;
     }
     if (id === "custom-open") return openCustom();
-    if (id.startsWith("unit:")) return setCustomUnit(Number(id.slice(5)) as 60 | 3600);
+    if (id.startsWith("unit:")) { setCustomUnit(Number(id.slice(5)) as 60 | 3600); return; }
     if (id === "custom-length") return document.querySelector<HTMLInputElement>(".custom input")?.select();
     if (id === "break-now") id = "break";
     if (id === "custom-start") id = `custom:${customSecs()}`;
@@ -165,13 +177,14 @@ export function Panel() {
         : nearest(e.key, cur);
       if (next) select(next.dataset.nav!);
     } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(sel()); }
+    else if (e.metaKey && e.key === "q") go(quitting() ? "quit-now" : "quit");
+    else if (quitting()) { if (e.key === "Escape") cancelQuit(); } // the question takes no other keys
     else if (e.key === "Escape") {
       const was = open();
       if (custom()) { setCustom(false); queueMicrotask(() => select("custom-open")); }
       else if (was) { setOpen(null); select(was === "break" ? "break" : was); } else invoke("panel_action", { action: "close" });
     }
     else if (e.metaKey && e.key === ",") go("settings");
-    else if (e.metaKey && e.key === "q") go("quit");
     else {
       const t = tiles().find((x) => x.key.toLowerCase() === e.key.toLowerCase());
       if (t && t.id === open() && t.id === "break") return go(breakSubs()[0].id); // B B: the rhythm break now
@@ -249,6 +262,21 @@ export function Panel() {
         </div>
       </header>
 
+      {/* APP-12: the question takes the place of everything below the clock */}
+      <Show when={!quitting()} fallback={
+        <section class="quitask" role="alertdialog" aria-labelledby="quit-q" aria-describedby="quit-why">
+          <span class="qic"><Icon name="power" /></span>
+          <h2 id="quit-q">Quit sustau?</h2>
+          <p id="quit-why">Breaks and Smart Pause stop until you open it again.</p>
+          <div class="qbtns">
+            <button data-nav="quit-cancel" class="ghost" classList={{ sel: sel() === "quit-cancel" }}
+                    onMouseEnter={() => setSel("quit-cancel")} onClick={() => go("quit-cancel")} aria-keyshortcuts="Escape">Cancel</button>
+            <button data-nav="quit-now" class="primary" classList={{ sel: sel() === "quit-now" }} title="Quit  ⌘Q"
+                    onMouseEnter={() => setSel("quit-now")} onClick={() => go("quit-now")} aria-keyshortcuts="Meta+Q">Quit</button>
+          </div>
+          <p class="qoff">Turn this question off in Settings › General.</p>
+        </section>
+      }>
       {/* a scheduled break waiting (TYP-9) takes the chips' place: "Lunch is ready · Start" */}
       <Show when={st().ready} fallback={<>
       <div class="chips">
@@ -335,6 +363,7 @@ export function Panel() {
         <button data-nav="quit" class="round" classList={{ sel: sel() === "quit" }} title="Quit sustau  ⌘Q"
                 onMouseEnter={() => setSel("quit")} onClick={() => go("quit")} aria-label="Quit sustau" aria-keyshortcuts="Meta+Q"><Icon name="power" /></button>
       </footer>
+      </Show>
     </main>
   );
 }

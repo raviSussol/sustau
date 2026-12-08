@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { render } from "@solidjs/testing-library";
-import { calls, emit, previewAnswers } from "../test/tauri";
+import { answers, calls, emit, previewAnswers } from "../test/tauri";
 import { Panel } from "./Panel";
 
 const flush = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -63,4 +63,53 @@ test("every part of a custom break can be reached and used from the keyboard", a
   while (focused() !== "unit:3600") key("Tab");
   key("Enter");
   expect(document.querySelector("[data-nav='unit:3600']")!.getAttribute("aria-pressed")).toBe("true");
+});
+
+/// Proves APP-12 AC1.
+test("Quit asks first, with Cancel focused; Esc and Cancel keep sustau running, ⌘Q again quits", async () => {
+  await openPanel();
+  key("q", { metaKey: true });
+  await flush();
+  expect(document.querySelector("[role='alertdialog']")?.textContent).toContain("Quit sustau?");
+  expect(focused()).toBe("quit-cancel");
+  key("b"); // the tiles' letters do nothing here
+  key("Escape");
+  await flush();
+  expect(document.querySelector("[role='alertdialog']")).toBeNull();
+  expect(focused()).toBe("quit");
+  key("Enter"); // the footer's Quit asks again
+  await flush();
+  key("Enter"); // Return on Cancel
+  await flush();
+  expect(document.querySelector("[role='alertdialog']")).toBeNull();
+  expect(calls("panel_action")).toEqual([]);
+  key("q", { metaKey: true });
+  await flush();
+  key("q", { metaKey: true });
+  expect(calls("panel_action")).toEqual([{ action: "quit-now" }]);
+});
+
+/// Proves APP-12 AC2.
+test("the menu's Quit opens the panel on the question", async () => {
+  await openPanel({ quit: true });
+  await flush();
+  expect(focused()).toBe("quit-cancel");
+  key("Tab");
+  expect(focused()).toBe("quit-now");
+  key("Enter");
+  expect(calls("panel_action")).toEqual([{ action: "quit-now" }]);
+});
+
+/// Proves APP-12 AC3.
+test("with Ask before quitting off, Quit quits at once", async () => {
+  await previewAnswers();
+  const base = answers.get_settings as object;
+  answers.get_settings = { ...base, askBeforeQuit: false };
+  render(() => <Panel />);
+  await flush(10);
+  emit("panel-open", {});
+  await flush(10);
+  key("q", { metaKey: true });
+  expect(calls("panel_action")).toEqual([{ action: "quit-now" }]);
+  expect(document.querySelector("[role='alertdialog']")).toBeNull();
 });

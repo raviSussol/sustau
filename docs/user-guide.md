@@ -26,8 +26,9 @@ sustau lives in the menu bar and has no Dock icon, except while its window is op
 - **The panel** (click the item): the next break in a ticking clock, chips for today's screen time and breaks (they
   open Activity) and for Smart Pause, and four tiles: **Break now ▸** (your break types and *Custom…*), **Long
   break**, **Snooze ▸** (5, 10 or 15 min) and **Pause ▸** (30 min, 1 hour or until tomorrow), or **Resume** while
-  paused. The gear opens Settings; the button at the bottom right quits sustau.
-- **The menu** (right-click the item): *Take a break ▸*, snooze, pause, Settings and Quit.
+  paused. The gear opens Settings; the button at the bottom right quits sustau, after asking (turn the question
+  off in Settings › General › *Ask before quitting*).
+- **The menu** (right-click the item): *Take a break ▸*, snooze, pause, Settings and Quit (it asks in the panel).
 - **The window** has two groups: **Activity** (Today, This week) and **Settings** (General, Breaks, Heads-up &
   alerts, Break screen, Sounds, Check-ins, Smart Pause, Discipline, Data & privacy, About). Changes apply at once,
   and pages with pop-ups have **Preview** buttons to see them.
@@ -194,7 +195,7 @@ it can't tell when they're one of macOS's own shortcuts.
 
 | Where | Keys |
 |---|---|
-| Panel | arrows move between tiles, Return chooses, **B** break now, **L** long break, **S** snooze, **P** pause, ⌘, Settings, ⌘Q quit, Esc closes |
+| Panel | arrows move between tiles, Return chooses, **B** break now, **L** long break, **S** snooze, **P** pause, ⌘, Settings, ⌘Q quit (⌘Q again answers the question), Esc closes |
 | Toasts | Esc closes any toast; once clicked, Return starts the break and Tab moves between buttons |
 | Break screen | Esc twice skips (as set in Discipline) |
 | Window | Tab moves through every control; Space or Return presses; Esc closes a sheet |

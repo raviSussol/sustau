@@ -21,7 +21,7 @@ The icon is set only when its state changes, so away redraws at most 12 times.
 | `countdown` | `{secs, total, run}` | Orb, cursor countdown |
 | `break` | `{view, progress}` at the start (also from `get_break`, for break screens made mid-break), `null` at the end. `view.kind` is short, long or own; own runs add `own: {id, name, icon, open}` and `messages` | Break screen |
 | `break-tick` | the engine's `Progress` (`elapsed, secs, skipIn, canEnd, overtime, canCancel`) | Break screen (skip-hold ring, End break, Cancel, overtime) |
-| `panel-open` | `{custom}` (true when the menu's *Custom…* opened it) | Panel |
+| `panel-open` | `{custom, quit}` (true when the menu's *Custom…* or *Quit* opened it) | Panel |
 | `status` | the runner's `Status` (phase, next, held or holding, counts…), only when it changes, and only to the panel while it's open and the window while it's visible; each also gets the latest as it shows | Panel, Breaks page |
 | `smart` | live Smart Pause signals ([smart-pause.md](smart-pause.md)) | Debug page |
 | `check-in` | the view, or `null` ([check-ins.md](check-ins.md)) | Check-in |

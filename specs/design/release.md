@@ -72,5 +72,5 @@ Both:
 - **Caches:** Cargo (registry and dependencies' builds) and npm, saved by *Check*. *Release* restores them from
   `main` and saves none: a cache made under one tag is never read by another. *Check* doesn't build the frontend:
   clippy and the tests don't need `dist/`, which only a release build (`tauri build`) embeds.
-- **Cost:** the repository is private, so macOS minutes count ten times against the free allowance. *Check* runs the
-  check and nothing else, with a 30-minute limit; *Release* runs only on a tag, with a 60-minute limit.
+- **Limits:** *Check* runs the check and nothing else, with a 30-minute limit; *Release* runs only on a tag, with a
+  60-minute limit. The repository is public, so GitHub's standard runners cost nothing.

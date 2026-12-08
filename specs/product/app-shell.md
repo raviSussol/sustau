@@ -51,7 +51,8 @@ A left click opens a tinted glass panel under the menu-bar item, with keyboard f
 - tiles: **Break now ▸** (your break types and *Custom…*, TYP-2), **Long break**, **Snooze ▸** 5 / 10 / 15,
   **Pause ▸** 30 m / 1 h / until tomorrow, or **Resume**;
 - a *Lunch is ready · Start* row while a scheduled type waits (TYP-9);
-- a footer with Settings (gear, bottom left), the सुस्ताउ wordmark, and Quit (bottom right).
+- a footer with Settings (gear, bottom left), the सुस्ताउ wordmark, and Quit (bottom right), which asks first
+  (APP-12).
 
 Keys: the arrows move between tiles, Tab, Return selects, Esc closes, B / S / P, ⌘, for Settings, ⌘Q. It closes on
 Esc, an action, a click outside or switching apps; clicking the item again toggles it. Focus goes back to your app
@@ -161,3 +162,22 @@ Times, durations and day names in the chosen language; Devanagari digits as an o
 either language.
 
 **Settings** `language`
+
+### APP-12 · Asking before quitting
+**Scope** v1 · **Default** on
+
+Quitting stops everything: breaks, Smart Pause and the record of your day, until sustau is opened again. So Quit,
+from the panel (its button or ⌘Q) or the right-click menu, first asks in the panel: *Quit sustau?*, with what
+stops, **Cancel** and **Quit**. Cancel has the focus, so a stray Return keeps sustau running. ⌘Q again or Quit
+quits; Esc, Cancel or closing the panel doesn't. The menu's Quit opens the panel on the question. *Ask before
+quitting* (Settings › General) turns the question off.
+
+**Settings** `askBeforeQuit`
+
+**Acceptance**
+
+- **AC1** Quit in the panel asks first, with Cancel focused; Esc or Cancel goes back and nothing quits; ⌘Q again quits. → test `src/surfaces/Panel.test.tsx::Quit asks first, with Cancel focused; Esc and Cancel keep sustau running, ⌘Q again quits`
+- **AC2** The panel opened by the menu's Quit shows the question. → test `src/surfaces/Panel.test.tsx::the menu's Quit opens the panel on the question`
+- **AC3** With *Ask before quitting* off, the panel's Quit quits at once. → test `src/surfaces/Panel.test.tsx::with Ask before quitting off, Quit quits at once`
+- **AC4** The question is on by default, also for settings saved before it existed, and turning it off is kept. → test `crates/sustau-core/src/settings.rs::quitting_asks_first_unless_turned_off`
+- **AC5** From the right-click menu, Quit opens the panel on the question; with the setting off it quits at once. → manual
