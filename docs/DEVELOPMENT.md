@@ -49,6 +49,7 @@ Environment variables for `npm run dev` or the built binary
 | `SUSTAU_TRACE=1` | Print the engine's decisions and what the stage did with them (toast, overlay web views, sounds, keep awake, refusals); also on the hidden Debug page (⌥-click the panel's ring) |
 | `SUSTAU_AUTOTEST="…"` | Scripted steps 3 s after launch, separated by `;` ([below](#autotest-steps)) |
 | `SUSTAU_DEMO_HISTORY=1` | Seed a week of flagged sample history (removable in Data & privacy) |
+| `SUSTAU_UPDATE_URL=<url>` | Debug builds and `SUSTAU_FAST` only: the new-version check (APP-14) asks this instead of GitHub, a `file:` URL or `http://localhost:…` serving a release's JSON (`{"tag_name":"v1.1.0","draft":false,"prerelease":false}`), to fake a newer release. With `SUSTAU_FAST` the check runs 10 s after launch, then every 2 min |
 | `SUSTAU_DISPLAY=rt,ic,rm` | Force Reduce Transparency, Increase Contrast and Reduce Motion, without touching System Settings |
 | `SUSTAU_DATA_DIR=<folder>` | Debug builds only: keep the history file in this folder instead of the app's data folder, e.g. one that can't be written, to see HIS-9 without touching the real one. Release builds ignore it |
 

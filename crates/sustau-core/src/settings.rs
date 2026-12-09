@@ -13,6 +13,8 @@ pub struct Settings {
     pub launch_at_login: bool,
     /// APP-12: Quit asks first, in the panel.
     pub ask_before_quit: bool,
+    /// APP-14: check once a day for a new version (and APP-10's updater, v1.x).
+    pub check_updates: bool,
     pub menu_bar: MenuBar,
     pub language: String,
 
@@ -167,6 +169,7 @@ impl Default for Settings {
         Settings {
             launch_at_login: true,
             ask_before_quit: true,
+            check_updates: true,
             menu_bar: MenuBar::IconTime,
             language: "en".into(),
             short_every_secs: 20 * 60,

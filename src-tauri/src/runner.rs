@@ -14,6 +14,7 @@ use sustau_core::checkin::{CheckIns, Moment};
 use sustau_core::engine::{Effect, Engine, Hold, Input, Intent, Now, OwnView, ReadyView, Record, Saved, UiModel};
 use sustau_core::history::Segment;
 use sustau_core::smart::{self, AppRef, Smart};
+use sustau_core::update::{self as upd, Updates};
 use sustau_platform::{NativeEvent, Session, platform};
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -47,6 +48,13 @@ pub enum Msg {
     CheckIn(String),
     /// Rows were deleted (Delete all, sample data, retention): read today's numbers again.
     HistoryChanged,
+    /// APP-14: check for a new version now, by hand (About, the Help menu).
+    CheckUpdates,
+    /// APP-14: the new-version check answered (`NativeEvent::Release`).
+    Release {
+        status: Option<u16>,
+        body: String,
+    },
     Shutdown(Sender<()>),
 }
 
@@ -83,6 +91,29 @@ pub fn fast_rhythm(mut s: Settings) -> Settings {
 
 pub fn fast() -> bool {
     std::env::var("SUSTAU_FAST").is_ok_and(|v| v == "1")
+}
+
+/// APP-14: the check's rules, with what earlier launches kept. `SUSTAU_FAST` checks 10 s after launch, then every
+/// 2 min, so a faked newer release can be seen without waiting a day.
+fn updates(app: &AppHandle) -> Updates {
+    let history = app.try_state::<AppState>();
+    let kv = |k: &str| history.as_ref().and_then(|s| s.history.as_ref()).and_then(|h| h.kv_get(k));
+    let saved =
+        upd::Saved::read(kv("updateCheckedAt").as_deref(), kv("updateLatest").as_deref(), kv("updateTold").as_deref());
+    let running =
+        upd::Version::parse(&app.package_info().version.to_string()).unwrap_or_else(|_| upd::Version::new(0, 0, 0));
+    let timing = if fast() { upd::Timing::FAST } else { upd::Timing::DAILY };
+    Updates::new(running, now().wall, saved, timing)
+}
+
+/// APP-14: where the check asks. `SUSTAU_UPDATE_URL` (debug builds and `SUSTAU_FAST` hand tests only) points it at a
+/// local file or server, so a newer release can be faked.
+fn update_url() -> String {
+    let seam = cfg!(debug_assertions) || fast();
+    match std::env::var("SUSTAU_UPDATE_URL") {
+        Ok(url) if seam && !url.is_empty() => url,
+        _ => upd::latest_url(),
+    }
 }
 
 pub fn channel() -> (EngineHandle, Receiver<Msg>) {
@@ -182,6 +213,12 @@ struct Runner {
     last_icon: Option<tray::Icon>,
     /// What the right-click menu was last built from (it changes with your break types and reminders).
     last_menu: Option<tray::MenuModel>,
+    /// APP-14: the new-version check's rules and what's kept of them.
+    updates: Updates,
+    /// A check is on its way: by hand (`true`) or the daily one.
+    checking: Option<bool>,
+    /// The version handed to the stage to tell (it waits there until the screen is clear).
+    update_queued: Option<String>,
     log: VecDeque<String>,
     /// `SUSTAU_TRACE=1`: print the log and tray changes to stdout.
     trace: bool,
@@ -191,6 +228,7 @@ impl Runner {
     fn new(app: AppHandle, engine: Engine) -> Runner {
         Runner {
             stage: Stage::new(app.clone()),
+            updates: updates(&app),
             check_ins: CheckIns::new(),
             app,
             engine,
@@ -213,6 +251,8 @@ impl Runner {
             last_tooltip: None,
             last_icon: None,
             last_menu: None,
+            checking: None,
+            update_queued: None,
             log: VecDeque::new(),
             trace: std::env::var_os("SUSTAU_TRACE").is_some(),
         }
@@ -224,6 +264,7 @@ impl Runner {
         if let Some(p) = self.app.try_state::<AppState>().and_then(|s| s.problem.clone()) {
             self.stage.tell(now(), json!({ "kind": "history", "problem": p, "preview": false }));
         }
+        self.publish_update();
         loop {
             let wait = next_tick.saturating_duration_since(Instant::now());
             let t = now();
@@ -267,6 +308,14 @@ impl Runner {
                     self.brief_at = None;
                     vec![Effect::Ui(Box::new(self.engine.ui(t)))]
                 }
+                Ok(Msg::CheckUpdates) => {
+                    self.check_updates(t, true);
+                    vec![]
+                }
+                Ok(Msg::Release { status, body }) => {
+                    self.release(t, status, &body);
+                    vec![]
+                }
                 Ok(Msg::PreviewIntent(intent)) => {
                     self.stage.preview_intent(t, &intent, self.engine.settings());
                     vec![]
@@ -290,6 +339,7 @@ impl Runner {
                         self.keep_awake_at = t.mono;
                         self.keep_awake(t);
                     }
+                    self.updates_tick(t);
                     let ui = self.engine.ui(t);
                     let fast = ui.phase == "break" || (ui.phase == "working" && ui.next_in <= 10) || self.stage.busy();
                     // the last seconds step once a second (SND-2): close to the second, so the steps keep time
@@ -307,6 +357,68 @@ impl Runner {
             };
             self.apply(t, fx);
         }
+    }
+
+    // ── APP-14: hearing about new versions ──────────────────────────────────────────────────────────────
+
+    /// The daily check when it's due, and the toast once a newer version may be told.
+    fn updates_tick(&mut self, t: Now) {
+        let on = self.engine.settings().check_updates;
+        if self.checking.is_none() && self.updates.due(t.wall, on) {
+            self.check_updates(t, false);
+        }
+        if let Some(v) = self.updates.to_tell(on, self.stage.on_screen()).map(|v| v.to_string())
+            && self.update_queued.as_ref() != Some(&v)
+        {
+            self.note(t, format!("update: telling {v}"));
+            self.stage.tell_update(t, &v);
+            self.update_queued = Some(v);
+        }
+        if let Some(v) = self.stage.take_update_shown().and_then(|v| upd::tag_version(&format!("v{v}"))) {
+            self.updates.told(&v);
+            self.save_updates();
+        }
+    }
+
+    /// Ask GitHub for the latest release (one request at a time; a check by hand during the daily one takes it over).
+    fn check_updates(&mut self, t: Now, by_hand: bool) {
+        if let Some(h) = &mut self.checking {
+            *h |= by_hand;
+            return self.publish_update();
+        }
+        self.checking = Some(by_hand);
+        self.updates.checking();
+        self.publish_update();
+        let url = update_url();
+        self.note(t, format!("update: checking{} {url}", if by_hand { " by hand" } else { "" }));
+        platform().check_release(&url, &upd::user_agent(&self.app.package_info().version.to_string()));
+    }
+
+    fn release(&mut self, t: Now, status: Option<u16>, body: &str) {
+        let Some(by_hand) = self.checking.take() else { return };
+        let answer = upd::read_answer(status, body);
+        self.note(t, format!("update: {status:?} → {answer:?}"));
+        self.updates.answered(t.wall, answer, by_hand);
+        self.save_updates();
+        self.publish_update();
+    }
+
+    fn publish_update(&self) {
+        let state = self.updates.state().to_value();
+        let newer = self.updates.newer().map(|v| v.to_string());
+        if let Some(s) = self.app.try_state::<AppState>() {
+            s.set_update(state.clone(), newer);
+        }
+        let _ = self.app.emit_to("main", "update", state);
+    }
+
+    fn save_updates(&self) {
+        let Some(h) = self.history() else { return };
+        let s = &self.updates.saved;
+        let text = |v: &Option<upd::Version>| v.as_ref().map(|v| v.to_string()).unwrap_or_default();
+        let _ = h.kv_set("updateCheckedAt", &s.checked_at.map(|c| c.to_string()).unwrap_or_default());
+        let _ = h.kv_set("updateLatest", &text(&s.latest));
+        let _ = h.kv_set("updateTold", &text(&s.told));
     }
 
     fn history(&self) -> Option<&sustau_core::History> {

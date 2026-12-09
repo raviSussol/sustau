@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Icon, Mark } from "../design/icons";
@@ -70,6 +70,9 @@ export function General() {
     <Card>
       <LaunchAtLogin />
       <Row title="Ask before quitting" sub="Quit asks first, so sustau isn't closed by mistake"><Toggle k="askBeforeQuit" /></Row>
+      <Row title="Check for updates" sub="Once a day, asks GitHub for the newest version. Sends only sustau's version.">
+        <Toggle k="checkUpdates" />
+      </Row>
       <Row title="Menu bar shows"><Seg k="menuBar" options={[["icon-time", "Icon & time"], ["icon", "Icon"], ["time", "Time"]]} /></Row>
       <Row title="Language" sub="Nepali messages are coming later"><Seg k="language" options={[["en", "English"]]} /></Row>
     </Card>
@@ -430,6 +433,34 @@ export function Discipline() {
  *  a link is opened by its name, never by an address made here. */
 type AboutInfo = { version: string; copyright: string | null; links: { name: string; label: string }[] };
 
+/** APP-14: what the last check said (`get_update`, then the `update` event). */
+type UpdateState = { state: "idle" | "checking" | "current" | "newer" | "failed"; version?: string };
+
+/** APP-14: *Check for updates*, and its answer in place. Works with the daily check off. */
+function Updates() {
+  const [u, setU] = createSignal<UpdateState>({ state: "idle" });
+  onMount(() => {
+    invoke<UpdateState>("get_update").then((x) => x && setU(x)).catch(() => {});
+    const un = listen<UpdateState>("update", (e) => setU(e.payload));
+    onCleanup(() => void un.then((f) => f()).catch(() => {}));
+  });
+  return (
+    <div class="updates">
+      <p class="update-state" role="status">
+        <Switch>
+          <Match when={u().state === "checking"}>Checking…</Match>
+          <Match when={u().state === "current"}>You're up to date</Match>
+          <Match when={u().state === "newer"}>
+            sustau {u().version} is out · <button class="link" onClick={() => invoke("open_link", { name: "latest" })}>What's new</button>
+          </Match>
+          <Match when={u().state === "failed"}>Couldn't check</Match>
+        </Switch>
+      </p>
+      <button class="ghost" disabled={u().state === "checking"} onClick={() => invoke("check_updates")}>Check for updates</button>
+    </div>
+  );
+}
+
 export function About() {
   const [info, setInfo] = createSignal<AboutInfo | null>(null);
   onMount(() => invoke<AboutInfo>("about").then(setInfo).catch(() => {}));
@@ -443,6 +474,7 @@ export function About() {
         {(i) => (
           <>
             <p class="version">Version {i().version}</p>
+            <Updates />
             <div class="about-links" role="group" aria-label="Help">
               <For each={i().links}>
                 {(l) => <button class="link" onClick={() => invoke("open_link", { name: l.name })}>{l.label}</button>}

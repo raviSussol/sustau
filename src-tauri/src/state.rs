@@ -30,6 +30,8 @@ pub struct AppState {
     break_now: Mutex<Value>,
     /// ACC-3/4/5: the display options, as the native layer last reported them.
     display: Mutex<DisplayOptions>,
+    /// APP-14: what About says (`get_update`), and the newer version a check found (*What's new* opens it).
+    update: Mutex<(Value, Option<String>)>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -53,6 +55,7 @@ impl AppState {
             smart: Mutex::new(Value::Null),
             break_now: Mutex::new(Value::Null),
             display: Mutex::new(DisplayOptions::default()),
+            update: Mutex::new((serde_json::json!({ "state": "idle" }), None)),
         }
     }
 
@@ -82,6 +85,20 @@ impl AppState {
 
     pub fn set_display(&self, d: DisplayOptions) {
         *lock(&self.display) = d;
+    }
+
+    /// APP-14: `{state, version?}`, as `get_update` answers.
+    pub fn update(&self) -> Value {
+        lock(&self.update).0.clone()
+    }
+
+    /// APP-14: the newer version a check found, if any.
+    pub fn newer_version(&self) -> Option<String> {
+        lock(&self.update).1.clone()
+    }
+
+    pub fn set_update(&self, state: Value, newer: Option<String>) {
+        *lock(&self.update) = (state, newer);
     }
 
     pub fn set_break_progress(&self, progress: Value) {

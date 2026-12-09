@@ -69,6 +69,7 @@ fn on_native_event(ev: NativeEvent) {
             let _ = app.emit("display", d.to_value());
         }
         NativeEvent::Shortcut(action) => shortcuts::pressed(app, &action),
+        NativeEvent::Release { status, body } => engine().send(Msg::Release { status, body }),
         NativeEvent::Other(v) => {
             if cfg!(debug_assertions) || std::env::var_os("SUSTAU_TRACE").is_some() {
                 println!("[native] {v}")
@@ -216,6 +217,8 @@ fn main() {
             commands::announce,
             commands::about,
             commands::open_link,
+            commands::get_update,
+            commands::check_updates,
             commands::get_smart,
             commands::choose_app,
             sounds::choose_sound,

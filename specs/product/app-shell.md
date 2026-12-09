@@ -137,22 +137,19 @@ Interval, length, launch at login, on the first run.
 ### APP-10 · Updates
 **Scope** v1.x · **Default** on
 
-Not in v1.0, where new versions come from the Releases page ([ADR 0006](../decisions/0006-no-updater-in-v1.md)). When
-built: sustau checks for a new version at launch and about once a day. When there is one, a toast says so with its version,
-*Install and restart* and *Later*; *Later* asks again the next day. Nothing installs or restarts until you choose
-it, and never during a break. Every update is signed, and one whose signature doesn't match is refused. About shows
-the version and *Check for updates*, which works with automatic checks off too. NFR-3 changes first: the update check becomes
-sustau's only network use, carrying nothing but the app's version, platform and architecture.
+Updates that install themselves, built on APP-14's check and its setting. v1.0 only tells
+([ADR 0006](../decisions/0006-no-updater-in-v1.md), [ADR 0008](../decisions/0008-new-version-check-in-v1.md)). When
+built: when the daily check finds a newer version, the toast offers *Install and restart* and *Later*; *Later* asks
+again the next day. Nothing installs or restarts until you choose it, and never during a break. Every update is
+signed, and one whose signature doesn't match is refused. The download comes from the release itself.
 
-**Settings** `autoUpdate`
+**Settings** `checkUpdates` (APP-14)
 
 **Acceptance**
 
-- **AC1** With updates on, sustau checks at launch and then about every 24 hours; with them off, never on its own. → todo
-- **AC2** A newer version shows one toast with its version, *Install and restart* and *Later*; *Later* asks again the next day. → todo
-- **AC3** An update installs only when you choose it, and never while a break is on screen. → todo
-- **AC4** A download whose signature doesn't match the app's key is refused, and the running version carries on. → todo
-- **AC5** *Check for updates* in About says whether a newer version exists, also with automatic checks off. → todo
+- **AC1** A newer version shows one toast with its version, *Install and restart* and *Later*; *Later* asks again the next day. → todo
+- **AC2** An update installs only when you choose it, and never while a break is on screen. → todo
+- **AC3** A download whose signature doesn't match the app's key is refused, and the running version carries on. → todo
 
 ### APP-11 · Languages
 **Scope** v1.x · **Default** follow macOS
@@ -210,3 +207,40 @@ the app's version; a page can ask for a link only by its name.
 - **AC2** Only a link's name opens anything: an unknown name opens nothing. → test `crates/sustau-core/src/links.rs::only_known_names_have_a_link`
 - **AC3** The About page shows the running version, the copyright and licence and the Help menu's links, and a link asks for itself by name. → test `src/surfaces/SettingsPages.test.tsx::About shows the version, the copyright and the links, and opens a link by name`
 - **AC4** Each Help menu item opens its page in the browser, and *About sustau* opens Settings › About. → manual
+
+### APP-14 · Hearing about new versions
+**Scope** v1 · **Default** on
+
+Once a day sustau asks GitHub which version is the latest published release, and if it's newer than the one running,
+a toast says so: *sustau 1.1.0 is out*, with **Later** and **What's new**, which opens that release's page in your
+browser. Nothing downloads or installs (that's APP-10).
+
+- **When:** about a minute after launch, unless the last check was less than 24 h ago, then every 24 h; a restart
+  doesn't check again sooner. Nothing polls in between (NFR-1).
+- **What it sends:** one HTTPS request for the repository's latest release, with sustau's version in its
+  `User-Agent`; no IDs, cookies or account (NFR-3). Drafts and pre-releases never count; with no published release
+  yet, you're up to date.
+- **Told once:** each newer version is told once. *Later* (or ×, Esc, a swipe, or letting it go) keeps it quiet
+  until a newer one comes out. The toast waits while a break or another toast is on screen, and a heads-up that
+  comes while it's up takes its place, to show again after.
+- **Quiet on failure:** offline, an error or GitHub's rate limit shows nothing, and it tries again at the next due
+  time.
+- **By hand:** *Check for Updates…* in the Help menu opens Settings › About and checks; About's **Check for
+  updates** says the result in place: *You're up to date*, *sustau 1.1.0 is out* with *What's new*, or *Couldn't
+  check*. It works with the daily check off, and never shows the toast.
+- **Off:** *Check for updates* (Settings › General) turns the daily check off; then sustau makes no request unless
+  you check by hand.
+
+**Settings** `checkUpdates`
+
+**Acceptance**
+
+- **AC1** Versions compare by semantic versioning (1.0.0 is newer than 1.0.0-rc.2, 1.10.0 than 1.9.0), and a tag that isn't `v` and a version is ignored. → test `crates/sustau-core/src/update.rs::versions_compare_by_semver`
+- **AC2** A check is due a minute after launch, then 24 h after the last one, also across a restart; turned off, never on its own. → test `crates/sustau-core/src/update.rs::a_check_is_due_a_minute_after_launch_then_daily`
+- **AC3** GitHub's answer: a release gives its version; no published release (404) is up to date; another status, a rate limit or an answer that isn't a release is a failed check, which tells nothing. → test `crates/sustau-core/src/update.rs::reads_githubs_answer_and_is_quiet_on_failure`
+- **AC4** A newer version is told once; after that, only a newer one is told, also across a restart. → test `crates/sustau-core/src/update.rs::each_new_version_is_told_once`
+- **AC5** The toast waits while a break or another toast is on screen. → test `crates/sustau-core/src/update.rs::the_notice_waits_until_nothing_is_on_screen`
+- **AC6** The toast says *sustau 1.1.0 is out* with *Later* and *What's new*; *What's new* opens the release by name. → test `src/surfaces/Toast.test.tsx::the new-version toast names the version and opens What's new by name`
+- **AC7** About checks by hand and says *Checking…*, *You're up to date*, *sustau 1.1.0 is out* with *What's new*, or *Couldn't check*. → test `src/surfaces/SettingsPages.test.tsx::About checks for updates by hand and says the result in place`
+- **AC8** In a release build, a network monitor shows one request to `api.github.com` about a minute after launch and none after that within the day; with *Check for updates* off, none. → manual
+- **AC9** A faked newer release (`SUSTAU_UPDATE_URL`) shows the toast once; *Later* keeps it quiet until a newer one; *What's new* opens its release; *Check for Updates…* opens About and says the result. → manual

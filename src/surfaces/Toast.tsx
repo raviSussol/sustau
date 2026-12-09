@@ -11,8 +11,9 @@ import { type Intent, send, type ToastModel } from "../lib/intent";
 import "./toast.css";
 
 // ── Toasts: one view, several variants (heads-up, welcome back, and previews of smart pause / keep-awake)
-/** `reveal`: show this in Finder first (`reveal_data`'s `what`), then send the intent. */
-type Action = { id: string; label: string; intent: Intent; primary?: boolean; reveal?: string };
+/** `reveal`: show this in Finder first (`reveal_data`'s `what`), then send the intent. `link`: open this link by its
+ *  name first (`open_link`), then send the intent. */
+type Action = { id: string; label: string; intent: Intent; primary?: boolean; reveal?: string; link?: string };
 type ToastSpec = { variant: string; icon: string; eyebrow: string; title: string;
                    countdown?: boolean; animate?: boolean; undoSecs?: number; actions: Action[];
                    /** Snooze buttons, in minutes, as one group on the left; greyed out with the reason when out. */
@@ -25,7 +26,7 @@ const DISMISS: Intent = { intent: "dismiss-toast" };
 const SMART_ICON: Record<string, string> = { microphone: "mic", camera: "eye", video: "play", fullscreen: "monitor", app: "sparkle" };
 const away = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : `${Math.max(1, Math.round(s / 60))} min`);
 
-/** The words and buttons for a toast the stage sent (PRE-1, NOT-2/3/4, HIS-9). */
+/** The words and buttons for a toast the stage sent (PRE-1, NOT-2/3/4, HIS-9, APP-14). */
 export function toastSpec(m: ToastModel): ToastSpec {
   switch (m.kind) {
     case "heads-up": {
@@ -91,6 +92,14 @@ export function toastSpec(m: ToastModel): ToastSpec {
         ],
       };
     }
+    case "update": // APP-14: told once; Later (or ×, Esc, a swipe) keeps it quiet until a newer one
+      return {
+        variant: "update", icon: "mark", eyebrow: "New version", title: `sustau ${m.version} is out`,
+        actions: [
+          { id: "later", label: "Later", intent: DISMISS },
+          { id: "whats-new", label: "What's new", primary: true, intent: DISMISS, link: "latest" },
+        ],
+      };
   }
 }
 
@@ -122,6 +131,7 @@ export function Toast() {
   const act = (a: Action) => {
     const preview = model()?.preview ?? false;
     if (a.reveal && !preview) invoke("reveal_data", { what: a.reveal });
+    if (a.link && !preview) invoke("open_link", { name: a.link });
     send(a.intent, preview);
   };
   const close = () => send(spec()?.close?.intent ?? DISMISS, model()?.preview ?? false);

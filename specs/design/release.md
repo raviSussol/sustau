@@ -1,7 +1,7 @@
 # Release
 
 How a version is numbered, built, checked and delivered. No updater in v1.0
-([ADR 0006](../decisions/0006-no-updater-in-v1.md)).
+([ADR 0006](../decisions/0006-no-updater-in-v1.md)), only a check that tells ([ADR 0008](../decisions/0008-new-version-check-in-v1.md)).
 
 ## Versions
 
@@ -42,7 +42,9 @@ history is never made, so a major version means a big change in behaviour, not a
   named *sustau \<version\>* with the `.dmg`, its `.sha256`, and the version's `CHANGELOG.md` section as its notes.
   A pre-release is marked as one, and takes the `[Unreleased]` section when it has none of its own. A person reads
   the draft and publishes it; nothing reaches people before that.
-- People get new versions from the Releases page; *Watch → Releases* on GitHub tells them when one is out. Each
+- People get new versions from the Releases page. Once one is published, sustau's daily check tells them (APP-14,
+  [ADR 0008](../decisions/0008-new-version-check-in-v1.md)); *Watch → Releases* on GitHub does too. Only a published
+  release counts: a draft or a pre-release is never told. Each
   new download is opened past macOS's warning for downloaded apps once (ADR 0006). The README and the user guide say
   how to install and update.
 - When the updater comes (APP-10, v1.x), CI also signs an update archive and publishes the feed file; the update

@@ -56,4 +56,5 @@ impl Platform for Stub {
     fn os_version(&self) -> Option<String> {
         None
     }
+    fn check_release(&self, _url: &str, _user_agent: &str) {}
 }

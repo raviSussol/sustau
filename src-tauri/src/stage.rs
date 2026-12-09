@@ -6,7 +6,7 @@
 //!
 //! | Event        | Payload                                                     | Listener            |
 //! |--------------|-------------------------------------------------------------|---------------------|
-//! | `toast`      | `{kind: "heads-up" \| "welcome" \| "ready" \| "smart" \| "keepawake" \| "history", preview, …}` | Toast |
+//! | `toast`      | `{kind: "heads-up" \| "welcome" \| "ready" \| "smart" \| "keepawake" \| "history" \| "update", preview, …}` | Toast |
 //! | `toast-tick` | `{secs, total}`: heads-up countdown                         | Toast               |
 //! | `countdown`  | `{secs, total, run}`: last seconds (orb or cursor)          | Orb, Countdown      |
 //! | `break`      | `{view, progress}` at start, `null` at the end              | Overlay             |
@@ -75,6 +75,16 @@ enum ToastKind {
     KeepAwake,
     /// HIS-9: the history file couldn't be used at launch (told once).
     History,
+    /// APP-14: a new version is out (told once; the runner decides when).
+    Update,
+}
+
+/// A toast told once (HIS-9's history file, APP-14's new version): waiting to be shown from `from` (monotonic ms), or
+/// up now (`from == i64::MAX`). A heads-up or another toast that takes its place puts it back, so it's told in full.
+struct Tell {
+    kind: ToastKind,
+    from: i64,
+    payload: Value,
 }
 
 struct ToastUp {
@@ -133,9 +143,10 @@ struct Script {
 pub struct Stage {
     app: AppHandle,
     toast: Option<ToastUp>,
-    /// HIS-9: the history file's toast, waiting to be shown (from, monotonic ms) or up now (`ToastKind::History`):
-    /// a heads-up or another toast that takes its place puts it back, so it's told once in full.
-    tell: Option<(i64, Value)>,
+    /// Toasts told once, waiting or up now.
+    tells: Vec<Tell>,
+    /// APP-14: the new version a toast has just shown (the runner then counts it as told).
+    update_shown: Option<String>,
     hover: bool,
     key: bool,
     /// What the engine was last told about the heads-up being read (`Input::ToastHover`).
@@ -220,7 +231,8 @@ impl Stage {
         Stage {
             app,
             toast: None,
-            tell: None,
+            tells: vec![],
+            update_shown: None,
             hover: false,
             key: false,
             told_hover: false,
@@ -324,7 +336,14 @@ impl Stage {
             Effect::HideToast => {
                 // (the keep-awake warning's Got it is a plain dismiss)
                 let real = |k| {
-                    matches!(k, ToastKind::HeadsUp | ToastKind::Welcome | ToastKind::KeepAwake | ToastKind::History)
+                    matches!(
+                        k,
+                        ToastKind::HeadsUp
+                            | ToastKind::Welcome
+                            | ToastKind::KeepAwake
+                            | ToastKind::History
+                            | ToastKind::Update
+                    )
                 };
                 if self.toast.as_ref().is_some_and(|x| real(x.kind) && !x.preview) {
                     self.hide_toast();
@@ -442,7 +461,7 @@ impl Stage {
                 ToastKind::Welcome => t.mono - x.since >= x.life,
                 // the engine says when (TYP-9); a preview goes like a note
                 ToastKind::Ready => x.preview && x.read >= NOTE_VISIBLE,
-                ToastKind::Smart | ToastKind::KeepAwake | ToastKind::History => {
+                ToastKind::Smart | ToastKind::KeepAwake | ToastKind::History | ToastKind::Update => {
                     x.read >= if x.preview { NOTE_VISIBLE } else { NOTICE_VISIBLE }
                 }
             };
@@ -453,13 +472,13 @@ impl Stage {
                 }
             }
         }
-        let history_up = self.toast.as_ref().is_some_and(|x| x.kind == ToastKind::History && !x.preview);
-        if self.tell.as_ref().is_some_and(|(from, _)| *from == i64::MAX) && !history_up {
-            self.tell = None; // read, dismissed or swiped: told
-        }
-        if self.tell.as_ref().is_some_and(|(from, _)| t.mono >= *from) && !self.on_screen() {
-            let payload = self.tell.as_ref().map(|(_, p)| p.clone()).unwrap_or_default();
-            self.show_toast(t, ToastKind::History, false, payload, 0, 0, s);
+        let up = self.toast.as_ref().filter(|x| !x.preview).map(|x| x.kind);
+        self.tells.retain(|x| x.from != i64::MAX || up == Some(x.kind)); // read, dismissed or swiped: told
+        if !self.on_screen()
+            && let Some(x) = self.tells.iter().find(|x| t.mono >= x.from)
+        {
+            let (kind, payload) = (x.kind, x.payload.clone());
+            self.show_toast(t, kind, false, payload, 0, 0, s);
         }
         if self.lock_pending.is_some_and(|at| t.mono >= at) {
             self.lock_now("deadline");
@@ -558,15 +577,29 @@ impl Stage {
     /// place: one toast at a time).
     fn real_toast_up(&self) -> bool {
         self.toast.as_ref().is_some_and(|x| {
-            matches!(x.kind, ToastKind::HeadsUp | ToastKind::Welcome | ToastKind::Ready | ToastKind::History)
-                && !x.preview
+            matches!(
+                x.kind,
+                ToastKind::HeadsUp | ToastKind::Welcome | ToastKind::Ready | ToastKind::History | ToastKind::Update
+            ) && !x.preview
         })
     }
 
     /// HIS-9: say once, in a toast, what was wrong with the history file at launch. It waits until nothing else is
     /// on screen; a heads-up (or another toast) that comes while it's up takes its place, and it shows again after.
     pub fn tell(&mut self, t: Now, payload: Value) {
-        self.tell = Some((t.mono + TELL_AFTER, payload));
+        self.tells.push(Tell { kind: ToastKind::History, from: t.mono + TELL_AFTER, payload });
+    }
+
+    /// APP-14: say that `version` is out, once, in a toast. It waits like the history file's toast.
+    pub fn tell_update(&mut self, t: Now, version: &str) {
+        self.tells.retain(|x| x.kind != ToastKind::Update);
+        let payload = json!({ "kind": "update", "version": version, "preview": false });
+        self.tells.push(Tell { kind: ToastKind::Update, from: t.mono, payload });
+    }
+
+    /// APP-14: the version the new-version toast has shown since the last call, if any.
+    pub fn take_update_shown(&mut self) -> Option<String> {
+        self.update_shown.take()
     }
 
     /// NOT-4: warn that these keep the Mac awake, unless another toast or anything of a break is on screen.
@@ -609,13 +642,18 @@ impl Stage {
             if preview { " (preview)" } else { "" }
         ));
         let undo_secs = payload["undoSecs"].as_i64();
-        if kind != ToastKind::History && self.toast.as_ref().is_some_and(|x| x.kind == ToastKind::History && !x.preview)
+        let up = self.toast.as_ref().filter(|x| !x.preview).map(|x| x.kind);
+        if let Some(k) = up.filter(|&k| k != kind)
+            && let Some(x) = self.tells.iter_mut().find(|x| x.kind == k && x.from == i64::MAX)
         {
-            self.note("history toast put back: another took its place");
-            self.tell = self.tell.take().map(|(_, p)| (t.mono, p));
-        } else if kind == ToastKind::History && !preview {
-            // up now: once it goes (read, dismissed, swiped), it's been told
-            self.tell = self.tell.take().map(|(_, p)| (i64::MAX, p));
+            self.notes.push(format!("stage {k:?} toast put back: another took its place"));
+            x.from = t.mono;
+        }
+        if !preview && let Some(x) = self.tells.iter_mut().find(|x| x.kind == kind) {
+            x.from = i64::MAX; // up now: once it goes (read, dismissed, swiped), it's been told
+            if kind == ToastKind::Update {
+                self.update_shown = payload["version"].as_str().map(str::to_string);
+            }
         }
         self.emit("toast", payload);
         if kind == ToastKind::HeadsUp {
@@ -625,7 +663,7 @@ impl Stage {
             ToastKind::HeadsUp => total + 45,
             ToastKind::Welcome => undo_secs.unwrap_or(UNDO_FOR / SEC) + 4,
             ToastKind::Ready => READY_TOAST_FOR / SEC + 30,
-            ToastKind::Smart | ToastKind::KeepAwake | ToastKind::History => 60,
+            ToastKind::Smart | ToastKind::KeepAwake | ToastKind::History | ToastKind::Update => 60,
         };
         platform().show(Surface::Toast, &json!({ "pos": s.toast_pos, "max": max }));
         (self.hover, self.key) = (false, false);
@@ -1023,6 +1061,11 @@ impl Stage {
                 };
                 let payload = json!({ "kind": "history", "problem": problem, "preview": true });
                 self.show_toast(t, ToastKind::History, true, payload, 0, 0, s);
+            }
+            // APP-14: the new-version toast (the version is made up)
+            "gallery:update" => {
+                let payload = json!({ "kind": "update", "version": "1.1.0", "preview": true });
+                self.show_toast(t, ToastKind::Update, true, payload, 0, 0, s);
             }
             "gallery:snoozelimit" => self.pill("alarm", "No snoozes left today"),
             "gallery:overtime" => self.pill("mark", "52 min without a break · shake to dismiss"),

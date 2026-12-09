@@ -18,15 +18,17 @@ pub enum Link {
     Issue,
     /// The repository.
     Repo,
+    /// APP-14: the newer release a check found (*What's new*); not in the Help menu.
+    Latest,
 }
 
 impl Link {
-    /// In the Help menu's order.
+    /// The Help menu's, in its order.
     pub const ALL: [Link; 4] = [Link::Guide, Link::Notes, Link::Issue, Link::Repo];
 
-    /// The link with this name (`guide`, `notes`, `issue`, `repo`), or `None`.
+    /// The link with this name (`guide`, `notes`, `issue`, `repo`, `latest`), or `None`.
     pub fn parse(name: &str) -> Option<Link> {
-        Link::ALL.into_iter().find(|l| l.name() == name)
+        Link::ALL.into_iter().chain([Link::Latest]).find(|l| l.name() == name)
     }
 
     /// What the UI and the menu's IDs (`link:<name>`) call it.
@@ -36,6 +38,7 @@ impl Link {
             Link::Notes => "notes",
             Link::Issue => "issue",
             Link::Repo => "repo",
+            Link::Latest => "latest",
         }
     }
 
@@ -46,6 +49,7 @@ impl Link {
             Link::Notes => "Release Notes",
             Link::Issue => "Report an Issue…",
             Link::Repo => "sustau on GitHub",
+            Link::Latest => "What's new",
         }
     }
 
@@ -55,11 +59,11 @@ impl Link {
     }
 
     /// Its address, for the app at `version` (e.g. `1.0.0-rc.2`; its tag is `v1.0.0-rc.2`) on `os`, the macOS version
-    /// as the system words it (only the issue uses it).
+    /// as the system words it (only the issue uses it). For [`Link::Latest`], `version` is the newer release's.
     pub fn url(self, version: &str, os: Option<&str>) -> String {
         match self {
             Link::Guide => format!("{REPO}/blob/v{version}/docs/user-guide.md"),
-            Link::Notes => format!("{REPO}/releases/tag/v{version}"),
+            Link::Notes | Link::Latest => format!("{REPO}/releases/tag/v{version}"),
             Link::Issue => format!("{REPO}/issues/new?body={}", encode(&issue_body(version, os))),
             Link::Repo => REPO.to_string(),
         }
@@ -104,6 +108,7 @@ mod tests {
         );
         assert_eq!(Link::Notes.url("1.0.0", os), "https://github.com/raviSussol/sustau/releases/tag/v1.0.0");
         assert_eq!(Link::Repo.url("1.0.0", os), "https://github.com/raviSussol/sustau");
+        assert_eq!(Link::Latest.url("1.1.0", os), "https://github.com/raviSussol/sustau/releases/tag/v1.1.0");
 
         let body = issue_body("1.0.0-rc.2", os);
         assert!(body.starts_with("**What happened?**"));
@@ -125,6 +130,8 @@ mod tests {
     /// Proves APP-13 AC2.
     #[test]
     fn only_known_names_have_a_link() {
+        assert_eq!(Link::parse("latest"), Some(Link::Latest));
+        assert!(!Link::ALL.contains(&Link::Latest), "What's new isn't in the Help menu");
         for l in Link::ALL {
             assert_eq!(Link::parse(l.name()), Some(l));
             assert!(l.url("1.0.0", None).starts_with("https://github.com/raviSussol/sustau"));

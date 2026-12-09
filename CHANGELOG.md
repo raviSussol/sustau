@@ -30,6 +30,9 @@ The first version, for dogfooding on macOS.
   new GitHub issue with your sustau and macOS versions filled in, which you see before sending) and the
   repository; Settings › About shows the same links. The links open in your browser; sustau still connects to
   nothing.
+- **New versions**: once a day sustau asks GitHub whether a newer version is out and, when one is, says so once,
+  with *What's new*. The request sends only sustau's version; Settings › General › *Check for updates* turns it off,
+  and *Check for Updates…* (Help menu, Settings › About) checks by hand. Nothing downloads or installs by itself.
 - **For Apple silicon Macs** on macOS 15 or later, as a `.dmg`.
 - **Open source** under the Apache License 2.0, with a user guide. The app carries the licences of everything it
   includes, and its Get Info shows the copyright.

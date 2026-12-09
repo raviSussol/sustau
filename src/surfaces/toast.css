@@ -39,7 +39,7 @@
 .toast.v-welcome.keep.hover .close, .toast.v-welcome.keep.focused .close { opacity: 1; }
 .toast .close:hover { background: var(--btn); color: var(--ink); }
 .v-smart .badge { color: #ffb4a8; }
-.v-hours .badge, .v-keepawake .badge, .v-history .badge { color: var(--marigold); }
+.v-hours .badge, .v-keepawake .badge, .v-history .badge, .v-update .badge { color: var(--marigold); }
 /* welcome back: the Undo window drains along the bottom edge (ADB-5) */
 .toast .undo-bar { position: absolute; left: 18px; right: 18px; bottom: 5px; height: 2px; border-radius: 2px; background: var(--accent);
   opacity: .7; transform-origin: left; animation: drain linear both; }

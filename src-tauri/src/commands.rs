@@ -146,6 +146,11 @@ pub fn act(app: &AppHandle, action: &str) {
         "settings" => return open_window(app, "general"),
         // APP-13: the app menu's *About sustau* and the Help menu's links
         "about" => return open_window(app, "about"),
+        // APP-14: the Help menu's *Check for Updates…* checks on the About page
+        "check-updates" => {
+            open_window(app, "about");
+            return state.engine.send(Msg::CheckUpdates);
+        }
         l if l.starts_with("link:") => return link(app, &l[5..]),
         "today" | "week" | "smart" | "discipline" | "debug" => return open_window(app, action),
         // APP-12: `quit` asks first (in the panel) unless that's turned off; `quit-now` is the answer
@@ -277,8 +282,30 @@ pub fn open_link(app: AppHandle, name: String) {
 /// The Help menu's `link:<name>` and the `open_link` command.
 fn link(app: &AppHandle, name: &str) {
     let Some(link) = Link::parse(name) else { return println!("[link] unknown link `{name}`") };
+    let version = match link {
+        // APP-14: *What's new* opens the newer release a check found, built from its version, never from an
+        // address in GitHub's answer
+        Link::Latest => match app.state::<AppState>().newer_version() {
+            Some(v) => v,
+            None => return println!("[link] no newer version known"),
+        },
+        _ => app.package_info().version.to_string(),
+    };
     let os = if link == Link::Issue { platform().os_version() } else { None };
-    platform().open_url(&link.url(&app.package_info().version.to_string(), os.as_deref()));
+    platform().open_url(&link.url(&version, os.as_deref()));
+}
+
+/// APP-14: what About says about new versions: `{state: idle | checking | current | newer | failed, version?}`.
+#[tauri::command]
+pub fn get_update(state: State<AppState>) -> Value {
+    state.update()
+}
+
+/// APP-14: check for a new version now (About's *Check for updates*), with the daily check on or off. The answer
+/// comes as the `update` event.
+#[tauri::command]
+pub fn check_updates(state: State<AppState>) {
+    state.engine.send(Msg::CheckUpdates);
 }
 
 /// ACC-3/4/5: the display options as they are now (each surface asks as it loads, then follows `display`).

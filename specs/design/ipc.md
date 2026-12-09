@@ -41,9 +41,12 @@ error when there is none (HIS-9).
 | Command | Arguments | Answers | For |
 |---|---|---|---|
 | `about` | — | `{version, copyright, links: [{name, label}]}`: the running app's version, `bundle.copyright` from `tauri.conf.json` (compiled in by `build.rs`: Tauri leaves `bundle` out of its runtime config), and the Help menu's links in its order | the About page |
-| `open_link` | `name`: `guide` \| `notes` \| `issue` \| `repo` | — (an unknown name opens nothing) | the About page's links; the Help menu's items are the same names, as `link:<name>` menu IDs |
+| `open_link` | `name`: `guide` \| `notes` \| `issue` \| `repo` \| `latest` (the newer release a check found, APP-14) | — (an unknown name, or `latest` with no newer version known, opens nothing) | the About page's links and the new-version toast's *What's new*; the Help menu's items are the same names, as `link:<name>` menu IDs |
+| `get_update` | — | `{state: idle \| checking \| current \| newer \| failed, version?}` (`version`: the newer one) | About, as it opens (APP-14) |
+| `check_updates` | — | — (the result comes as the `update` event, with the same shape as `get_update`) | About's *Check for updates*; the Help menu's *Check for Updates…* is `check-updates`, which opens About first |
 
-The web side never sees or builds a URL: Rust builds each one from the repository's address and the app's version
+The web side never sees or builds a URL (`latest` too: Rust builds it from the version the check read, never from
+an address in GitHub's answer): Rust builds each one from the repository's address and the app's version
 (`sustau_core::links`) and opens it in the default browser through the platform layer (`Platform::open_url`).
 
 ## Your sounds (SND-8)
