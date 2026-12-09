@@ -20,6 +20,7 @@ sm_set_shortcuts(json) → json                                                 
 sm_start_smart()  sm_since_key_ms()  sm_since_mouse_up_ms()  sm_mouse_down()              // Smart Pause
 sm_choose_app() → json                                                                     // SMP-1/3/5
 sm_announce(text)                                                                          // ACC-1
+sm_open_url(url)  sm_os_version() → text                                                   // APP-13
 
 callback events: session(sleep|wake|lock|unlock|screensaver|display|switch), mic, camera, front, apps, assertions,
                  displays-changed, toast-hover, toast-key, toast-swiped, toast-esc, esc-armed, hugger-shaken,
@@ -71,6 +72,8 @@ asks again; a rearrangement only re-frames it.
 | Keep awake (BRK-8) | one `IOPMAssertionCreateWithName(PreventUserIdleDisplaySleep, "sustau break in progress")` while a break that wants it is up; Smart Pause ignores sustau's own assertion |
 | Sound (SND) | `NSSound(data:)` at the cue's volume; instances overlap so each rings out under the next ([sounds.md](sounds.md)) |
 | Launch at login (APP-6) | `SMAppService.mainApp` (`LoginItem.swift`), [persistence.md](persistence.md#launch-at-login) |
+| Open a link (APP-13) | `NSWorkspace.shared.open(url)`: the default browser opens it; sustau itself connects to nothing (NFR-3). Only `https` URLs are opened |
+| The macOS version (APP-13) | `ProcessInfo.operatingSystemVersionString` ("Version 26.1 (Build 25B78)"), for the issue's body |
 | Global shortcuts (APP-7), toast Esc (PRE-1a) | Carbon hot keys (`HotKeys.swift`, `EscKey.swift`), no permission, one shared handler that answers only its own keys ([persistence.md](persistence.md#global-shortcuts)) |
 
 ## Presence signals

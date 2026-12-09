@@ -7,10 +7,12 @@
 //! - [`sound`]: the break sounds, synthesised (no recorded audio ships).
 //! - [`smart`]: Smart Pause, what the native layer observed → holds (mic delays, exclusions, video, apps, typing).
 //! - [`checkin`]: check-ins (blink, sit up tall, your own), small wordless nudges between breaks.
+//! - [`links`]: the Help menu's and About's links, built from the repository's address and the version.
 
 pub mod checkin;
 pub mod engine;
 pub mod history;
+pub mod links;
 pub mod settings;
 pub mod shortcut;
 pub mod smart;

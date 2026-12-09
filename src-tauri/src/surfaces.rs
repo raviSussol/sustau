@@ -49,16 +49,29 @@ pub const PAGES: [&str; 13] = [
 ];
 
 /// The app window (Activity + Settings). Created on first use, then hidden on close and reused.
-/// The app menu (shown while the window is open): Tauri's default, except that *Quit sustau* (⌘Q) is our own item,
-/// `app-quit`, so it can ask first (APP-12). The tray's menu handler gets the app menu's events too.
-/// Logging out or shutting down doesn't go through it.
+/// The app menu (shown while the window is open): Tauri's default, except for our own items, whose events the tray's
+/// menu handler gets too (so they reach `commands::act` once):
+/// - *About sustau*, `about`, opens Settings › About in place of the native About dialog (APP-13);
+/// - *Quit sustau* (⌘Q), `app-quit`, so it can ask first (APP-12). Logging out or shutting down doesn't go through it;
+/// - the Help menu's links, `link:<name>` (APP-13).
 pub fn app_menu(app: &AppHandle) -> tauri::Result<()> {
-    use tauri::menu::{Menu, MenuItem, MenuItemKind};
+    use sustau_core::links::Link;
+    use tauri::menu::{HELP_SUBMENU_ID, Menu, MenuItem, MenuItemKind, PredefinedMenuItem};
     let menu = Menu::default(app)?;
     if let Some(MenuItemKind::Submenu(sustau)) = menu.items()?.into_iter().next() {
         let quit = sustau.items()?.len().saturating_sub(1); // the default's last item is Quit
         sustau.remove_at(quit)?;
         sustau.append(&MenuItem::with_id(app, "app-quit", "Quit sustau", true, Some("CmdOrCtrl+Q"))?)?;
+        sustau.remove_at(0)?; // the default's first item is the native About
+        sustau.insert(&MenuItem::with_id(app, "about", "About sustau", true, None::<&str>)?, 0)?;
+    }
+    if let Some(MenuItemKind::Submenu(help)) = menu.get(HELP_SUBMENU_ID) {
+        for link in Link::ALL {
+            if link.starts_group() {
+                help.append(&PredefinedMenuItem::separator(app)?)?;
+            }
+            help.append(&MenuItem::with_id(app, format!("link:{}", link.name()), link.label(), true, None::<&str>)?)?;
+        }
     }
     app.set_menu(menu)?;
     Ok(())

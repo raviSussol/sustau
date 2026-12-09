@@ -214,6 +214,8 @@ fn main() {
             commands::get_status,
             commands::get_display,
             commands::announce,
+            commands::about,
+            commands::open_link,
             commands::get_smart,
             commands::choose_app,
             sounds::choose_sound,

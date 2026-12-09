@@ -36,7 +36,8 @@ sustau/                         Tauri template layout + a Rust workspace (editio
   src-tauri/                    the app: main.rs (setup), runner.rs (engine thread), stage.rs (effects → surfaces),
                                 commands.rs, surfaces.rs, tray.rs, sounds.rs, shortcuts.rs, state.rs, autotest.rs
   crates/
-    sustau-core/                engine/, smart.rs, checkin.rs, sound.rs, settings.rs, history/, shortcut.rs, time.rs
+    sustau-core/                engine/, smart.rs, checkin.rs, sound.rs, settings.rs, history/, shortcut.rs, time.rs,
+                                links.rs
     sustau-platform/            Platform trait + NativeEvent; mac.rs (C ABI → Swift), stub.rs (other OSes)
       native/SustauMac/         Swift package, built and linked by swift-rs from this crate's build.rs
   scripts/                      preview/ (offscreen renders with a mocked Tauri), trace.mjs (requirement tracing),

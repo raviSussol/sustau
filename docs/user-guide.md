@@ -33,6 +33,10 @@ sustau lives in the menu bar and has no Dock icon, except while its window is op
 - **The window** has two groups: **Activity** (Today, This week) and **Settings** (General, Breaks, Heads-up &
   alerts, Break screen, Sounds, Check-ins, Smart Pause, Discipline, Data & privacy, About). Changes apply at once,
   and pages with pop-ups have **Preview** buttons to see them.
+- **Help and About.** While the window is open, the **Help** menu has the *sustau User Guide* and *Release Notes*
+  for your version, *Report an Issue…* (a new GitHub issue with your sustau and macOS versions filled in, which you
+  can change before you submit it) and *sustau on GitHub*. Each opens in your browser. Settings › About (also
+  *sustau › About sustau*) shows your version, the licence and the same links.
 
 sustau turns on *Launch at login* the first time it runs; Settings › General switches it off and on.
 

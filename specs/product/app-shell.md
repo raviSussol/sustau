@@ -185,3 +185,28 @@ sustau running. ⌘Q again or Quit quits; Esc, Cancel or clicking away doesn't. 
 - **AC4** The question is on by default, also for settings saved before it existed, and turning it off is kept. → test `crates/sustau-core/src/settings.rs::quitting_asks_first_unless_turned_off`
 - **AC5** From the right-click menu, Quit opens the panel on the question, and in the window ⌘Q and *sustau › Quit sustau* ask in a sheet; with the setting off both quit at once. → manual
 - **AC6** In the window, the question has Cancel focused; Esc or Cancel keeps sustau running, and ⌘Q again quits. → test `src/surfaces/Window.test.tsx::⌘Q in the window asks in a sheet with Cancel focused; Esc keeps sustau running, ⌘Q again quits`
+
+### APP-13 · Help and About
+**Scope** v1
+
+One About, the Settings page, and a Help menu with the project's links.
+
+- **About** (Settings › About): the mark, सुस्ताउ, the tagline, the version of the running app, the copyright and
+  licence, the font credits, and the Help menu's links. The app menu's *About sustau* opens the window on this page;
+  there's no second About dialog.
+- **The Help menu** (in the app menu, while the window is open):
+  - **sustau User Guide**: the user guide on GitHub at this version's tag, so it describes the app you have;
+  - **Release Notes**: this version's release on GitHub;
+  - **Report an Issue…**: a new GitHub issue with the body filled in with a short template and the sustau version,
+    the macOS version and "Apple silicon". You see it and can change it before you submit it; sustau sends nothing;
+  - a separator, then **sustau on GitHub**: the repository.
+
+A link opens in your browser. sustau only opens these fixed links, each built from the one repository address and
+the app's version; a page can ask for a link only by its name.
+
+**Acceptance**
+
+- **AC1** The links are the repository's, at the running version's tag; the issue's body names the version, the macOS version and "Apple silicon", and is URL-encoded. → test `crates/sustau-core/src/links.rs::links_point_at_this_version_and_the_issue_body_is_encoded`
+- **AC2** Only a link's name opens anything: an unknown name opens nothing. → test `crates/sustau-core/src/links.rs::only_known_names_have_a_link`
+- **AC3** The About page shows the running version, the copyright and licence and the Help menu's links, and a link asks for itself by name. → test `src/surfaces/SettingsPages.test.tsx::About shows the version, the copyright and the links, and opens a link by name`
+- **AC4** Each Help menu item opens its page in the browser, and *About sustau* opens Settings › About. → manual

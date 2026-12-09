@@ -33,6 +33,8 @@ unsafe extern "C" {
     safe fn sm_open_login_items();
     fn sm_set_shortcuts(json: *const c_char) -> *mut c_char;
     fn sm_announce(text: *const c_char);
+    fn sm_open_url(url: *const c_char);
+    safe fn sm_os_version() -> *mut c_char;
 }
 
 /// Take a string Swift made with `strdup`.
@@ -144,5 +146,16 @@ impl Platform for Mac {
         let Ok(text) = CString::new(text) else { return };
         // SAFETY: Swift copies the string before returning.
         unsafe { sm_announce(text.as_ptr()) }
+    }
+    fn open_url(&self, url: &str) {
+        if !url.starts_with("https://") {
+            return;
+        }
+        let Ok(url) = CString::new(url) else { return };
+        // SAFETY: Swift copies the string before returning.
+        unsafe { sm_open_url(url.as_ptr()) }
+    }
+    fn os_version(&self) -> Option<String> {
+        take(sm_os_version())
     }
 }
