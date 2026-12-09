@@ -1,7 +1,7 @@
 {
   "name": "sustau",
   "private": true,
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0",
   "description": "A menu-bar break reminder for macOS",
   "license": "Apache-2.0",
   "author": "Ravi Shrestha <rvreturn@gmail.com>",
