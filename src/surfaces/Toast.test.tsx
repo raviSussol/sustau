@@ -41,3 +41,25 @@ test("a focused toast's Return starts the break, Esc dismisses it, and its snooz
   expect(calls("engine_intent").at(-1)).toEqual({ intent: { intent: "dismiss-toast" }, preview: false });
   expect(screen.getByRole("button", { name: "Snooze 5 minutes" })).toBeTruthy();
 });
+
+/// Proves APP-14 AC6.
+test("the new-version toast names the version and opens What's new by name", async () => {
+  render(() => <Toast />);
+  await flush();
+  emit("toast", { kind: "update", version: "1.1.0", preview: false });
+  await flush();
+  expect(calls("announce").at(-1)).toEqual({ text: "New version. sustau 1.1.0 is out." });
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>(".foot button")].map((b) => b.textContent);
+  expect(buttons).toEqual(["Later", "What's new"]);
+  screen.getByText("What's new").click();
+  expect(calls("open_link")).toEqual([{ name: "latest" }]); // a name: the address is Rust's
+  expect(calls("engine_intent").at(-1)).toEqual({ intent: { intent: "dismiss-toast" }, preview: false });
+  screen.getByText("Later").click();
+  expect(calls("open_link")).toHaveLength(1);
+  expect(calls("engine_intent").at(-1)).toEqual({ intent: { intent: "dismiss-toast" }, preview: false });
+  // a preview opens nothing
+  emit("toast", { kind: "update", version: "1.1.0", preview: true });
+  await flush();
+  screen.getByText("What's new").click();
+  expect(calls("open_link")).toHaveLength(1);
+});

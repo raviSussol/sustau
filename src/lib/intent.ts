@@ -56,7 +56,9 @@ export type ToastModel =
   /** NOT-4: what keeps the Mac awake. */
   | { kind: "keepawake"; tools: string[]; preview: boolean }
   /** HIS-9: the history file couldn't be used at launch. */
-  | { kind: "history"; problem: HistoryProblem; preview: boolean };
+  | { kind: "history"; problem: HistoryProblem; preview: boolean }
+  /** APP-14: a newer version is out. */
+  | { kind: "update"; version: string; preview: boolean };
 
 /** HIS-9: what was wrong with the history file at launch (`data_info().problem`, the `history` toast). */
 export type HistoryProblem =

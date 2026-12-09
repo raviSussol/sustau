@@ -1,6 +1,7 @@
 # 0006 · No updater in v1.0
 
-**Status** Accepted · 2026-12-07 · **Applies to** NFR-3, APP-10
+**Status** Accepted · 2026-12-07, partly superseded by [0008](0008-new-version-check-in-v1.md) (a check that only
+tells, in v1.0; still no updater) · **Applies to** NFR-3, APP-10
 
 ## Context
 

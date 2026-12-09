@@ -42,6 +42,8 @@ snap toast-welcome-long toast '__emit("toast",{kind:"welcome",awaySecs:2820,long
 snap toast-smart toast '__emit("toast",{kind:"smart",eyebrow:"Microphone in use · zoom.us",title:"Breaks paused during your call",hold:"microphone",preview:false});' 420 116 "$GLASS"
 snap toast-smart-app toast '__emit("toast",{kind:"smart",eyebrow:"Full screen · Keynote",title:"Breaks paused for this app",hold:"fullscreen",preview:false});' 420 116 "$GLASS"
 snap toast-keepawake toast '__emit("toast",{kind:"keepawake",tools:["Amphetamine"],preview:false});' 420 116 "$GLASS"
+# APP-14: a new version is out
+snap toast-update toast '__emit("toast",{kind:"update",version:"1.1.0",preview:false});' 420 116 "$GLASS"
 snap toast-was toast '__emit("toast",{kind:"welcome",awaySecs:2820,long:true,undoSecs:20,maybe:{id:"lunch",name:"Lunch",icon:"fork"},preview:false});' 420 116 "$GLASS"
 # break screen: view + progress as the stage sends them (BreakView / Progress)
 brk() { echo "__emit('break',{view:{kind:'$1',secs:$2,skipIn:$3,canSnooze:$4,own:null,messages:null,message:2,lockButton:true,escEsc:'skip',background:'$5',preview:${6:-false}},progress:{elapsed:$7,secs:$2,skipIn:$8,canEnd:$9,overtime:${10}}});"; }
@@ -91,6 +93,10 @@ snap main-check-ins-look "main&page=check-ins" "" 940 660 "$WIN"
 snap main-smart "main&page=smart" "" 940 "${TALL:-1100}" "$WIN"
 snap main-smart-add "main&page=smart" "$(CLICK '.applist .addapp .link')" 940 660 "$WIN"
 for pg in today week breaks alerts screen sounds check-ins discipline data about; do snap "main-$pg" "main&page=$pg" "" 940 "${TALL:-660}" "$WIN"; done
+# APP-14: About's answer to Check for updates, in place
+for st in checking current newer failed; do
+  snap "main-about-$st" "main&page=about" "setTimeout(() => __emit('update', {state:'$st',version:'1.1.0'}), 300);" 940 "${TALL:-660}" "$WIN"
+done
 # a snoozed break: the interval stays, the line under it says when the break comes now
 snap main-breaks-snoozed "main&page=breaks" "setTimeout(() => __emit('status', {phase:'working',next:874,snoozed:true}), 300);" 940 660 "$WIN"
 snap main-breaks-types "main&page=breaks" "setTimeout(() => document.querySelector('.types').scrollIntoView(), 300);" 940 660 "$WIN"

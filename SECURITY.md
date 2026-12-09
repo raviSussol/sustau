@@ -16,10 +16,14 @@ latest release is supported.
 sustau is a menu-bar app for macOS. It isn't sandboxed and isn't notarized by Apple; its whole bundle is ad-hoc
 signed, and each release's `.dmg` has a SHA-256 beside it on the Releases page.
 
+**It connects** only to ask GitHub, once a day, whether a newer version is out: one HTTPS request to
+`api.github.com` carrying nothing but sustau's version, which Settings › General › *Check for updates* turns off
+([NFR-3](specs/product/overview.md#nfr-3--one-request-a-day), [ADR 0008](specs/decisions/0008-new-version-check-in-v1.md)).
+Links in its Help menu open in your browser.
+
 **It never:**
 
-- connects to the network: no updates, accounts, analytics or crash reports
-  ([NFR-3](specs/product/overview.md#nfr-3--no-network));
+- downloads or installs anything, or sends accounts, analytics or crash reports;
 - asks for a permission: not the microphone, camera, screen recording, accessibility or input monitoring
   ([ADR 0001](specs/decisions/0001-permission-free-signals.md));
 - records or receives sound, images, keystrokes or what's on the screen; it doesn't read window titles.

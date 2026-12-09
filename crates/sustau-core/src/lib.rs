@@ -8,6 +8,7 @@
 //! - [`smart`]: Smart Pause, what the native layer observed → holds (mic delays, exclusions, video, apps, typing).
 //! - [`checkin`]: check-ins (blink, sit up tall, your own), small wordless nudges between breaks.
 //! - [`links`]: the Help menu's and About's links, built from the repository's address and the version.
+//! - [`update`]: hearing about new versions: when a check is due, what GitHub said, what's been told.
 
 pub mod checkin;
 pub mod engine;
@@ -18,6 +19,7 @@ pub mod shortcut;
 pub mod smart;
 pub mod sound;
 pub mod time;
+pub mod update;
 
 pub use engine::{Effect, Engine, Input, Intent, Now};
 pub use history::History;

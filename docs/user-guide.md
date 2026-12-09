@@ -37,6 +37,10 @@ sustau lives in the menu bar and has no Dock icon, except while its window is op
   for your version, *Report an Issue…* (a new GitHub issue with your sustau and macOS versions filled in, which you
   can change before you submit it) and *sustau on GitHub*. Each opens in your browser. Settings › About (also
   *sustau › About sustau*) shows your version, the licence and the same links.
+- **New versions.** Once a day sustau asks GitHub whether a newer version is out; if one is, a notice says so once:
+  **What's new** opens its page, **Later** keeps it quiet until the next one. *Check for Updates…* (Help menu) or
+  **Check for updates** on Settings › About checks by hand. The request sends only sustau's version; turn the daily
+  check off in Settings › General › *Check for updates*.
 
 sustau turns on *Launch at login* the first time it runs; Settings › General switches it off and on.
 
@@ -219,7 +223,7 @@ written, breaks still come, on the default settings. Either way Data & privacy s
 
 What sustau reads and changes on your Mac: [SECURITY.md](../SECURITY.md). The rules:
 [history](../specs/product/history.md#his-6--data--privacy),
-[no network](../specs/product/overview.md#nfr-3--no-network).
+[one request a day](../specs/product/overview.md#nfr-3--one-request-a-day).
 
 ## Accessibility
 
@@ -236,8 +240,9 @@ The rules: [accessibility](../specs/product/accessibility.md).
 
 ## Updating and removing sustau
 
-- **Updating**: sustau doesn't check for updates. **Watch › Custom › Releases** on the project's GitHub page tells
-  you when a version is out. Quit sustau, install the new `.dmg` as in the [README](../README.md#install) (replace
-  the old app), and confirm *Open Anyway* again, once. Your settings and history stay.
+- **Updating**: sustau tells you when a new version is out ([above](#the-menu-bar-the-panel-and-the-window)), and
+  so does **Watch › Custom › Releases** on the project's GitHub page. Nothing installs by itself: quit sustau,
+  install the new `.dmg` as in the [README](../README.md#install) (replace the old app), and confirm *Open Anyway*
+  again, once. Your settings and history stay.
 - **Removing**: turn off *Launch at login* (Settings › General), quit sustau, and move it from Applications to the
   Bin. To remove your history and settings too, delete the folder `~/Library/Application Support/local.sustau`.

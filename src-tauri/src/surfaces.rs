@@ -53,7 +53,7 @@ pub const PAGES: [&str; 13] = [
 /// menu handler gets too (so they reach `commands::act` once):
 /// - *About sustau*, `about`, opens Settings › About in place of the native About dialog (APP-13);
 /// - *Quit sustau* (⌘Q), `app-quit`, so it can ask first (APP-12). Logging out or shutting down doesn't go through it;
-/// - the Help menu's links, `link:<name>` (APP-13).
+/// - the Help menu's links, `link:<name>` (APP-13), and *Check for Updates…*, `check-updates` (APP-14).
 pub fn app_menu(app: &AppHandle) -> tauri::Result<()> {
     use sustau_core::links::Link;
     use tauri::menu::{HELP_SUBMENU_ID, Menu, MenuItem, MenuItemKind, PredefinedMenuItem};
@@ -72,6 +72,8 @@ pub fn app_menu(app: &AppHandle) -> tauri::Result<()> {
             }
             help.append(&MenuItem::with_id(app, format!("link:{}", link.name()), link.label(), true, None::<&str>)?)?;
         }
+        help.append(&PredefinedMenuItem::separator(app)?)?;
+        help.append(&MenuItem::with_id(app, "check-updates", "Check for Updates…", true, None::<&str>)?)?;
     }
     app.set_menu(menu)?;
     Ok(())

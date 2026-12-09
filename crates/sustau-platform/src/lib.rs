@@ -152,6 +152,11 @@ pub enum NativeEvent {
     Lock(Value),
     /// The display options, at start and whenever one changes (ACC-4 AC2).
     Display(DisplayOptions),
+    /// APP-14: the new-version check answered: the HTTP status (`None` when the request failed) and the answer's text.
+    Release {
+        status: Option<u16>,
+        body: String,
+    },
     /// Diagnostics (`adopted`, `focus-check`, `launch-focus`) and anything newer than this enum.
     Other(Value),
 }
@@ -187,6 +192,10 @@ impl NativeEvent {
             },
             "surface-expired" => NativeEvent::Expired(Surface::from_i32(v["kind"].as_i64()?)?),
             "lock-capability" | "locked" => NativeEvent::Lock(v),
+            "release" => NativeEvent::Release {
+                status: v["status"].as_u64().and_then(|s| u16::try_from(s).ok()),
+                body: v["body"].as_str().unwrap_or_default().to_string(),
+            },
             "display-options" => NativeEvent::Display(DisplayOptions {
                 reduce_transparency: flag("reduceTransparency"),
                 increase_contrast: flag("increaseContrast"),
@@ -258,6 +267,10 @@ pub trait Platform: Send + Sync {
     fn open_url(&self, url: &str);
     /// APP-13: the OS version as the system words it (macOS: "Version 26.1 (Build 25B78)"), or `None`.
     fn os_version(&self) -> Option<String>;
+    /// APP-14: fetch `url` once, in the background, sending only `Accept: application/vnd.github+json` and
+    /// `user_agent` (no cookies, cache or credentials). Answers with a `Release` event. Only `https` URLs, or a `file:`
+    /// or `http:` one on this Mac (the hand-test switch); anything else answers as a failed request.
+    fn check_release(&self, url: &str, user_agent: &str);
 }
 
 /// The implementation for this OS.
@@ -320,6 +333,14 @@ mod tests {
         assert_eq!(
             NativeEvent::parse(r#"{"type":"display-options","reduceTransparency":true,"increaseContrast":false}"#),
             Some(NativeEvent::Display(DisplayOptions { reduce_transparency: true, ..Default::default() }))
+        );
+        assert_eq!(
+            NativeEvent::parse(r#"{"type":"release","status":200,"body":"{}"}"#),
+            Some(NativeEvent::Release { status: Some(200), body: "{}".into() })
+        );
+        assert_eq!(
+            NativeEvent::parse(r#"{"type":"release","error":"offline"}"#),
+            Some(NativeEvent::Release { status: None, body: String::new() })
         );
         assert_eq!(NativeEvent::parse("not json"), None);
         assert_eq!(NativeEvent::parse(r#"{"no":"type"}"#), None);

@@ -22,7 +22,7 @@ Version 2 (`PRAGMA user_version = 2`).
 |---|---|---|
 | `segments` | `id, day, start_ms, end_ms, kind, break_kind, outcome, reason, demo, label, type_id, counts` | Intervals. `kind` ∈ work · break · away · held · paused. Breaks carry `break_kind` (short, long, own) and `outcome` (completed, skipped); held carries `reason` (call, video, fullscreen; a chosen app is fullscreen). Own breaks carry `label` (the type's name when recorded), `type_id` (`NULL` for a custom break) and `counts` (0 or 1, copied from the type). Index `(day, start_ms)` |
 | `events` | `id, day, ts_ms, kind, meta, demo` | Points: snoozed (minutes), paused, resumed, natural_break, app_start, skip_rejected… |
-| `kv` | `key, value` | `settings` (JSON, merged over the defaults so new settings get theirs), `engine` (saved engine state, [engine.md](engine.md#saved-state)), `open` (the crash checkpoint; an older `open_work` is still recovered), `deleted_at` (the last *Delete all history*), `login_item` (registered once), `demo_seeded` |
+| `kv` | `key, value` | `settings` (JSON, merged over the defaults so new settings get theirs), `engine` (saved engine state, [engine.md](engine.md#saved-state)), `open` (the crash checkpoint; an older `open_work` is still recovered), `deleted_at` (the last *Delete all history*), `login_item` (registered once), `demo_seeded`, `keepAwakeSeen` (NOT-4); APP-14's `updateCheckedAt` (the last check, epoch ms, whatever its answer), `updateLatest` (the newest published version seen) and `updateTold` (the last version the toast told) |
 
 - Times are UTC epoch ms. `day` is the **local** date the row belongs to, the day starting at **04:00**, so a
   late-night session counts toward the evening it began. A segment that crosses 04:00 is split into two rows.

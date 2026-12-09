@@ -25,8 +25,10 @@ away. Its name is Nepali, सुस्ताउ, "rest a while".
 
 ## Privacy
 
-- **No network.** sustau never connects to the internet: no accounts, no analytics, no crash reports, no update
-  checks. You can confirm it with any network monitor.
+- **One request a day, and only that.** Once a day sustau asks GitHub whether a newer version is out. The request
+  carries nothing but sustau's version: no IDs, cookies or account. Turn it off in Settings › General › *Check for
+  updates*, and sustau connects to nothing. No accounts, analytics or crash reports. You can confirm it with any
+  network monitor.
 - **No permission prompts.** It asks for no access to the microphone, camera, screen recording, accessibility or
   input monitoring. Smart Pause only sees *whether* the microphone or camera is in use and which app is in front,
   never what they hear, see or show.
@@ -54,10 +56,11 @@ the Releases page.
 
 ## New versions
 
-sustau doesn't check for updates. To hear about a new version, click **Watch › Custom › Releases** at the top of
-this page on GitHub (you need a GitHub account). To update, quit sustau (its menu-bar menu or the panel's power
-button), then install the new `.dmg` as above, replacing the old app; your settings and history stay. Changes in
-each version: [CHANGELOG.md](CHANGELOG.md).
+Once a new version is published, sustau tells you, once, with a small notice: **What's new** opens its page here.
+*Check for Updates…* in its Help menu (or Settings › About) checks by hand. To hear about it on GitHub instead, click
+**Watch › Custom › Releases** at the top of this page (you need a GitHub account). Nothing installs by itself: to
+update, quit sustau (its menu-bar menu or the panel's power button), then install the new `.dmg` as above, replacing
+the old app; your settings and history stay. Changes in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Using sustau
 

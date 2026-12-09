@@ -21,13 +21,15 @@ sm_start_smart()  sm_since_key_ms()  sm_since_mouse_up_ms()  sm_mouse_down()    
 sm_choose_app() → json                                                                     // SMP-1/3/5
 sm_announce(text)                                                                          // ACC-1
 sm_open_url(url)  sm_os_version() → text                                                   // APP-13
+sm_check_release(url, user_agent)                                                          // APP-14
 
 callback events: session(sleep|wake|lock|unlock|screensaver|display|switch), mic, camera, front, apps, assertions,
                  displays-changed, toast-hover, toast-key, toast-swiped, toast-esc, esc-armed, hugger-shaken,
                  quick-open, quick-close, quick-key, overlay-need{count}, overlay-closed{indexes},
                  surface-expired{kind}, lock-capability, locked, keep-awake, sound, focus-restored, adopted,
                  focus-check, launch-focus, shortcut{action},
-                 display-options{reduceTransparency, increaseContrast, reduceMotion}
+                 display-options{reduceTransparency, increaseContrast, reduceMotion},
+                 release{status, body} | release{error}
 ```
 
 ## Surfaces
@@ -73,6 +75,7 @@ asks again; a rearrangement only re-frames it.
 | Sound (SND) | `NSSound(data:)` at the cue's volume; instances overlap so each rings out under the next ([sounds.md](sounds.md)) |
 | Launch at login (APP-6) | `SMAppService.mainApp` (`LoginItem.swift`), [persistence.md](persistence.md#launch-at-login) |
 | Open a link (APP-13) | `NSWorkspace.shared.open(url)`: the default browser opens it; sustau itself connects to nothing (NFR-3). Only `https` URLs are opened |
+| The new-version check (APP-14) | `URLSession(configuration: .ephemeral)`: no cookies, cache or credentials kept; one `GET` with `Accept: application/vnd.github+json` and `User-Agent: sustau/<version>`, 30 s timeout. It answers `release {status, body}` (the HTTP status and the answer's text) or `release {error}`, and `sustau_core::update` reads it. Only `https` is fetched, except the hand-test switch's `file:` or local `http:` URL |
 | The macOS version (APP-13) | `ProcessInfo.operatingSystemVersionString` ("Version 26.1 (Build 25B78)"), for the issue's body |
 | Global shortcuts (APP-7), toast Esc (PRE-1a) | Carbon hot keys (`HotKeys.swift`, `EscKey.swift`), no permission, one shared handler that answers only its own keys ([persistence.md](persistence.md#global-shortcuts)) |
 
