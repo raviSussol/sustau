@@ -79,12 +79,16 @@ Specified; everything here is `→ todo` until built.
 
 ## v1.x (rough priority)
 
-1. In-app updates (APP-10), when the triggers in [ADR 0006](decisions/0006-no-updater-in-v1.md) are met
-2. Automations: a shell command, AppleScript or Shortcut at a break's start and end; a `sustau://` URL scheme
-3. Overtime nudge (PRE-4); label breaks afterwards and time per break type (TYP-10/11)
-4. Export, month view, trends (HIS-7/8)
-5. macOS Focus filter and App Intents
-6. Strict-mode app blocking (DSC-4), onboarding (APP-9)
+1. Battery on the break screen, which hides the menu bar: the level beside the clock while on battery, a charging
+   mark while charging, the warning colour when low; nothing when plugged in and full, or on a Mac without a
+   battery. A *Show battery* setting. macOS's power-source notifications, no permission, only while a break shows
+   (NFR-1, NFR-3). Specified when it's next.
+2. In-app updates (APP-10), when the triggers in [ADR 0006](decisions/0006-no-updater-in-v1.md) are met
+3. Automations: a shell command, AppleScript or Shortcut at a break's start and end; a `sustau://` URL scheme
+4. Overtime nudge (PRE-4); label breaks afterwards and time per break type (TYP-10/11)
+5. Export, month view, trends (HIS-7/8)
+6. macOS Focus filter and App Intents
+7. Strict-mode app blocking (DSC-4), onboarding (APP-9)
 
 ## Later
 
