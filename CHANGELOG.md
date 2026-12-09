@@ -26,6 +26,10 @@ The first version, for dogfooding on macOS.
   it with *Show in Finder*.
 - **Menu bar**: a live mark and countdown, a panel, a menu, global shortcuts, launch at login. Quit asks first
   (⌘Q twice quits), and Settings › General can turn the question off.
+- **Help and About**: a Help menu with the user guide and release notes for your version, *Report an Issue…* (a
+  new GitHub issue with your sustau and macOS versions filled in, which you see before sending) and the
+  repository; Settings › About shows the same links. The links open in your browser; sustau still connects to
+  nothing.
 - **For Apple silicon Macs** on macOS 15 or later, as a `.dmg`.
 - **Open source** under the Apache License 2.0, with a user guide. The app carries the licences of everything it
   includes, and its Get Info shows the copyright.
@@ -36,3 +40,8 @@ The first version, for dogfooding on macOS.
   Motion fades the toast, panel, orb and pills instead of moving them. Text and icons meet WCAG AA contrast even
   over a white page: the glass is always dark, the toast, panel, pills and frosted break screen are tinted a little
   darker, secondary text is brighter, and the panel's tiles are a little quieter when selected.
+
+### Fixed
+
+- Settings › About showed version 0.1.0; it now shows the version you're running, the copyright and the licence,
+  and the app menu's *About sustau* opens it.

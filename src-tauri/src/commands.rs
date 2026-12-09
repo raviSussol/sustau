@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 use sustau_core::engine::{Intent, PauseFor};
 use sustau_core::history::Problem;
+use sustau_core::links::Link;
 use sustau_platform::{Surface, platform};
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -143,6 +144,9 @@ pub fn act(app: &AppHandle, action: &str) {
     }
     let intent = match action {
         "settings" => return open_window(app, "general"),
+        // APP-13: the app menu's *About sustau* and the Help menu's links
+        "about" => return open_window(app, "about"),
+        l if l.starts_with("link:") => return link(app, &l[5..]),
         "today" | "week" | "smart" | "discipline" | "debug" => return open_window(app, action),
         // APP-12: `quit` asks first (in the panel) unless that's turned off; `quit-now` is the answer
         "quit" if state.settings().ask_before_quit => {
@@ -248,6 +252,33 @@ pub async fn choose_app() -> Result<Value, String> {
 #[tauri::command]
 pub fn get_status(state: State<AppState>) -> Value {
     serde_json::to_value(&*state.status()).unwrap_or(Value::Null)
+}
+
+/// APP-13: what About shows: the running version, the copyright and licence (`bundle.copyright` in tauri.conf.json,
+/// compiled in by build.rs: Tauri's own runtime config leaves it out), and the Help menu's links by name and label, in
+/// its order.
+#[tauri::command]
+pub fn about(app: AppHandle) -> Value {
+    let links: Vec<Value> = Link::ALL.iter().map(|l| json!({"name": l.name(), "label": l.label()})).collect();
+    json!({
+        "version": app.package_info().version.to_string(),
+        "copyright": Some(env!("SUSTAU_COPYRIGHT")).filter(|c| !c.is_empty()),
+        "links": links,
+    })
+}
+
+/// APP-13: open one of the Help menu's links, by name, in the browser. Its address is built here; an unknown name
+/// opens nothing.
+#[tauri::command]
+pub fn open_link(app: AppHandle, name: String) {
+    link(&app, &name);
+}
+
+/// The Help menu's `link:<name>` and the `open_link` command.
+fn link(app: &AppHandle, name: &str) {
+    let Some(link) = Link::parse(name) else { return println!("[link] unknown link `{name}`") };
+    let os = if link == Link::Issue { platform().os_version() } else { None };
+    platform().open_url(&link.url(&app.package_info().version.to_string(), os.as_deref()));
 }
 
 /// ACC-3/4/5: the display options as they are now (each surface asks as it loads, then follows `display`).

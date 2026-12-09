@@ -59,6 +59,9 @@
                            { id: "com.apple.Keynote", name: "Keynote" }, { id: "com.superwhisper.app", name: "superwhisper" }, { id: "com.microsoft.VSCode", name: "Code" }] },
     choose_app: null,
     login_item: { status: "enabled", bundle: "/Applications/sustau.app" },
+    about: { version: "1.0.0-rc.2", copyright: "Copyright © 2026 Ravi Shrestha. Apache License 2.0.",
+             links: [{ name: "guide", label: "sustau User Guide" }, { name: "notes", label: "Release Notes" },
+                     { name: "issue", label: "Report an Issue…" }, { name: "repo", label: "sustau on GitHub" }] },
     shortcut_defaults: { break: "ctrl+alt+KeyB", pause: "ctrl+alt+KeyP", snooze5: "ctrl+alt+KeyS", panel: "ctrl+alt+KeyM" },
     shortcut_status: { break: 0, pause: 0, "type:lunch": 0, "type:walk": -9878 },
     set_setting: ({ key, value }) => key === "shortcuts" && value["type:coffee"] === "ctrl+alt+KeyB"

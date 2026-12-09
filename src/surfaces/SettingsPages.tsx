@@ -426,14 +426,33 @@ export function Discipline() {
   </>);
 }
 
+/** APP-13: the one About. Rust says the running version, the copyright (`bundle.copyright`) and the Help menu's links;
+ *  a link is opened by its name, never by an address made here. */
+type AboutInfo = { version: string; copyright: string | null; links: { name: string; label: string }[] };
+
 export function About() {
+  const [info, setInfo] = createSignal<AboutInfo | null>(null);
+  onMount(() => invoke<AboutInfo>("about").then(setInfo).catch(() => {}));
   return (
     <div class="about">
       <Mark class="big" progress={1} />
       <h2 class="deva">सुस्ताउ</h2>
       <p class="latin">sustau</p>
       <p class="s">"Take a breather." Named after the chautari, the stone resting place under a pipal tree where travellers put down their load.</p>
-      <p class="tiny">Version 0.1.0 · Tauri 2 · SolidJS · Swift · Fonts: SF Pro (system), Instrument Serif, Tiro Devanagari (SIL OFL)</p>
+      <Show when={info()}>
+        {(i) => (
+          <>
+            <p class="version">Version {i().version}</p>
+            <div class="about-links" role="group" aria-label="Help">
+              <For each={i().links}>
+                {(l) => <button class="link" onClick={() => invoke("open_link", { name: l.name })}>{l.label}</button>}
+              </For>
+            </div>
+            <Show when={i().copyright}>{(c) => <p class="tiny copyright">{c()}</p>}</Show>
+          </>
+        )}
+      </Show>
+      <p class="tiny credits">Tauri 2 · SolidJS · Swift · Fonts: SF Pro (system), Instrument Serif, Tiro Devanagari (SIL OFL)</p>
     </div>
   );
 }

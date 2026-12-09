@@ -79,6 +79,9 @@ crashes, macOS takes its windows away. Quitting hides the break screen and lets 
 sustau makes no network connections: no updates, accounts, analytics or crash reports. New versions come from the
 project's Releases page ([ADR 0006](../decisions/0006-no-updater-in-v1.md)).
 
+The Help menu's and About's links (APP-13) hand a fixed address to your browser, which opens it; sustau itself
+still connects to nothing, and a report you start there is sent only if you submit it in the browser.
+
 **Acceptance**
 
 - **AC1** Over a day of use, the network monitor shows no connections from sustau or its web processes. → manual

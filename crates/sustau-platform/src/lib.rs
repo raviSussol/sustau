@@ -253,6 +253,11 @@ pub trait Platform: Send + Sync {
     fn set_shortcuts(&self, shortcuts: &Value) -> Value;
     /// ACC-1: have VoiceOver (if it's on) say `text` now, without moving focus. Does nothing without a screen reader.
     fn announce(&self, text: &str);
+    /// APP-13: hand an `https` address to the default browser (sustau itself connects to nothing, NFR-3). Anything
+    /// else is ignored.
+    fn open_url(&self, url: &str);
+    /// APP-13: the OS version as the system words it (macOS: "Version 26.1 (Build 25B78)"), or `None`.
+    fn os_version(&self) -> Option<String>;
 }
 
 /// The implementation for this OS.

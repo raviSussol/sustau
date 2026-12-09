@@ -52,4 +52,8 @@ impl Platform for Stub {
         Value::Array(vec![])
     }
     fn announce(&self, _text: &str) {}
+    fn open_url(&self, _url: &str) {}
+    fn os_version(&self) -> Option<String> {
+        None
+    }
 }
