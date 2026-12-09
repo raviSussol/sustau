@@ -51,11 +51,23 @@ Specified; everything here is `→ todo` until built.
   v1.0, [ADR 0006](decisions/0006-no-updater-in-v1.md))
 - [x] **Open-source files**: licence, a README for users, user guide (including installing and getting new
   versions), developer guide, CONTRIBUTING, SECURITY, CHANGELOG kept per release
+- [x] **Ask before quitting** (APP-12)
+- [x] **Help and About** (APP-13): the Help menu's links, one About with the real version
+- [x] **Hearing about new versions** (APP-14): a daily check, notify only ([ADR 0008](decisions/0008-new-version-check-in-v1.md))
 - [ ] **Release v1.0**: `npm run trace -- --release` passes, a verification record for the release build
 - **Done when:** a colleague installs v1.0 from the Releases page by following the user guide, and hears about the
-  next release through GitHub
+  next release from sustau
 
-## v1.1 — Nepali
+Only the next release has a version number; the others get theirs when they ship.
+
+## v1.1 — Battery on the break screen
+
+- [ ] Battery on the break screen, which hides the menu bar: the level beside the clock while on battery, a charging
+  mark while charging, the warning colour when low; nothing when plugged in and full, or on a Mac without a battery. A
+  *Show battery* setting. macOS's power-source notifications, no permission, only while a break shows (NFR-1, NFR-3).
+  Specified when it's next.
+
+## Nepali
 
 ### M7 — English and नेपाली (APP-11)
 
@@ -69,7 +81,7 @@ Specified; everything here is `→ todo` until built.
 - [ ] *Decide:* Bikram Sambat dates on the Activity pages, or Gregorian only
 - **Done when:** switched to नेपाली, everything you can see is in Nepali and nothing is cut off
 
-## v1.2 — Windows
+## Windows
 
 ### M8 — Windows platform layer
 
@@ -77,18 +89,14 @@ Specified; everything here is `→ todo` until built.
 - [ ] Installer through the Tauri bundler, launch at login
 - **Done when:** the same manual checks pass on Windows 11
 
-## v1.x (rough priority)
+## Then in v1.x (rough priority)
 
-1. Battery on the break screen, which hides the menu bar: the level beside the clock while on battery, a charging
-   mark while charging, the warning colour when low; nothing when plugged in and full, or on a Mac without a
-   battery. A *Show battery* setting. macOS's power-source notifications, no permission, only while a break shows
-   (NFR-1, NFR-3). Specified when it's next.
-2. In-app updates (APP-10), when the triggers in [ADR 0006](decisions/0006-no-updater-in-v1.md) are met
-3. Automations: a shell command, AppleScript or Shortcut at a break's start and end; a `sustau://` URL scheme
-4. Overtime nudge (PRE-4); label breaks afterwards and time per break type (TYP-10/11)
-5. Export, month view, trends (HIS-7/8)
-6. macOS Focus filter and App Intents
-7. Strict-mode app blocking (DSC-4), onboarding (APP-9)
+1. In-app updates (APP-10), when the triggers in [ADR 0006](decisions/0006-no-updater-in-v1.md) are met
+2. Automations: a shell command, AppleScript or Shortcut at a break's start and end; a `sustau://` URL scheme
+3. Overtime nudge (PRE-4); label breaks afterwards and time per break type (TYP-10/11)
+4. Export, month view, trends (HIS-7/8)
+5. macOS Focus filter and App Intents
+6. Strict-mode app blocking (DSC-4), onboarding (APP-9)
 
 ## Later
 

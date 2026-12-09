@@ -5,7 +5,9 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ## [Unreleased]
 
-The first version, for dogfooding on macOS.
+## [1.0.0] - 2026-12-09
+
+The first release, for Macs with Apple silicon.
 
 ### Added
 
@@ -43,8 +45,3 @@ The first version, for dogfooding on macOS.
   Motion fades the toast, panel, orb and pills instead of moving them. Text and icons meet WCAG AA contrast even
   over a white page: the glass is always dark, the toast, panel, pills and frosted break screen are tinted a little
   darker, secondary text is brighter, and the panel's tiles are a little quieter when selected.
-
-### Fixed
-
-- Settings › About showed version 0.1.0; it now shows the version you're running, the copyright and the licence,
-  and the app menu's *About sustau* opens it.

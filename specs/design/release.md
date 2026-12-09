@@ -19,7 +19,9 @@ history is never made, so a major version means a big change in behaviour, not a
 
 1. `npm run check` passes, and `npm run trace -- --release` (no v1 acceptance criterion still to build).
 2. A verification record for this build, named for its tag (`npm run trace -- --record v<version>`,
-   [verification](../verification/README.md)), with every manual criterion checked or noted.
+   [verification](../verification/README.md)), with no unexplained `[ ]`: each manual criterion is checked, or
+   left with a note saying why (*not checked: no second display*). The notes are what the release wasn't tried
+   on.
 3. `CHANGELOG.md` has the version's section, `## [<version>] - <date>`: what changed for the person using it.
 
 ## Build and delivery
