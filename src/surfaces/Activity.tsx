@@ -2,6 +2,8 @@ import { createEffect, createSignal, For, JSX, onCleanup, Show } from "solid-js"
 import { invoke } from "@tauri-apps/api/core";
 import { Icon } from "../design/icons";
 import { Seg } from "../design/controls";
+import { recordedName } from "../lib/builtin";
+import { dateIn, timeOfDay } from "../lib/format";
 import { type Key, num, t } from "../lib/i18n";
 import type { HistoryProblem } from "../lib/intent";
 import { setSetting, settings } from "../lib/settings";
@@ -16,7 +18,7 @@ const hm = (secs: number) => {
   const m = Math.round((secs ?? 0) / 60);
   return m >= 60 ? t("time.hm", { h: Math.floor(m / 60), m: num(String(m % 60).padStart(2, "0")) }) : t("time.min", { n: m });
 };
-const clock = (ms: number) => num(new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+const clock = (ms: number) => timeOfDay(new Date(ms));
 const hourLabel = (h: number) =>
   h === 0 || h === 24 ? t("time.am", { h: 12 }) : h === 12 ? t("time.noon") : h < 12 ? t("time.am", { h }) : t("time.pm", { h: h - 12 });
 /** A segment's length: seconds under a minute, else minutes (hover, focus and the table say the same). */
@@ -127,8 +129,8 @@ export function Today() {
   const breakName = (bk: string, label: string | null) =>
     label ?? (bk === "long" ? t("activity.today.longBreak") : bk === "own" ? t("activity.today.yourBreak") : t("activity.today.shortBreak"));
   const segLabel = (s: any) =>
-    awayOwn(s) ? t("activity.today.namedAway", { name: s.label ?? t("activity.kind.away") }) :
-    s.kind === "break" ? (s.outcome === "skipped" ? t("activity.today.breakSkipped", { name: breakName(s.bk, s.label) }) : breakName(s.bk, s.label)) :
+    awayOwn(s) ? t("activity.today.namedAway", { name: recordedName(s.typeId, s.label) ?? t("activity.kind.away") }) :
+    s.kind === "break" ? (s.outcome === "skipped" ? t("activity.today.breakSkipped", { name: breakName(s.bk, recordedName(s.typeId, s.label)) }) : breakName(s.bk, recordedName(s.typeId, s.label))) :
     s.kind === "held" ? (s.reason === "video" ? t("activity.today.watchingVideo") : t("activity.today.inACall")) : kindName(s.kind);
   const segTip = (s: any) => t("activity.today.segmentTip", { what: segLabel(s), from: clock(s.s), to: clock(s.e) });
 
@@ -162,7 +164,7 @@ export function Today() {
                       onMouseEnter={(e) => showTip(e, span(s), segTip(s))}
                       onFocus={(e) => showTip(e, span(s), segTip(s))}
                       onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}>
-                  <Show when={s.label && pct(s.e) - pct(s.s) > 4.5}><em>{s.label}</em></Show>
+                  <Show when={s.label && pct(s.e) - pct(s.s) > 4.5}><em>{recordedName(s.typeId, s.label)}</em></Show>
                 </span>
               )}</For>
               <Show when={off() === 0 && pct(Date.now()) >= 0 && pct(Date.now()) <= 100}><i class="now" style={{ left: `${pct(Date.now())}%` }} /></Show>
@@ -178,7 +180,7 @@ export function Today() {
               <For each={[...d().breaks].reverse()}>{(b: any) => (
                 <li classList={{ skipped: b.outcome === "skipped" }}>
                   <span class="t">{clock(b.at)}</span>
-                  <span class="k">{breakName(b.kind, b.label)}<small>{b.outcome === "skipped" ? "" : t("activity.today.breakLength", { dur: b.secs >= 60 ? hm(b.secs) : t("time.s", { n: b.secs }) })}</small></span>
+                  <span class="k">{breakName(b.kind, recordedName(b.typeId, b.label))}<small>{b.outcome === "skipped" ? "" : t("activity.today.breakLength", { dur: b.secs >= 60 ? hm(b.secs) : t("time.s", { n: b.secs }) })}</small></span>
                   <span class="o"><Icon name={b.outcome === "skipped" ? "stop" : "check"} />{b.outcome === "skipped" ? t("activity.skipped") : t("activity.taken")}</span>
                 </li>
               )}</For>
@@ -328,7 +330,7 @@ export function DataPage() {
     invoke("data_info").then(setInfo);
   };
   invoke("data_info").then(setInfo);
-  const longDate = (day: string) => num(new Date(`${day}T12:00`).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" }));
+  const longDate = (day: string) => dateIn(new Date(`${day}T12:00`), { day: "numeric", month: "long", year: "numeric" });
   const kb = (b: number) => (b > 1e6 ? t("activity.data.mb", { n: num((b / 1e6).toFixed(1)) }) : t("activity.data.kb", { n: Math.max(1, Math.round(b / 1024)) }));
   const days = (n: number) => t("activity.data.days", { n });
   // HIS-9: what was wrong with the file at launch; with no file at all there's nothing to count or delete
@@ -350,7 +352,7 @@ export function DataPage() {
             <div class="ctl"><button class="link" onClick={() => reveal()}>{t("activity.data.showInFinder")}</button></div></div>
           <div class="row"><div class="txt"><p class="t">{t("activity.data.history")}</p><p class="s">{t("activity.data.historySummary", {
             days: days(info().days),
-            since: info().firstDay ? num(new Date(`${info().firstDay}T12:00`).toLocaleDateString([], { day: "numeric", month: "long" })) : t("activity.data.today"),
+            since: info().firstDay ? dateIn(new Date(`${info().firstDay}T12:00`), { day: "numeric", month: "long" }) : t("activity.data.today"),
             records: info().segments + info().events,
             size: kb(info().bytes),
           })}</p></div></div>

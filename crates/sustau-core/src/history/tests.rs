@@ -148,8 +148,12 @@ fn demo_seed_feeds_stats_and_is_removable() {
     if let Ok(out) = std::env::var("SUSTAU_DUMP") {
         let (h, _t) = temp("dump");
         h.seed_demo_if_empty().unwrap();
-        let dump = json!({ "day0": h.day_stats(Lang::En, 0), "day1": h.day_stats(Lang::En, -1), "day2": h.day_stats(Lang::En, -2),
-                           "week": h.week_stats(Lang::En, 0), "info": h.info() });
+        // per language, so previews show Activity in each (scripts/preview/make-fixtures.sh)
+        let mut dump = json!({ "info": h.info() });
+        for lang in [Lang::En, Lang::ne(true), Lang::Qps] {
+            dump[lang.code()] = json!({ "day0": h.day_stats(lang, 0), "day1": h.day_stats(lang, -1),
+                                        "day2": h.day_stats(lang, -2), "week": h.week_stats(lang, 0) });
+        }
         std::fs::write(out, serde_json::to_string_pretty(&dump).unwrap()).unwrap();
     }
 }
@@ -176,6 +180,24 @@ fn activity_words_come_in_the_language_asked_for() {
     let insights = day["insights"].as_array().unwrap();
     assert!(!insights.is_empty() && insights.iter().all(|s| s.as_str().unwrap().starts_with('⟦')), "{insights:?}");
     assert!(day["label"].as_str().unwrap().starts_with('⟦'));
+    // and in नेपाली: not a word of English nor a 0–9 in what's shown, and its numbers in Devanagari digits
+    fn shown(v: &Value, out: &mut Vec<String>) {
+        match v {
+            Value::String(s) => out.push(s.clone()),
+            Value::Array(a) => a.iter().for_each(|x| shown(x, out)),
+            Value::Object(o) => o.iter().filter(|(k, _)| *k != "day").for_each(|(_, x)| shown(x, out)),
+            _ => {}
+        }
+    }
+    let ne = Lang::ne(true);
+    let mut texts = vec![];
+    shown(&h.week_stats(ne, 0)["insights"], &mut texts);
+    shown(&h.week_stats(ne, 0)["days"], &mut texts);
+    shown(&h.day_stats(ne, -1)["insights"], &mut texts);
+    assert!(texts.len() > 10);
+    let english: Vec<_> = texts.iter().filter(|s| s.chars().any(|c| c.is_ascii_alphanumeric())).collect();
+    assert!(english.is_empty(), "{english:?}");
+    assert!(texts.iter().any(|s| s.chars().any(|c| ('०'..='९').contains(&c))));
 }
 
 /// Proves HIS-3 AC1.

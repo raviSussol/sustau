@@ -37,6 +37,17 @@ p { margin: 0; }
 .deva { font-family: var(--deva); font-weight: 400; letter-spacing: 0; }
 .eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
 
+/* APP-11: नेपाली. Devanagari text in macOS's Devanagari face (SF has none, so letters fall through to it), Devanagari
+   digits too; headlines in Tiro Devanagari, upright (Devanagari has no italic) and with room for the marks above and
+   below the line. Devanagari isn't tracked: letter-spacing would pull a word's letters apart. */
+html[lang="ne"] {
+  --ui: -apple-system, BlinkMacSystemFont, "Kohinoor Devanagari", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --display: "Tiro Devanagari Hindi", "Instrument Serif", "Kohinoor Devanagari", serif;
+  --clock: ui-rounded, "SF Pro Rounded", "Kohinoor Devanagari", -apple-system, system-ui, sans-serif;
+}
+html[lang="ne"] :is(.display, .overlay h1, .win header h1, .win .ahead h1, .sheethead .name) { font-style: normal; line-height: 1.35; }
+html[lang="ne"] body * { letter-spacing: 0 !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

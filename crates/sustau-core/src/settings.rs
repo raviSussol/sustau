@@ -16,7 +16,10 @@ pub struct Settings {
     /// APP-14: check once a day for a new version (and APP-10's updater, v1.x).
     pub check_updates: bool,
     pub menu_bar: MenuBar,
-    pub language: String,
+    /// APP-11: the language sustau speaks.
+    pub language: Language,
+    /// APP-11: नेपाली writes numbers in Devanagari digits (०–९); off, 0–9. English always writes 0–9.
+    pub devanagari_digits: bool,
 
     // Rhythm (SCH-1/2). Every duration is in seconds; the UI lets the user pick s / min / h.
     /// Screen time between breaks.
@@ -173,7 +176,8 @@ impl Default for Settings {
             ask_before_quit: true,
             check_updates: true,
             menu_bar: MenuBar::IconTime,
-            language: "en".into(),
+            language: Language::System,
+            devanagari_digits: true,
             short_every_secs: 20 * 60,
             short_for_secs: 20,
             long_on: true,
@@ -565,6 +569,16 @@ pub const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 pub const MAX_TYPES: usize = 20;
 pub const MAX_NAME: usize = 40;
 
+/// APP-11: *Language*.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Language {
+    /// नेपाली when Nepali is first in macOS's preferred languages, English otherwise.
+    System,
+    En,
+    Ne,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum MenuBar {
@@ -690,6 +704,11 @@ impl Settings {
             // it starts off, as the spec has it.
             if !map.contains_key("smartVideoMode") {
                 map.remove("smartCamera");
+            }
+            // APP-11: a file from before languages keeps English (only new settings follow macOS), and so does one
+            // naming a language sustau doesn't have.
+            if !matches!(map.get("language").and_then(Value::as_str), Some("system" | "en" | "ne")) {
+                map.insert("language".into(), Value::from("en"));
             }
             // Files from before the countdown had a length: the cursor countdown ran 5 s, the orb 3 s.
             if !map.contains_key("finalSecs") && map.get("finalStyle").and_then(Value::as_str) == Some("cursor") {
@@ -1019,6 +1038,21 @@ mod tests {
         assert_eq!((s.short_every_secs, s.short_for_secs, s.long_every, s.long_for_secs), (1200, 20, 3, 300));
         assert_eq!((s.strictness, s.skip_hold), (Strictness::Balanced, 5));
         assert_eq!((s.toast_pos, s.final_style, s.heads_up_lead), (ToastPos::Center, FinalStyle::Orb, 60));
+    }
+
+    /// Proves APP-11 AC2 (the settings' side: new settings follow macOS, files from before keep English).
+    #[test]
+    fn new_settings_follow_macos_and_older_files_keep_english() {
+        assert_eq!(Settings::default().language, Language::System);
+        assert!(Settings::default().devanagari_digits);
+        assert_eq!(Settings::from_json(r#"{"shortEverySecs":1500}"#).language, Language::En, "from before languages");
+        assert_eq!(Settings::from_json(r#"{"language":"fr"}"#).language, Language::En, "one sustau doesn't have");
+        let mut s = Settings::default();
+        s.set("language", json!("ne")).unwrap();
+        s.set("devanagariDigits", json!(false)).unwrap();
+        let back = Settings::from_json(&s.to_json());
+        assert_eq!((back.language, back.devanagari_digits), (Language::Ne, false));
+        assert!(s.set("language", json!("fr")).is_err());
     }
 
     /// Proves APP-12 AC4.

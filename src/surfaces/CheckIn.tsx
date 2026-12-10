@@ -106,7 +106,7 @@ export function CheckIn() {
       {(v) => (
         <Show when={shown()} keyed>{(_n: number) => (
           <main class="check-in" classList={{ closing: closing(), held: v().held, done: done(), skeleton: v().look === "skeleton" }}
-                role="status" aria-label={v().items.map(spokenItem).join(". ")}
+                role="status" aria-label={v().items.map(spokenItem).join(t("checkIn.between"))}
                 onClick={finish}>
             <span class="halo" style={{ left: `${MARGIN}px`, top: `${MARGIN}px`, width: `${width(v())}px`, height: `${ORB}px` }} />
             <Index each={v().items}>{(it, i) => (

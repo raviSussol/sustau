@@ -264,7 +264,7 @@ fn main() {
             // A menu-bar app must never take focus at launch.
             platform().resign_active();
 
-            tray::build(app, crate::state::initial_language(), &settings)?;
+            tray::build(app, crate::state::language_for(&settings), &settings)?;
             surfaces::app_menu(&handle)?;
             shortcuts::register(&handle, &settings);
             // The engine decides from here on: ticks, signals, intents → tray, panel, history.

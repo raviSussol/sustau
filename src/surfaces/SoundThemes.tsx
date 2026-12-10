@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { Icon } from "../design/icons";
 import { type Bind, Row, Seg } from "../design/controls";
-import { type Key, t } from "../lib/i18n";
+import { type Key, num, t } from "../lib/i18n";
 import { setSetting, settings } from "../lib/settings";
 
 // SND-8: your own sound themes. Each has a name, your files for the moments you choose, and a built-in theme that
@@ -90,7 +90,7 @@ export function MineArt(p: { t: SoundTheme; playing?: boolean }) {
 const [busy, setBusy] = createSignal<string | null>(null);
 const [errors, setErrors] = createSignal<Record<string, string>>({});
 const [over, setOver] = createSignal<string | null>(null);
-const length = (ms: number) => t("time.s", { n: (Math.min(ms, 10_000) / 1000).toFixed(ms < 10_000 ? 1 : 0) });
+const length = (ms: number) => t("time.s", { n: num((Math.min(ms, 10_000) / 1000).toFixed(ms < 10_000 ? 1 : 0)) });
 const preview = (id: string) => invoke("panel_action", { action: id });
 
 async function run(slot: string, call: () => Promise<unknown>) {

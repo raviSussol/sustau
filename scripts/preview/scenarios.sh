@@ -3,6 +3,7 @@
 #   scripts/preview/scenarios.sh <out-dir> [only]      (build the UI first: npm run vite:build)
 #   PREVIEW_LANG=qps scripts/preview/scenarios.sh <out-dir>   in the test language: each view also lists the text it
 #   shows unmarked, which the catalogues left out (APP-11 AC8). Text from fixtures (names, apps) is English on purpose.
+#   PREVIEW_LANG=ne: in नेपाली, each view also lists the text it shows with English words or 0–9 in it.
 # Each view loads in an offscreen WKWebView with a mocked Tauri runtime (mock.js + fixtures.js).
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; DIST="$HERE/../../dist"; OUT="${1:-$HERE/out}"; ONLY="$2"; mkdir -p "$OUT"
@@ -12,6 +13,7 @@ python3 -m http.server $PORT --directory "$DIST" >/dev/null 2>&1 & SRV=$!; trap 
 GLASS="radial-gradient(120% 120% at 20% 0%, #3b4a6b, #2a2633 70%)"
 DESK="linear-gradient(135deg, #5d6f8c, #8b7d74 60%, #4b5466)"
 WIN="linear-gradient(#14182c,#14182c)"
+# (a scenario that clicks by its words matches English, which the test language keeps, and नेपाली)
 snap() { [ -n "$ONLY" ] && [ "$ONLY" != "$1" ] && return 0; echo "$3" > "$OUT/$1.js"; swift "$HERE/snap.swift" "http://localhost:$PORT/?view=$2${PREVIEW_LANG:+&lang=$PREVIEW_LANG}" "$4" "$5" "$OUT/$1.png" "$OUT/$1.js" "$6"; }
 STATUS='__emit("status",{phase:"working",next:278,nextLong:false,held:null,paused:0,breakLeft:null,snoozesLeft:2,worked:2820,breaks:3,interval:1200,breakFor:20,longFor:300});'
 snap panel panel "$STATUS" 340 452 "$GLASS"
@@ -115,7 +117,7 @@ snap main-breaks-sheet-back "main&page=breaks" "$(CLICK '.types li:nth-child(4) 
 snap main-sounds-narrow "main&page=sounds" "" 760 "${TALL:-900}" "$WIN"
 # PRE-1: a 60 s interval caps the 60 s heads-up at half of it, and the row says so
 snap main-alerts-cap "main&page=alerts" "setTimeout(() => __emit('settings', { ...window.__MOCK__.get_settings, shortEverySecs: 60, headsUpLead: 60, headsUp: true }), 300);" 940 660 "$WIN"
-snap main-alerts-back "main&page=alerts" "setTimeout(() => [...document.querySelectorAll('.card h3')].find((h) => h.textContent.includes('come back')).scrollIntoView(), 300);" 940 660 "$WIN"
+snap main-alerts-back "main&page=alerts" "setTimeout(() => [...document.querySelectorAll('.card h3')].find((h) => /come back|तपाईं फर्केपछि/.test(h.textContent)).scrollIntoView(), 300);" 940 660 "$WIN"
 snap main-sounds-themes "main&page=sounds" "" 940 "${TALL:-760}" "$WIN"
 snap main-sounds-sheet "main&page=sounds" "$(CLICK '.choice.mine .edit')" 940 "${TALL:-900}" "$WIN"
 snap main-sounds-delete "main&page=sounds" "$(CLICK '.choice.mine .edit') setTimeout(() => document.querySelector('.sheetfoot .ghost').click(), 600); setTimeout(() => { document.querySelector('.sheetfoot .danger').click(); setTimeout(() => document.body.setAttribute('data-errs', JSON.stringify(window.__errors)), 100); }, 900);" 940 "${TALL:-760}" "$WIN"
@@ -123,10 +125,10 @@ snap main-sounds-sheet-error "main&page=sounds" "$(CLICK '.choice.mine .edit') s
 snap main-check-ins-sheet "main&page=check-ins" "$(CLICK '.types li:nth-child(3) .trow')" 940 660 "$WIN"
 snap main-breaks-sheet-short "main&page=breaks" "$(CLICK '.types .trow')" 820 480 "$WIN"
 # Data & privacy (HIS-6): Delete all asks first
-DELALL="setTimeout(() => [...document.querySelectorAll('.card .link')].find((b) => b.textContent.includes('Delete all')).click(), 300);"
+DELALL="setTimeout(() => [...document.querySelectorAll('.card .link')].find((b) => /Delete all|सबै मेटाउनुहोस्/.test(b.textContent)).click(), 300);"
 snap main-data-delete "main&page=data" "$DELALL" 940 660 "$WIN"
 # Keep history for: a shorter time that would delete days asks first
-snap main-data-keep "main&page=data" "window.__MOCK__.history_days_before = {days: 4, from: \"2026-09-06\"}; setTimeout(() => [...document.querySelectorAll('.seg button')].find((b) => b.textContent.includes('3 months')).click(), 300);" 940 660 "$WIN"
+snap main-data-keep "main&page=data" "window.__MOCK__.history_days_before = {days: 4, from: \"2026-09-06\"}; setTimeout(() => [...document.querySelectorAll('.seg button')].find((b) => /3 months|३ महिना/.test(b.textContent)).click(), 300);" 940 660 "$WIN"
 # HIS-9: the history file couldn't be used at launch: the toast, then Data & privacy (the page reads data_info as it
 # opens, so these start on Today, swap the answer and go to it)
 HDIR='/Users/you/Library/Application Support/local.sustau'
@@ -143,7 +145,7 @@ snap main-data-full "main&page=today" "window.__MOCK__.data_info = {path:'$HDIR/
 # General (APP-6/7): launch at login, the shortcuts (one refused by macOS, one recording, one taken already)
 snap main-general "main&page=general" "" 940 "${TALL:-900}" "$WIN"
 snap main-general-recording "main&page=general" "$(CLICK '.kbd.rec.empty')" 940 "${TALL:-900}" "$WIN"
-snap main-general-taken "main&page=general" "setTimeout(() => [...document.querySelectorAll('.row')].find((r) => r.textContent.includes('Coffee')).querySelector('.kbd.rec').click(), 300); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB', key: 'b', ctrlKey: true, altKey: true })), 600);" 940 "${TALL:-900}" "$WIN"
+snap main-general-taken "main&page=general" "setTimeout(() => [...document.querySelectorAll('.row')].find((r) => /Coffee|कफी/.test(r.textContent)).querySelector('.kbd.rec').click(), 300); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB', key: 'b', ctrlKey: true, altKey: true })), 600);" 940 "${TALL:-900}" "$WIN"
 snap main-general-approval "main&page=general" "window.__MOCK__.login_item = { status: 'needs-approval', bundle: '/Applications/sustau.app' }; setTimeout(() => window.dispatchEvent(new Event('focus')), 200);" 940 660 "$WIN"
 # ACC-4/5: Reduce Transparency and Increase Contrast, forced with ?display= (src/lib/display.ts). Under Reduce
 # Transparency the native glass is the opaque --solid, so that's the page's backdrop; the break screen is dusk

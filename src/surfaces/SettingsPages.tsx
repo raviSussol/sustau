@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { Icon, Mark } from "../design/icons";
 import { Card, Choice, Duration, Row, Seg, Slider, Stepper, TimeField, Toggle } from "../design/controls";
 import { dayName, spoken } from "../lib/format";
-import { type Key, num, t } from "../lib/i18n";
+import { type Key, language, num, t } from "../lib/i18n";
 import { MESSAGES } from "../lib/messages";
 import { type AppRef, mic, smart } from "../lib/mic";
 import { setSetting, settings } from "../lib/settings";
@@ -82,7 +82,13 @@ export function General() {
       <Row title={t("settings.general.menuBar")}>
         <Seg k="menuBar" options={[["icon-time", t("settings.general.menuBarIconTime")], ["icon", t("settings.general.menuBarIcon")], ["time", t("settings.general.menuBarTime")]]} />
       </Row>
-      <Row title={t("settings.general.language")} sub={t("settings.general.languageSub")}><Seg k="language" options={[["en", "English"]]} /></Row>
+      {/* APP-11: each language by its own name; Devanagari digits only matter in नेपाली */}
+      <Row title={t("settings.general.language")} sub={t("settings.general.languageSub")}>
+        <Seg k="language" options={[["system", t("settings.general.languageSystem")], ["en", "English"], ["ne", "नेपाली"]]} />
+      </Row>
+      <Show when={language().lang === "ne"}>
+        <Row title={t("settings.general.devanagariDigits")} sub={t("settings.general.devanagariDigitsSub", { deva: "१२:४५", latin: "12:45" })}><Toggle k="devanagariDigits" /></Row>
+      </Show>
     </Card>
     <Shortcuts />
   </>);
@@ -514,7 +520,7 @@ export function About() {
           </>
         )}
       </Show>
-      <p class="tiny credits">{t("settings.about.credits")}</p>
+      <p class="tiny credits">{t("settings.about.credits", { tauri: "Tauri 2" /* a name, its figure as written */ })}</p>
     </div>
   );
 }

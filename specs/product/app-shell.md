@@ -176,16 +176,16 @@ What macOS draws itself (the buttons of a file chooser) is in macOS's language.
 **Acceptance**
 
 - **AC1** Every string sustau shows is in one catalogue per language; the catalogues have the same keys, placeholders and plural forms, every key the code uses is in them and none is unused. → test `src/lib/i18n.test.ts::every key the code uses is in the catalogue, and none is unused`
-- **AC2** *Follow macOS* picks नेपाली when Nepali is macOS's first preferred language and English otherwise; new settings follow macOS and files from before keep English. → todo
-- **AC3** Changing the language redraws what's on screen at once (the window, the panel, the menu-bar menu and its tooltip, a break screen), without a restart. → todo
-- **AC4** Text built in Rust (the menu, refusals, Smart Pause reasons, Activity insights) is in the chosen language. → todo
-- **AC5** In नेपाली numbers show in Devanagari digits by default, the rolling digits and the battery included; with *Devanagari digits* off they show 0–9; English always shows 0–9. → todo
-- **AC6** Plurals, times, durations and day and month names follow the language; dates are Gregorian. → todo
-- **AC7** Built-in break types, check-ins, sound themes and messages show in the chosen language until changed; your own text shows as typed. → todo
+- **AC2** *Follow macOS* picks नेपाली when Nepali is macOS's first preferred language and English otherwise; new settings follow macOS and files from before keep English. → test `crates/sustau-core/src/i18n.rs::follow_macos_picks_nepali_only_when_it_comes_first`
+- **AC3** Changing the language redraws what's on screen at once (the window, the panel, the menu-bar menu and its tooltip, a break screen), without a restart. → manual
+- **AC4** Text built in Rust (the menu, refusals, Smart Pause reasons, Activity insights) is in the chosen language. → test `crates/sustau-core/src/history/tests.rs::activity_words_come_in_the_language_asked_for`
+- **AC5** In नेपाली numbers show in Devanagari digits by default, the rolling digits and the battery included; with *Devanagari digits* off they show 0–9; English always shows 0–9. → test `src/lib/i18n.test.ts::नेपाली writes Devanagari digits unless they're turned off; English always writes 0–9`
+- **AC6** Plurals, times, durations and day and month names follow the language; dates are Gregorian. → test `src/lib/i18n.test.ts::plurals, durations, times of day and day names follow the language; dates are Gregorian`
+- **AC7** Built-in break types, check-ins, sound themes and messages show in the chosen language until changed; your own text shows as typed. → test `src/lib/i18n.test.ts::built-in names and messages show in the language until changed; your own text shows as typed`
 - **AC8** In the test language (every catalogue string marked and lengthened), every preview scenario shows only marked text: nothing was left out of the catalogues. → manual
 - **AC9** Every preview scenario, and the real surfaces, show nothing cut off or overlapping in English and in नेपाली. → todo
-- **AC10** नेपाली UI text is in macOS's Devanagari face and headlines in Tiro Devanagari, with the glyph forms Nepali uses. → todo
-- **AC11** VoiceOver gets नेपाली labels and announcements. → todo
+- **AC10** नेपाली UI text is in macOS's Devanagari face and headlines in Tiro Devanagari, with the glyph forms Nepali uses. → manual
+- **AC11** VoiceOver gets नेपाली labels and announcements. → manual
 - **AC12** A native speaker has reviewed every नेपाली string in context. → todo
 
 ### APP-12 · Asking before quitting

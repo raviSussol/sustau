@@ -32,6 +32,19 @@ DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
       wv.evaluateJavaScript("JSON.stringify(window.__errors)") { r, _ in if let r = r as? String, r != "[]" { print("page errors:", r) } }
       // APP-11 AC8: in the test language every catalogue string is marked ⟦…⟧, so visible text without a mark
       // nearby, or a label without one, was left out of the catalogues
+      if url.query?.contains("lang=ne") == true {
+        // in नेपाली with Devanagari digits: visible text with English words or 0–9 in it
+        wv.evaluateJavaScript("""
+          (() => { const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            for (let n; (n = w.nextNode()); ) { const s = n.textContent.trim(), el = n.parentElement;
+              if (!/[A-Za-z]{2}|[0-9]/.test(s) || !el || el.closest('style,script,svg,[hidden]')) continue;
+              if (el.getClientRects().length) out.push(s); }
+            for (const el of document.querySelectorAll('[aria-label],[title],[placeholder]'))
+              for (const a of ['aria-label', 'title', 'placeholder']) { const v = el.getAttribute(a);
+                if (v && /[A-Za-z]{2}|[0-9]/.test(v)) out.push(a + '=' + v); }
+            return JSON.stringify([...new Set(out)]); })()
+          """) { r, _ in if let r = r as? String, r != "[]" { print("latin:", r) } }
+      }
       if url.query?.contains("lang=qps") == true {
         wv.evaluateJavaScript("""
           (() => { const out = [], letters = /[A-Za-z]{2}/;

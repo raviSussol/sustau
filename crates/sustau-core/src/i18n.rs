@@ -9,29 +9,65 @@ use std::sync::OnceLock;
 use serde::Serialize;
 use serde_json::Value;
 
-/// The language in use, as the shell resolved it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize)]
-#[serde(rename_all = "kebab-case")]
+use crate::settings::Language;
+
+/// The language in use, as the shell resolved it, with the digits it writes numbers in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Lang {
     #[default]
     En,
+    /// नेपाली, in Devanagari digits (०–९) or 0–9 (*Devanagari digits*, on by default).
+    Ne(Digits),
     /// The test language: English, every string marked `⟦…⟧` and padded a third longer, so a string that wasn't
     /// moved into the catalogue shows unmarked, and one that won't fit a longer translation shows cut off.
     Qps,
 }
 
+/// The digits a language writes numbers in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Digits {
+    #[default]
+    Latin,
+    Deva,
+}
+
+impl Digits {
+    pub fn code(self) -> &'static str {
+        match self {
+            Digits::Latin => "latin",
+            Digits::Deva => "deva",
+        }
+    }
+}
+
 impl Lang {
+    /// नेपाली with Devanagari digits or not.
+    pub fn ne(deva: bool) -> Lang {
+        Lang::Ne(if deva { Digits::Deva } else { Digits::Latin })
+    }
+
     /// As the pages get it (`language`).
     pub fn code(self) -> &'static str {
         match self {
             Lang::En => "en",
+            Lang::Ne(_) => "ne",
             Lang::Qps => "qps",
         }
     }
 
+    /// The digits it writes numbers in: Devanagari only in नेपाली with *Devanagari digits* on.
+    pub fn digits(self) -> Digits {
+        match self {
+            Lang::Ne(d) => d,
+            _ => Digits::Latin,
+        }
+    }
+
+    /// A language's code (`ne` with Devanagari digits, the default).
     pub fn parse(code: &str) -> Option<Lang> {
         match code {
             "en" => Some(Lang::En),
+            "ne" => Some(Lang::Ne(Digits::Deva)),
             "qps" => Some(Lang::Qps),
             _ => None,
         }
@@ -40,14 +76,29 @@ impl Lang {
     /// The catalogue this language reads.
     fn catalogue(self) -> &'static Catalogue {
         static EN: OnceLock<Catalogue> = OnceLock::new();
+        static NE: OnceLock<Catalogue> = OnceLock::new();
         match self {
             Lang::En | Lang::Qps => EN.get_or_init(|| Catalogue::parse(EN_JSON)),
+            Lang::Ne(_) => NE.get_or_init(|| Catalogue::parse(NE_JSON)),
         }
     }
 }
 
+/// APP-11: the language in use: the setting, and for *Follow macOS* the first of macOS's preferred languages
+/// (`ne`, `ne-NP`, … mean नेपाली; anything else, or none, English). `deva`: *Devanagari digits*.
+pub fn resolve(language: Language, deva: bool, preferred: Option<&str>) -> Lang {
+    let ne = match language {
+        Language::En => false,
+        Language::Ne => true,
+        Language::System => preferred.is_some_and(|p| p == "ne" || p.starts_with("ne-") || p.starts_with("ne_")),
+    };
+    if ne { Lang::ne(deva) } else { Lang::En }
+}
+
 /// The English catalogue, the source.
 pub const EN_JSON: &str = include_str!("../../../locales/en.json");
+/// नेपाली.
+pub const NE_JSON: &str = include_str!("../../../locales/ne.json");
 
 /// A catalogue: key → a string, plural forms (`{one, other}`) or a list.
 pub struct Catalogue(HashMap<String, Value>);
@@ -151,7 +202,9 @@ pub fn t(lang: Lang, key: &'static str, args: &[(&'static str, Arg)]) -> String 
 /// A list from the catalogue (the built-in break messages), each item in `lang`.
 pub fn list(lang: Lang, key: &str) -> Vec<String> {
     match lang.catalogue().get(key) {
-        Some(Value::Array(items)) => items.iter().filter_map(Value::as_str).map(|s| mark(lang, s)).collect(),
+        Some(Value::Array(items)) => {
+            items.iter().filter_map(Value::as_str).map(|s| mark(lang, &digits(lang, s))).collect()
+        }
         _ => vec![],
     }
 }
@@ -161,9 +214,43 @@ pub fn num(lang: Lang, n: i64) -> String {
     digits(lang, &n.to_string())
 }
 
-/// Text with figures in it ("13:05", "1h 05m"), its digits in the language's.
-pub fn digits(_lang: Lang, s: &str) -> String {
-    s.to_string()
+/// Text with figures in it ("13:05", "64%"), its digits in the language's. A figure touching a Latin letter is part
+/// of a name or a typed example (MP3, F5, `1.5h`) and stays as it is.
+pub fn digits(lang: Lang, s: &str) -> String {
+    if lang.digits() == Digits::Latin {
+        return s.to_string();
+    }
+    let cs: Vec<char> = s.chars().collect();
+    let latin = |c: Option<&char>| c.is_some_and(char::is_ascii_alphabetic);
+    let mut out = String::with_capacity(s.len() * 3);
+    let mut i = 0;
+    while i < cs.len() {
+        if !cs[i].is_ascii_digit() {
+            out.push(cs[i]);
+            i += 1;
+            continue;
+        }
+        // a figure: digits, and `.` or `:` between digits
+        let mut end = i + 1;
+        while end < cs.len()
+            && (cs[end].is_ascii_digit()
+                || (matches!(cs[end], '.' | ':') && cs.get(end + 1).is_some_and(char::is_ascii_digit)))
+        {
+            end += 1;
+        }
+        let named = latin(i.checked_sub(1).and_then(|j| cs.get(j))) || latin(cs.get(end));
+        out.extend(cs[i..end].iter().map(|&c| if named { c } else { deva(c) }));
+        i = end;
+    }
+    out
+}
+
+/// 0–9 → ०–९; anything else as it is.
+fn deva(c: char) -> char {
+    match c.to_digit(10) {
+        Some(d) => char::from_u32(0x0966 + d).unwrap_or(c),
+        None => c,
+    }
 }
 
 /// A built-in break type's or check-in's name: the catalogue's, in the language in use, while it's still the English
@@ -208,7 +295,8 @@ fn fill(lang: Lang, key: &str, count: Option<i64>, args: &[(&str, String)]) -> S
         }
         _ => key, // a missing key shows itself; the tests make sure there are none
     };
-    let mut out = pattern.to_string();
+    // the catalogue's own figures in the language's digits; the arguments come already written (what you typed, as is)
+    let mut out = digits(lang, pattern);
     for (name, value) in args {
         out = out.replace(&format!("{{{name}}}"), value);
     }
@@ -274,6 +362,37 @@ mod tests {
         assert!(!used.is_empty());
         let missing: Vec<_> = used.iter().filter(|k| en.get(k).is_none()).collect();
         assert!(missing.is_empty(), "keys used in Rust but not in locales/en.json: {missing:?}");
+    }
+
+    /// Proves APP-11 AC2.
+    #[test]
+    fn follow_macos_picks_nepali_only_when_it_comes_first() {
+        let follow = |p| resolve(Language::System, true, p);
+        assert_eq!(follow(Some("ne-NP")), Lang::Ne(Digits::Deva));
+        assert_eq!(follow(Some("ne")), Lang::Ne(Digits::Deva));
+        assert_eq!(follow(Some("en-GB")), Lang::En);
+        assert_eq!(follow(Some("new")), Lang::En, "not a prefix of another tag");
+        assert_eq!(follow(None), Lang::En);
+        assert_eq!(resolve(Language::Ne, false, Some("en-US")), Lang::Ne(Digits::Latin), "chosen, whatever macOS says");
+        assert_eq!(resolve(Language::En, true, Some("ne-NP")), Lang::En);
+    }
+
+    /// Proves APP-11 AC5 (Rust's side).
+    #[test]
+    fn nepali_writes_devanagari_digits_unless_turned_off() {
+        let skip = Text::new("reason.skipUnlocksIn").arg("secs", 15);
+        assert!(skip.render(Lang::ne(true)).contains("१५"), "{}", skip.render(Lang::ne(true)));
+        assert!(skip.render(Lang::ne(false)).contains("15"));
+        assert_eq!(digits(Lang::ne(true), "12:45, 64%"), "१२:४५, ६४%");
+        assert_eq!(digits(Lang::En, "12:45"), "12:45");
+        assert_eq!(
+            digits(Lang::ne(true), "5 MB (MP3 वा M4A), F5, 1.5h"),
+            "५ MB (MP3 वा M4A), F5, 1.5h",
+            "names keep theirs"
+        );
+        // what you typed keeps its digits
+        let named = Text::new("menu.typeItem").arg("name", "Break 2").arg("length", 5);
+        assert!(named.render(Lang::ne(true)).contains("Break 2"));
     }
 
     #[test]

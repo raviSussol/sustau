@@ -56,6 +56,9 @@ impl Platform for Stub {
     fn os_version(&self) -> Option<String> {
         None
     }
+    fn preferred_language(&self) -> Option<String> {
+        None
+    }
     fn check_release(&self, _url: &str, _user_agent: &str) {}
     fn watch_power(&self, _on: bool) {}
 }

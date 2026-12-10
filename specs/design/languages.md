@@ -49,11 +49,16 @@ Rust sends every web view `language {lang, digits}` (`en` | `ne`, `latin` | `dev
 
 ## Numbers, dates and times
 
-- **Digits**: one function each side turns 0–9 into ०–९ when `digits` is `deva`. Every helper that writes a number
-  uses it (`fmt`, `clock`, `dur`, `spoken`, `words` in `src/lib/format.ts`; `hm`, `hour_name`, `day_label` in
-  `sustau_core::time`), and so does the clock beside the break screen.
-- **Times of day**: `Intl.DateTimeFormat` with `ne-NP` or the system's English locale, `numberingSystem` from
-  `digits`. Rust formats its few times itself from the catalogue.
+- **Digits**: one function each side turns 0–9 into ०–९ when `digits` is `deva` (`num` in `src/lib/i18n.ts`,
+  `digits` in `sustau_core::i18n`). Every helper that writes a number uses it (`fmt`, `clock`, `dur`, `spoken`,
+  `words` in `src/lib/format.ts`; `hm`, `hour_name`, `day_label` in `sustau_core::time`), and so does the clock beside
+  the break screen. A catalogue string's own figures are written 0–9 in every catalogue and turned when it's put
+  into words; text put into a placeholder as text keeps its digits, so what you typed shows as typed, and a figure
+  that's a name (*Tauri 2*, a version, a key in a shortcut) goes in as text. In `Lang` (Rust) the digits travel with
+  the language: `Lang::Ne(Digits::Deva)`.
+- **Times of day and long dates**: `Intl` with `ne-NP` and `numberingSystem` from `digits` (`timeOfDay`, `dateIn` in
+  `src/lib/format.ts`), which writes नेपाली's own clock (CLDR's: 24-hour); in English, the system's own locale, so
+  English reads as macOS writes it. Rust formats its few times itself from the catalogue.
 - **Durations, day and month names**: from the catalogue (`time.*`, `day.*`, `month.*`); chrono's English names
   aren't used for anything shown. Dates are Gregorian.
 
@@ -62,14 +67,16 @@ Rust sends every web view `language {lang, digits}` (`en` | `ne`, `latin` | `dev
 Built-in break types, check-ins and sound themes keep their English name in the settings file, as now. A built-in
 (known `id`) whose stored name is still its English name shows the catalogue's name; once you rename it, it shows
 what you typed. Break messages left as built in (`messagesShort` absent, a type's `messages` absent) come from the
-catalogue; a list you edited shows as you wrote it.
+catalogue; a list you edited shows as you wrote it. Activity shows a recorded break's name the same way: a built-in's
+(or *Custom break*) while it's the English one, what you typed as typed.
 
 ## Type
 
 `html[lang=ne]`: `--ui` puts macOS's Devanagari face (Kohinoor Devanagari) first for Devanagari text, and `--display`
 uses the bundled Tiro Devanagari Hindi, upright (Devanagari has no italic). The clock face keeps SF Pro Rounded for
-Latin digits; Devanagari digits come from the Devanagari face. The glyph forms Nepali uses are checked by the
-native speaker (APP-11 AC10).
+Latin digits; Devanagari digits come from the Devanagari face. Headlines get the line height Devanagari's marks
+need, and nothing in नेपाली is letter-spaced (it would pull a word's letters apart). The glyph forms Nepali uses are
+checked by the native speaker (APP-11 AC10).
 
 ## Checks
 
@@ -84,7 +91,10 @@ native speaker (APP-11 AC10).
   names, and the text the mocks send in Rust's place (the fixtures are rendered in English).
 - **Rust in the test language** (`tray.rs`, `history/tests.rs`): the menu, its tooltip, the hold's reason and every
   word of Activity's stats come out marked.
-- **Previews in both languages**: `?lang=ne` for every scenario (`scripts/preview/scenarios.sh`), checked for fit.
+- **Previews in both languages**: `?lang=ne` for every scenario (`PREVIEW_LANG=ne scripts/preview/scenarios.sh
+  <dir>`, `&digits=latin` for 0–9), checked for fit; each view also lists the text it shows with English words or
+  0–9 in it. The stats fixtures are rendered by Rust in each language (`make-fixtures.sh`), so Activity previews in
+  नेपाली too.
 
 ## Limits
 

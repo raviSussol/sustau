@@ -16,6 +16,13 @@ public func sm_os_version() -> UnsafeMutablePointer<CChar>? {
     strdup(ProcessInfo.processInfo.operatingSystemVersionString)
 }
 
+/// APP-11: the first of macOS's preferred languages ("ne-NP", "en-GB"), for *Follow macOS*; caller frees with sm_free.
+@_cdecl("sm_preferred_language")
+public func sm_preferred_language() -> UnsafeMutablePointer<CChar>? {
+    guard let first = Locale.preferredLanguages.first else { return nil }
+    return strdup(first)
+}
+
 // APP-14: the new-version check. One GET through macOS's own networking, carrying only the Accept header and
 // sustau's version as the User-Agent: an ephemeral session keeps no cookies, cache or credentials, and
 // Accept-Language is fixed so the Mac's languages aren't sent. Rust reads the answer (sustau_core::update).
