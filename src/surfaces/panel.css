@@ -38,12 +38,16 @@
 .tile.open .chev { transform: rotate(90deg); }
 .tile .hint { font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
 .tile kbd { position: absolute; top: 10px; right: 11px; margin: 0; }
+/* Devanagari's taller lines make each tile 5px taller: take it back from the spacing, so an open drawer still fits */
+html[lang="ne"] .tile { padding-top: 10px; padding-bottom: 9px; }
+html[lang="ne"] .tile .ic { margin-bottom: 4px; }
 .panel .subs { display: flex; gap: 6px; max-height: 0; opacity: 0; overflow: hidden; transition: max-height .25s var(--spring), opacity .2s; }
 .panel .subs.show { max-height: 40px; opacity: 1; }
 .panel .subs button { flex: 1; padding: 8px 6px; font-size: 12.5px; background: rgba(255,255,255,.08); border-radius: 12px; }
 .panel .subs button.sel { background: rgba(255,255,255,.2); }
 /* out of snoozes (DSC-2/3): the row says why instead of offering times */
 .panel .subs.out { align-items: center; }
+.panel .subs.out.show { max-height: 64px; } /* the reason can take two lines (नेपाली's does) */
 .panel .subs .why { flex: 1.6; display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1.25; color: var(--ink-2); }
 .panel .subs .why .icon { flex: none; width: 15px; height: 15px; opacity: .8; }
 .panel .subs.out button { flex: 1; white-space: nowrap; }

@@ -281,7 +281,7 @@
   "settings.breaks.overnight": "Ends the next morning (overnight hours)",
   "settings.breaks.from": "From",
   "settings.breaks.to": "To",
-  "settings.breaks.between": "to",
+  "settings.breaks.range": "{from} to {to}",
   "settings.alerts.headsUpCap": "Up to half the break interval: {time} now",
   "settings.alerts.beforeBreak": "Before a break",
   "settings.alerts.headsUp": "Heads-up toast",
