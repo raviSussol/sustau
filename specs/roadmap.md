@@ -54,20 +54,25 @@ Specified; everything here is `→ todo` until built.
 - [x] **Ask before quitting** (APP-12)
 - [x] **Help and About** (APP-13): the Help menu's links, one About with the real version
 - [x] **Hearing about new versions** (APP-14): a daily check, notify only ([ADR 0008](decisions/0008-new-version-check-in-v1.md))
-- [ ] **Release v1.0**: `npm run trace -- --release` passes, a verification record for the release build
+- [x] **Release v1.0**: `npm run trace -- --release` passes, a verification record for the release build
+  ([v1.0.0](verification/v1.0.0.md))
 - **Done when:** a colleague installs v1.0 from the Releases page by following the user guide, and hears about the
   next release from sustau
 
 Only the next release has a version number; the others get theirs when they ship.
 
-## v1.1 — Battery on the break screen
+## v1.1 — Battery and नेपाली
+
+One release for both, so colleagues download once (each new version is still installed by hand, APP-10). Battery
+first, so its words go into the catalogues from the start. Fixes for 1.0 meanwhile ship as 1.0.x
+([release](design/release.md#fixes-while-the-next-version-is-under-way)).
+
+### Battery on the break screen
 
 - [ ] Battery on the break screen, which hides the menu bar: the level beside the clock while on battery, a charging
   mark while charging, the warning colour when low; nothing when plugged in and full, or on a Mac without a battery. A
   *Show battery* setting. macOS's power-source notifications, no permission, only while a break shows (NFR-1, NFR-3).
   Specified when it's next.
-
-## Nepali
 
 ### M7 — English and नेपाली (APP-11)
 
