@@ -16,7 +16,7 @@ error when there is none (HIS-9).
 | `panel_action` | `action`: `break`, `long`, `snooze5`/`10`/`15`, `pause30`, `pause60`, `pauseday`, `resume`, `custom` (opens the panel's field), `custom:<secs>`, `type:<id>`, `ready-start:<id>`, `ready-later:<id>`, `ready-skip:<id>`, `settings`, `today`, `week`, `smart`, `discipline`, `debug`, `demo`, `gallery:<what>`, `close`, `quit` (asks first in the panel unless `askBeforeQuit` is off; the app menu's `app-quit` asks in the window), `quit-now` | — | the panel, the menu and previews; hides the panel first |
 | `check_in_action` | `what`: `done` \| `dismiss` | — | the check-in surface |
 | `get_status` | — | the runner's `Status` | the panel and window as they open |
-| `get_break` | — | `{view, progress}` or `null` | a break screen made mid-break |
+| `get_break` | — | `{view, progress, battery}` or `null` (`battery` as the `battery` event, BRK-13) | a break screen made mid-break |
 | `get_smart` | — | the live Smart Pause signals | Smart Pause and Debug pages |
 | `debug_state` | — | engine phase, inputs, last log lines | Debug page |
 | `choose_app` | — | `{id, name}` (bundle ID and name) or `null` | *Choose…* on Smart Pause lists (an open panel) |

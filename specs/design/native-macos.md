@@ -22,6 +22,7 @@ sm_choose_app() → json                                                        
 sm_announce(text)                                                                          // ACC-1
 sm_open_url(url)  sm_os_version() → text                                                   // APP-13
 sm_check_release(url, user_agent)                                                          // APP-14
+sm_watch_power(bool)                                                                       // BRK-13
 
 callback events: session(sleep|wake|lock|unlock|screensaver|display|switch), mic, camera, front, apps, assertions,
                  displays-changed, toast-hover, toast-key, toast-swiped, toast-esc, esc-armed, hugger-shaken,
@@ -29,6 +30,7 @@ callback events: session(sleep|wake|lock|unlock|screensaver|display|switch), mic
                  surface-expired{kind}, lock-capability, locked, keep-awake, sound, focus-restored, adopted,
                  focus-check, launch-focus, shortcut{action},
                  display-options{reduceTransparency, increaseContrast, reduceMotion},
+                 power{percent, charging, onBattery, hasBattery},
                  release{status, body} | release{error}
 ```
 
@@ -76,6 +78,7 @@ asks again; a rearrangement only re-frames it.
 | Launch at login (APP-6) | `SMAppService.mainApp` (`LoginItem.swift`), [persistence.md](persistence.md#launch-at-login) |
 | Open a link (APP-13) | `NSWorkspace.shared.open(url)`: the default browser opens it; sustau itself connects to nothing (NFR-3). Only `https` URLs are opened |
 | The new-version check (APP-14) | `URLSession(configuration: .ephemeral)`: no cookies, cache or credentials kept; one `GET` with `Accept: application/vnd.github+json` and `User-Agent: sustau/<version>`, 30 s timeout. It answers `release {status, body}` (the HTTP status and the answer's text) or `release {error}`, and `sustau_core::update` reads it. Only `https` is fetched, except the hand-test switch's `file:` or local `http:` URL |
+| Battery (BRK-13) | `Power.swift`. `sm_watch_power(true)` adds an `IOPSNotificationCreateRunLoopSource` to the main run loop and reports `power` once; `false` removes it. Each notification reads `IOPSCopyPowerSourcesInfo` and reports `power` only if it differs from the last: from the `InternalBattery` source, `percent` = current ÷ max capacity × 100 (rounded), `charging` = `kIOPSIsChargingKey`; `onBattery` = `IOPSGetProvidingPowerSourceType` is `Battery Power`; `hasBattery` = there is an internal battery (a UPS doesn't count). No permission, no polling: macOS calls only when something changed, and only while a break screen is up. For testing, `SUSTAU_POWER=64,battery` (or `charging`, `ac`, `none`) reports fixed values instead |
 | The macOS version (APP-13) | `ProcessInfo.operatingSystemVersionString` ("Version 26.1 (Build 25B78)"), for the issue's body |
 | Global shortcuts (APP-7), toast Esc (PRE-1a) | Carbon hot keys (`HotKeys.swift`, `EscKey.swift`), no permission, one shared handler that answers only its own keys ([persistence.md](persistence.md#global-shortcuts)) |
 

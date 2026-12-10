@@ -52,6 +52,7 @@ fn on_native_event(ev: NativeEvent) {
         | NativeEvent::OverlayNeed { .. }
         | NativeEvent::OverlayShown
         | NativeEvent::OverlayClosed { .. }
+        | NativeEvent::Power { .. }
         | NativeEvent::Expired(_) => engine().send(Msg::Surface(ev)),
         NativeEvent::PanelOpened => {
             app.state::<AppState>().emit_status(app);

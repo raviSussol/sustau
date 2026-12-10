@@ -66,6 +66,9 @@ const P: Record<string, () => JSX.Element> = {
   // your own check-ins (CHK-2): eye, walk, leaf, sun, cup, book, bell, moon above, and this
   drop: () => <path d="M12 3.5c3.6 4.3 6 7.6 6 10.6a6 6 0 0 1-12 0c0-3 2.4-6.3 6-10.6z" />,
   leaf: () => <path d="M5 19.5C5 11 10 5.5 19.5 4.5c0 9.5-5.5 15-14 15zM5 19.5l7.5-7.5" />,
+  // BRK-13: the battery beside the break screen's clock; the level is the number beside it, so no fill
+  battery: () => <><rect x="2.5" y="7" width="17" height="10" rx="2.6" /><path d="M22 10.5v3" /></>,
+  "battery-charging": () => <><rect x="2.5" y="7" width="17" height="10" rx="2.6" /><path d="M22 10.5v3M12 9.2l-2.6 3.2h3.2L10 15.6" /></>,
 };
 
 /** The icons a break type can have, in the order the editor offers them (`settings::ICONS`). */

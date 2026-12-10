@@ -56,6 +56,8 @@ pub struct Settings {
     // Break screen (BRK)
     pub background: Background,
     pub lock_button: bool,
+    /// BRK-13: the battery beside the clock on the break screen.
+    pub show_battery: bool,
     pub keep_awake: KeepAwake,
     /// SND-1: the sound theme; `None` = no sounds at all.
     pub sound: Sound,
@@ -194,6 +196,7 @@ impl Default for Settings {
             not_overtime: false,
             background: Background::Frosted,
             lock_button: true,
+            show_battery: true,
             keep_awake: KeepAwake::Long,
             sound: Sound::Chime,
             volume: 60,
@@ -1027,6 +1030,20 @@ mod tests {
         s.set("askBeforeQuit", json!(false)).unwrap();
         assert!(!Settings::from_json(&s.to_json()).ask_before_quit);
         assert!(s.set("askBeforeQuit", json!("no")).is_err());
+    }
+
+    /// Proves BRK-13 AC2.
+    #[test]
+    fn show_battery_is_on_by_default_and_in_old_files() {
+        assert!(Settings::default().show_battery);
+        assert!(
+            Settings::from_json(r#"{"shortEverySecs":1500,"lockButton":false}"#).show_battery,
+            "older files show it"
+        );
+        let mut s = Settings::default();
+        s.set("showBattery", json!(false)).unwrap();
+        assert!(!Settings::from_json(&s.to_json()).show_battery);
+        assert!(s.set("showBattery", json!("no")).is_err());
     }
 
     /// Proves APP-5 AC1.

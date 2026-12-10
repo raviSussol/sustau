@@ -108,6 +108,14 @@ impl AppState {
         }
     }
 
+    /// BRK-13: the battery as the break screens show it, for those made after it changed.
+    pub fn set_break_battery(&self, battery: Value) {
+        let mut b = self.break_now();
+        if b.is_object() {
+            b["battery"] = battery;
+        }
+    }
+
     pub fn emit_status(&self, app: &AppHandle) {
         let _ = app.emit("status", self.status().clone());
     }

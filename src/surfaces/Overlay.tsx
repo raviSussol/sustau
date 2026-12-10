@@ -9,12 +9,16 @@ import { announce } from "../lib/announce";
 import { useKeys } from "../lib/keys";
 import { messagesFor } from "../lib/messages";
 import { shownBackground } from "../lib/display";
-import { type BreakProgress, type BreakView, type Intent, send } from "../lib/intent";
+import { type BatteryShown, type BreakProgress, type BreakView, type Intent, send } from "../lib/intent";
 import "./overlay.css";
 
 const HOLD_R = 6;
 const HOLD_C = 2 * Math.PI * HOLD_R;
 const now = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+/** BRK-13: the battery as VoiceOver reads it ("Battery 64%, charging"). */
+const batteryWords = (b: NonNullable<BatteryShown>) =>
+  `Battery ${b.percent}%${b.charging ? ", charging" : b.low ? ", low" : ""}`;
+type BreakNow = { view: BreakView; progress: BreakProgress; battery?: BatteryShown };
 
 /** The break screen, one per display (BRK-1…11). Everything it shows comes from the engine (`break`,
  *  `break-tick`); every button is an intent the engine may refuse (`reject` → the button shakes). */
@@ -26,13 +30,15 @@ export function Overlay() {
   const [hint, setHint] = createSignal("");
   const [shake, setShake] = createSignal(false);
   const [clock, setClock] = createSignal(now());
+  const [battery, setBattery] = createSignal<BatteryShown>(null);
   let hintTimer = 0;
   // BRK-2, ACC-4: the background the page paints (dusk under Reduce Transparency), following a change mid-break
   createEffect(() => { const v = view(); if (v) document.documentElement.dataset.bg = shownBackground(v.background); });
 
-  const start = async (v: BreakView, progress: BreakProgress | null) => {
+  const start = async (v: BreakView, progress: BreakProgress | null, b?: BatteryShown) => {
     setView(v);
     if (progress) setP(progress);
+    if (b !== undefined) setBattery(b);
     const st = await invoke<Record<string, any>>("get_settings").catch(() => null);
     const list = messagesFor(v, st);
     setMessage(list.length ? list[v.message % list.length] : ""); // same index on every display
@@ -54,15 +60,16 @@ export function Overlay() {
 
   onMount(() => {
     // made for this break: ask what's on, then follow the engine
-    invoke<{ view: BreakView; progress: BreakProgress } | null>("get_break").then((b) => b && start(b.view, b.progress));
-    const unBreak = listen<{ view: BreakView; progress: BreakProgress } | null>("break", (e) => e.payload && start(e.payload.view, e.payload.progress));
+    invoke<BreakNow | null>("get_break").then((b) => b && start(b.view, b.progress, b.battery));
+    const unBreak = listen<BreakNow | null>("break", (e) => e.payload && start(e.payload.view, e.payload.progress, e.payload.battery));
     const unTick = listen<BreakProgress>("break-tick", (e) => setP(e.payload));
+    const unBattery = listen<BatteryShown>("battery", (e) => setBattery(e.payload));
     const unReject = listen<{ reason: string; intent?: { intent: string } }>("reject", (e) => {
       if (["skip", "end-early", "done", "snooze", "cancel"].includes(e.payload.intent?.intent ?? "")) nudge(e.payload.reason);
     });
     const t = setInterval(() => setClock(now()), 5000);
     onCleanup(() => {
-      [unBreak, unTick, unReject].forEach((u) => u.then((f) => f()));
+      [unBreak, unTick, unBattery, unReject].forEach((u) => u.then((f) => f()));
       clearInterval(t);
     });
   });
@@ -111,7 +118,18 @@ export function Overlay() {
   };
   return (
     <main class="overlay" classList={{ ready: !!view() }}>
-      <p class="clock">{clock()}<Show when={view()?.preview}><span class="tag">Preview</span></Show></p>
+      <p class="clock">
+        {clock()}
+        {/* BRK-13: the menu bar is hidden, so the battery sits beside the clock; read, never announced */}
+        <Show when={battery()}>
+          {(b) => (
+            <span class="battery" classList={{ low: b().low }} role="img" aria-label={batteryWords(b())}>
+              <Icon name={b().charging ? "battery-charging" : "battery"} />{b().percent}%
+            </span>
+          )}
+        </Show>
+        <Show when={view()?.preview}><span class="tag">Preview</span></Show>
+      </p>
       <Show when={view()}>
         {(v) => (
           <div class="card">

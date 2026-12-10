@@ -57,4 +57,5 @@ impl Platform for Stub {
         None
     }
     fn check_release(&self, _url: &str, _user_agent: &str) {}
+    fn watch_power(&self, _on: bool) {}
 }

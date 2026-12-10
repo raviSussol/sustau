@@ -44,6 +44,10 @@ export type BreakProgress = {
   elapsed: number; secs: number; skipIn: number | null; canEnd: boolean; overtime: boolean; canCancel?: boolean;
 };
 
+/** BRK-13: what the break screen shows of the battery (`sustau_core::battery`), sent as `battery` and in `break`;
+ *  `null` = nothing. `low` only on battery, never while charging. */
+export type BatteryShown = { percent: number; charging: boolean; low: boolean } | null;
+
 /** What the toast shows (`stage.rs`). */
 export type ToastModel =
   | { kind: "heads-up"; next: "short" | "long"; length: number; secs: number; total: number; canSnooze: boolean;

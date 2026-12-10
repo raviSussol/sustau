@@ -60,7 +60,8 @@ sums up your rhythm in a sentence. Change the interval and lengths, turn long br
   countdown*), or none, for the last 3, 5 or 10 seconds.
 
 **The break screen** covers every display, above full-screen apps. It shows a message, the time left and the time
-of day, with these buttons:
+of day, with the battery beside it while your Mac is on battery (in red at 20% or less) or charging. It has these
+buttons:
 
 - **Skip**: skips this break. It counts as used: the next one comes a full interval later.
 - **Snooze ▾**: +1 or +5 minutes.
@@ -71,7 +72,7 @@ of day, with these buttons:
 Pressing **Esc twice** skips the break (or snoozes it, or does nothing: Settings › Discipline). When the break ends,
 the app you were using is in front again. In Settings › Break screen: the background (*Frosted glass*, your
 *Wallpaper* blurred, or *Dusk*), the messages, **Wait for Done** (the break waits for you to click Done instead of
-ending by itself), and **Keep Mac awake** during breaks (long breaks only by default).
+ending by itself), **Keep Mac awake** during breaks (long breaks only by default), and **Show battery**.
 
 **How firm breaks are** (Settings › Discipline):
 

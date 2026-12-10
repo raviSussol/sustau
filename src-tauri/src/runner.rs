@@ -438,6 +438,7 @@ impl Runner {
         let mut fx = self.engine.reduce(t, input);
         if settings {
             fx.extend(self.smart_settle(t)); // exclusions, virtual devices, video mode, chosen apps: at once
+            self.stage.settings_changed(self.engine.settings()); // BRK-13: Show battery, on a break screen that's up
         }
         fx
     }
