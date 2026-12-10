@@ -152,13 +152,41 @@ signed, and one whose signature doesn't match is refused. The download comes fro
 - **AC3** A download whose signature doesn't match the app's key is refused, and the running version carries on. → todo
 
 ### APP-11 · Languages
-**Scope** v1.x · **Default** follow macOS
+**Scope** v1 · **Default** follow macOS
 
-Everything sustau shows in English or नेपाली: follow macOS, English or Nepali, applied at once like any setting.
-Times, durations and day names in the chosen language; Devanagari digits as an option. No text is cut off in
-either language.
+Everything sustau shows, in English or नेपाली. *Language* (Settings › General) is *Follow macOS*, *English* or
+*नेपाली*, applied at once like any setting: the window, the menu-bar panel and menu, toasts and the break screen
+redraw in the new language without a restart. *Follow macOS* means नेपाली when Nepali is first in macOS's preferred
+languages, English otherwise. A settings file from before languages existed keeps English.
 
-**Settings** `language`
+- **Words**: every word sustau shows, whether the page or Rust builds it (the menu, a refusal, a Smart Pause reason,
+  an Activity insight), and what VoiceOver says. Plurals follow the language.
+- **Numbers**: in नेपाली, Devanagari digits (१२:४५, ६४%) everywhere a number shows, the rolling countdown included;
+  *Devanagari digits* off shows 0–9. English always shows 0–9.
+- **Dates and times**: day and month names, times and durations in the chosen language. Dates are Gregorian.
+- **Built-in content**: the built-in break types, check-ins, sound themes and break messages show in the chosen
+  language until you change them; what you typed shows as you typed it.
+- **Type**: नेपाली text in macOS's Devanagari face, headlines in the bundled Tiro Devanagari.
+- **Fit**: nothing is cut off or overlaps in either language.
+
+What macOS draws itself (the buttons of a file chooser) is in macOS's language.
+
+**Settings** `language`, `devanagariDigits`
+
+**Acceptance**
+
+- **AC1** Every string sustau shows is in one catalogue per language; the catalogues have the same keys, placeholders and plural forms, every key the code uses is in them and none is unused. → test `src/lib/i18n.test.ts::every key the code uses is in the catalogue, and none is unused`
+- **AC2** *Follow macOS* picks नेपाली when Nepali is macOS's first preferred language and English otherwise; new settings follow macOS and files from before keep English. → todo
+- **AC3** Changing the language redraws what's on screen at once (the window, the panel, the menu-bar menu and its tooltip, a break screen), without a restart. → todo
+- **AC4** Text built in Rust (the menu, refusals, Smart Pause reasons, Activity insights) is in the chosen language. → todo
+- **AC5** In नेपाली numbers show in Devanagari digits by default, the rolling digits and the battery included; with *Devanagari digits* off they show 0–9; English always shows 0–9. → todo
+- **AC6** Plurals, times, durations and day and month names follow the language; dates are Gregorian. → todo
+- **AC7** Built-in break types, check-ins, sound themes and messages show in the chosen language until changed; your own text shows as typed. → todo
+- **AC8** In the test language (every catalogue string marked and lengthened), every preview scenario shows only marked text: nothing was left out of the catalogues. → manual
+- **AC9** Every preview scenario, and the real surfaces, show nothing cut off or overlapping in English and in नेपाली. → todo
+- **AC10** नेपाली UI text is in macOS's Devanagari face and headlines in Tiro Devanagari, with the glyph forms Nepali uses. → todo
+- **AC11** VoiceOver gets नेपाली labels and announcements. → todo
+- **AC12** A native speaker has reviewed every नेपाली string in context. → todo
 
 ### APP-12 · Asking before quitting
 **Scope** v1 · **Default** on

@@ -13,7 +13,7 @@ unsafe extern "C" {
     safe fn sm_since_key_ms() -> i64;
     safe fn sm_since_mouse_up_ms() -> i64;
     safe fn sm_mouse_down() -> bool;
-    safe fn sm_choose_app() -> *mut c_char;
+    fn sm_choose_app(words: *const c_char) -> *mut c_char;
     safe fn sm_start_signals();
     safe fn sm_idle_ms() -> i64;
     safe fn sm_mono_ms() -> i64;
@@ -25,7 +25,7 @@ unsafe extern "C" {
     safe fn sm_lock_screen();
     safe fn sm_keep_awake(on: bool);
     fn sm_play_sound(bytes: *const u8, len: isize, volume: f64);
-    safe fn sm_choose_sound() -> *mut c_char;
+    fn sm_choose_sound(words: *const c_char) -> *mut c_char;
     fn sm_probe_sound(path: *const c_char) -> *mut c_char;
     fn sm_free(p: *mut c_char);
     safe fn sm_login_item() -> *mut c_char;
@@ -95,8 +95,10 @@ impl Platform for Mac {
         // SAFETY: Swift copies the bytes before returning.
         unsafe { sm_play_sound(wav.as_ptr(), wav.len() as isize, volume) }
     }
-    fn choose_sound_file(&self) -> Option<String> {
-        take(sm_choose_sound())
+    fn choose_sound_file(&self, words: &Value) -> Option<String> {
+        let words = CString::new(words.to_string()).unwrap_or_default();
+        // SAFETY: Swift copies the string before returning.
+        take(unsafe { sm_choose_sound(words.as_ptr()) })
     }
     fn probe_sound(&self, path: &str) -> Option<Value> {
         let path = CString::new(path).ok()?;
@@ -109,8 +111,10 @@ impl Platform for Mac {
     fn start_smart(&self) {
         sm_start_smart()
     }
-    fn choose_app(&self) -> Option<Value> {
-        take(sm_choose_app()).and_then(|t| serde_json::from_str(&t).ok())
+    fn choose_app(&self, words: &Value) -> Option<Value> {
+        let words = CString::new(words.to_string()).unwrap_or_default();
+        // SAFETY: Swift copies the string before returning.
+        take(unsafe { sm_choose_app(words.as_ptr()) }).and_then(|t| serde_json::from_str(&t).ok())
     }
     fn input_ages(&self) -> InputAges {
         InputAges { key_ms: sm_since_key_ms(), mouse_up_ms: sm_since_mouse_up_ms(), mouse_down: sm_mouse_down() }

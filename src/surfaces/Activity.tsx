@@ -2,6 +2,7 @@ import { createEffect, createSignal, For, JSX, onCleanup, Show } from "solid-js"
 import { invoke } from "@tauri-apps/api/core";
 import { Icon } from "../design/icons";
 import { Seg } from "../design/controls";
+import { type Key, num, t } from "../lib/i18n";
 import type { HistoryProblem } from "../lib/intent";
 import { setSetting, settings } from "../lib/settings";
 import "./activity.css";
@@ -13,13 +14,25 @@ const HEAT = ["#3a6688", "#3f7fa9", "#4aa8d8", "#7cc4e8", "#b5def3"];
 
 const hm = (secs: number) => {
   const m = Math.round((secs ?? 0) / 60);
-  return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m` : `${m} min`;
+  return m >= 60 ? t("time.hm", { h: Math.floor(m / 60), m: num(String(m % 60).padStart(2, "0")) }) : t("time.min", { n: m });
 };
-const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-const hourLabel = (h: number) => (h === 0 || h === 24 ? "12 am" : h === 12 ? "noon" : h < 12 ? `${h} am` : `${h - 12} pm`);
+const clock = (ms: number) => num(new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+const hourLabel = (h: number) =>
+  h === 0 || h === 24 ? t("time.am", { h: 12 }) : h === 12 ? t("time.noon") : h < 12 ? t("time.am", { h }) : t("time.pm", { h: h - 12 });
 /** A segment's length: seconds under a minute, else minutes (hover, focus and the table say the same). */
-const span = (s: { s: number; e: number }) => (s.e - s.s < 60_000 ? `${Math.round((s.e - s.s) / 1000)} s` : hm((s.e - s.s) / 1000));
-const KIND: Record<string, string> = { work: "Working", break: "Break", held: "Call or video", away: "Away", paused: "Paused" };
+const span = (s: { s: number; e: number }) => (s.e - s.s < 60_000 ? t("time.s", { n: Math.round((s.e - s.s) / 1000) }) : hm((s.e - s.s) / 1000));
+const KIND: Record<string, Key> = {
+  work: "activity.kind.work", break: "activity.kind.break", held: "activity.kind.held", away: "activity.kind.away",
+  paused: "activity.kind.paused",
+};
+const kindName = (k: string) => (KIND[k] ? t(KIND[k]) : k);
+/** "{day} {date}" from the week's answer (Rust writes both parts). */
+const dayDate = (x: { short: string; date: string }) => t("activity.week.dayDate", { day: x.short, date: x.date });
+/** A catalogue sentence with an element in the middle: the text before and after `{name}`. */
+const around = (key: Key, name: string) => {
+  const [before, after = ""] = t(key, { [name]: "\u0000" }).split("\u0000");
+  return [before, after] as const;
+};
 
 // ── shared bits
 type Tip = { x: number; y: number; value: string; label: string } | null;
@@ -31,7 +44,7 @@ const showTip = (e: MouseEvent | FocusEvent, value: string, label: string) => {
 export function Tooltip() {
   return (
     <Show when={tip()}>
-      {(t) => <div class="tip" style={{ left: `${t().x}px`, top: `${t().y}px` }}><b>{t().value}</b><span>{t().label}</span></div>}
+      {(tp) => <div class="tip" style={{ left: `${tp().x}px`, top: `${tp().y}px` }}><b>{tp().value}</b><span>{tp().label}</span></div>}
     </Show>
   );
 }
@@ -57,7 +70,7 @@ function ChartCard(p: { title: string; sub?: string; legend?: [string, string][]
           <Show when={p.legend && !asTable()}>
             <div class="legend"><For each={p.legend}>{([c, l]) => <span><i style={{ background: c }} />{l}</span>}</For></div>
           </Show>
-          <button class="link" onClick={() => setAsTable(!asTable())}>{asTable() ? "Chart" : "Table"}</button>
+          <button class="link" onClick={() => setAsTable(!asTable())}>{asTable() ? t("activity.chart.toChart") : t("activity.chart.toTable")}</button>
         </div>
       </div>
       {asTable() ? <div class="ctable">{p.table()}</div> : p.children}
@@ -68,7 +81,7 @@ function Insights(p: { items: string[] }) {
   return (
     <Show when={p.items?.length}>
       <section class="insights">
-        <For each={p.items}>{(t) => <p><Icon name="sparkle" />{t}</p>}</For>
+        <For each={p.items}>{(s) => <p><Icon name="sparkle" />{s}</p>}</For>
       </section>
     </Show>
   );
@@ -78,8 +91,8 @@ function Nav(p: { label: string; sub?: string; canNext: boolean; onPrev: () => v
     <header class="ahead">
       <div><h1>{p.label}</h1><Show when={p.sub}><p>{p.sub}</p></Show></div>
       <div class="arrows">
-        <button class="round" onClick={p.onPrev} title="Earlier"><Icon name="chevron" class="flip" /></button>
-        <button class="round" onClick={p.onNext} disabled={!p.canNext} title="Later"><Icon name="chevron" /></button>
+        <button class="round" onClick={p.onPrev} title={t("activity.nav.earlier")}><Icon name="chevron" class="flip" /></button>
+        <button class="round" onClick={p.onNext} disabled={!p.canNext} title={t("activity.nav.later")}><Icon name="chevron" /></button>
       </div>
     </header>
   );
@@ -111,41 +124,43 @@ export function Today() {
   const awayOwn = (s: any) => s.kind === "break" && s.counts === false;
   const segColor = (s: any) =>
     s.kind === "work" ? C.work : s.kind === "held" ? C.held : awayOwn(s) ? C.awayOwn : s.outcome === "skipped" ? C.skipped : C.brk;
-  const breakName = (bk: string, label: string | null) => label ?? (bk === "long" ? "Long break" : bk === "own" ? "Your break" : "Short break");
+  const breakName = (bk: string, label: string | null) =>
+    label ?? (bk === "long" ? t("activity.today.longBreak") : bk === "own" ? t("activity.today.yourBreak") : t("activity.today.shortBreak"));
   const segLabel = (s: any) =>
-    awayOwn(s) ? `${s.label ?? "Away"} · away` :
-    s.kind === "break" ? `${breakName(s.bk, s.label)}${s.outcome === "skipped" ? " · skipped" : ""}` :
-    s.kind === "held" ? (s.reason === "video" ? "Watching video" : "In a call") : KIND[s.kind];
+    awayOwn(s) ? t("activity.today.namedAway", { name: s.label ?? t("activity.kind.away") }) :
+    s.kind === "break" ? (s.outcome === "skipped" ? t("activity.today.breakSkipped", { name: breakName(s.bk, s.label) }) : breakName(s.bk, s.label)) :
+    s.kind === "held" ? (s.reason === "video" ? t("activity.today.watchingVideo") : t("activity.today.inACall")) : kindName(s.kind);
+  const segTip = (s: any) => t("activity.today.segmentTip", { what: segLabel(s), from: clock(s.s), to: clock(s.e) });
 
   return (
     <Show when={d()} fallback={<div class="page" />}>
-      <Nav label={d().label} sub={d().first ? `${clock(d().first)} – ${clock(d().last)}` : "Nothing recorded"} canNext={off() < 0}
+      <Nav label={d().label} sub={d().first ? t("time.range", { from: clock(d().first), to: clock(d().last) }) : t("activity.today.nothingRecorded")} canNext={off() < 0}
            onPrev={() => setOff(off() - 1)} onNext={() => setOff(Math.min(0, off() + 1))} />
       <div class="page">
         <div class="stats">
-          <Stat label="Screen time" value={hm(d().screen)} sub={d().held ? `${hm(d().held)} in calls` : "no calls today"} />
-          <Stat label="Breaks taken" value={String(d().taken)} sub={`${d().skipped} skipped · ${d().snoozes} snoozed`} />
-          <Stat label="Longest stretch" value={hm(d().longest)} sub={d().avgStretch ? `typically ${hm(d().avgStretch)}` : undefined} />
-          <Stat label="Breaks kept" value={d().kept === null ? "–" : `${d().kept}%`} meter={d().kept} />
+          <Stat label={t("activity.screenTime")} value={hm(d().screen)} sub={d().held ? t("activity.today.inCalls", { dur: hm(d().held) }) : t("activity.today.noCalls")} />
+          <Stat label={t("activity.today.breaksTaken")} value={num(d().taken)} sub={t("activity.today.skippedSnoozed", { skipped: d().skipped, snoozes: d().snoozes })} />
+          <Stat label={t("activity.longestStretch")} value={hm(d().longest)} sub={d().avgStretch ? t("activity.today.typically", { dur: hm(d().avgStretch) }) : undefined} />
+          <Stat label={t("activity.breaksKept")} value={d().kept === null ? "–" : t("activity.percent", { percent: d().kept })} meter={d().kept} />
         </div>
 
-        <ChartCard title="Your day" sub="Gaps are time away"
-                   legend={[[C.work, "Working"], [C.held, "Call or video"], [C.brk, "Break"], [C.skipped, "Skipped"],
-                            ...(segs().some(awayOwn) ? [[C.awayOwn, "Away, named"] as [string, string]] : [])]}
+        <ChartCard title={t("activity.today.yourDay")} sub={t("activity.today.gapsAreAway")}
+                   legend={[[C.work, t("activity.kind.work")], [C.held, t("activity.kind.held")], [C.brk, t("activity.kind.break")], [C.skipped, t("activity.skipped")],
+                            ...(segs().some(awayOwn) ? [[C.awayOwn, t("activity.today.awayNamed")] as [string, string]] : [])]}
                    table={() => (
-                     <table><thead><tr><th>From</th><th>To</th><th>What</th><th class="r">Length</th></tr></thead>
+                     <table><thead><tr><th>{t("activity.today.from")}</th><th>{t("activity.today.to")}</th><th>{t("activity.today.what")}</th><th class="r">{t("activity.today.length")}</th></tr></thead>
                        <tbody><For each={d().timeline}>{(s: any) => (
-                         <tr><td>{clock(s.s)}</td><td>{clock(s.e)}</td><td>{s.kind === "away" ? "Away" : segLabel(s)}</td><td class="r">{span(s)}</td></tr>
+                         <tr><td>{clock(s.s)}</td><td>{clock(s.e)}</td><td>{s.kind === "away" ? t("activity.kind.away") : segLabel(s)}</td><td class="r">{span(s)}</td></tr>
                        )}</For></tbody></table>
                    )}>
           <div class="strip">
             <div class="track">
               <For each={segs()}>{(s: any) => (
                 <span class={`tl-seg k-${s.kind}`} classList={{ named: awayOwn(s) }} tabindex="0" role="img"
-                      aria-label={`${segLabel(s)}, ${clock(s.s)} to ${clock(s.e)}, ${span(s)}`}
+                      aria-label={t("activity.today.segmentAria", { what: segLabel(s), from: clock(s.s), to: clock(s.e), length: span(s) })}
                       style={{ left: `${pct(s.s)}%`, width: `max(3px, calc(${pct(s.e) - pct(s.s)}% - 2px))`, background: segColor(s) }}
-                      onMouseEnter={(e) => showTip(e, span(s), `${segLabel(s)} · ${clock(s.s)}–${clock(s.e)}`)}
-                      onFocus={(e) => showTip(e, span(s), `${segLabel(s)} · ${clock(s.s)}–${clock(s.e)}`)}
+                      onMouseEnter={(e) => showTip(e, span(s), segTip(s))}
+                      onFocus={(e) => showTip(e, span(s), segTip(s))}
                       onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}>
                   <Show when={s.label && pct(s.e) - pct(s.s) > 4.5}><em>{s.label}</em></Show>
                 </span>
@@ -158,19 +173,19 @@ export function Today() {
 
         <div class="cols">
           <section class="chart">
-            <div class="chead"><div><h3>Breaks</h3><p class="csub">{d().breaks.length ? `${d().breaks.length} today` : "None yet"}</p></div></div>
+            <div class="chead"><div><h3>{t("activity.breaks")}</h3><p class="csub">{d().breaks.length ? t("activity.today.breaksToday", { n: d().breaks.length }) : t("activity.today.noneYet")}</p></div></div>
             <ul class="blist">
               <For each={[...d().breaks].reverse()}>{(b: any) => (
                 <li classList={{ skipped: b.outcome === "skipped" }}>
                   <span class="t">{clock(b.at)}</span>
-                  <span class="k">{breakName(b.kind, b.label)}<small>{b.outcome === "skipped" ? "" : b.secs >= 60 ? ` · ${hm(b.secs)}` : ` · ${b.secs} s`}</small></span>
-                  <span class="o"><Icon name={b.outcome === "skipped" ? "stop" : "check"} />{b.outcome === "skipped" ? "Skipped" : "Taken"}</span>
+                  <span class="k">{breakName(b.kind, b.label)}<small>{b.outcome === "skipped" ? "" : t("activity.today.breakLength", { dur: b.secs >= 60 ? hm(b.secs) : t("time.s", { n: b.secs }) })}</small></span>
+                  <span class="o"><Icon name={b.outcome === "skipped" ? "stop" : "check"} />{b.outcome === "skipped" ? t("activity.skipped") : t("activity.taken")}</span>
                 </li>
               )}</For>
             </ul>
           </section>
           <section class="chart">
-            <div class="chead"><div><h3>Notes on this day</h3></div></div>
+            <div class="chead"><div><h3>{t("activity.today.notes")}</h3></div></div>
             <Insights items={d().insights} />
           </section>
         </div>
@@ -190,48 +205,52 @@ export function Week() {
   onCleanup(() => window.removeEventListener("focus", load));
 
   const maxScreen = () => Math.max(4 * 3600, ...(w()?.days ?? []).map((x: any) => x.screen));
-  const yTicks = () => { const top = Math.ceil(maxScreen() / 7200) * 2; const t = []; for (let h = 0; h <= top; h += 2) t.push(h); return t; };
+  const yTicks = () => { const top = Math.ceil(maxScreen() / 7200) * 2; const out = []; for (let h = 0; h <= top; h += 2) out.push(h); return out; };
   const yTop = () => yTicks()[yTicks().length - 1] * 3600;
   const maxBreaks = () => Math.max(6, ...(w()?.days ?? []).map((x: any) => x.taken + x.skipped));
   const bTop = () => Math.ceil(maxBreaks() / 5) * 5;
   const peak = () => (w()?.days ?? []).reduce((a: any, b: any) => (b.screen > (a?.screen ?? -1) ? b : a), null);
   const bin = (m: number) => (m <= 0 ? -1 : Math.min(4, Math.floor((m - 1) / 12)));
   // HIS-5: each chart's own numbers as a table
-  const dayCell = (x: any) => <td class="day">{x.short} {x.date}</td>;
+  const dayCell = (x: any) => <td class="day">{dayDate(x)}</td>;
   const screenTable = () => (
-    <table><thead><tr><th>Day</th><th class="r">Screen time</th><th class="r">Longest stretch</th></tr></thead>
+    <table><thead><tr><th>{t("activity.week.day")}</th><th class="r">{t("activity.screenTime")}</th><th class="r">{t("activity.longestStretch")}</th></tr></thead>
       <tbody><For each={w().days}>{(x: any) => (
         <tr>{dayCell(x)}<td class="r">{hm(x.screen)}</td><td class="r">{hm(x.longest)}</td></tr>
       )}</For></tbody></table>
   );
   const breaksTable = () => (
-    <table><thead><tr><th>Day</th><th class="r">Taken</th><th class="r">Skipped</th></tr></thead>
+    <table><thead><tr><th>{t("activity.week.day")}</th><th class="r">{t("activity.taken")}</th><th class="r">{t("activity.skipped")}</th></tr></thead>
       <tbody><For each={w().days}>{(x: any) => (
-        <tr>{dayCell(x)}<td class="r">{x.taken}</td><td class="r">{x.skipped}</td></tr>
+        <tr>{dayCell(x)}<td class="r">{num(x.taken)}</td><td class="r">{num(x.skipped)}</td></tr>
       )}</For></tbody></table>
   );
+  const breaksTip = (e: MouseEvent | FocusEvent, x: any) =>
+    showTip(e, t("activity.week.nTaken", { n: x.taken }), t("activity.week.nSkippedOn", { n: x.skipped, day: dayDate(x) }));
+  const heatWhen = (x: any, j: number) => t("activity.week.dayHour", { day: x.short, hour: hourLabel(w().heatFrom + j) });
 
   return (
     <Show when={w()} fallback={<div class="page" />}>
-      <Nav label={w().label} sub={`${w().days[0].date} – ${w().days[6].date}`} canNext={off() < 0}
+      <Nav label={w().label} sub={t("time.range", { from: w().days[0].date, to: w().days[6].date })} canNext={off() < 0}
            onPrev={() => setOff(off() - 1)} onNext={() => setOff(Math.min(0, off() + 1))} />
       <div class="page">
         <div class="stats">
-          <Stat label="Screen time a day" value={hm(w().avgScreen)} sub="on days you worked" />
-          <Stat label="Breaks kept" value={w().kept === null ? "–" : `${w().kept}%`} meter={w().kept} sub={`${w().taken} taken · ${w().skipped} skipped`} />
-          <Stat label="Longest stretch" value={hm(w().longest)} sub={w().longestDay} />
-          <Stat label="In calls" value={hm(w().held)} sub="breaks waited" />
+          <Stat label={t("activity.week.screenADay")} value={hm(w().avgScreen)} sub={t("activity.week.onDaysWorked")} />
+          <Stat label={t("activity.breaksKept")} value={w().kept === null ? "–" : t("activity.percent", { percent: w().kept })} meter={w().kept}
+                sub={t("activity.week.takenSkipped", { taken: w().taken, skipped: w().skipped })} />
+          <Stat label={t("activity.longestStretch")} value={hm(w().longest)} sub={w().longestDay} />
+          <Stat label={t("activity.week.inCalls")} value={hm(w().held)} sub={t("activity.week.breaksWaited")} />
         </div>
 
         <div class="cols">
-          <ChartCard title="Screen time" sub="Hours each day" table={screenTable}>
+          <ChartCard title={t("activity.screenTime")} sub={t("activity.week.hoursEachDay")} table={screenTable}>
             <div class="columns">
-              <div class="grid"><For each={yTicks()}>{(h) => <div style={{ bottom: `${(h * 3600 / yTop()) * 100}%` }}><span>{h ? `${h}h` : "0"}</span></div>}</For></div>
+              <div class="grid"><For each={yTicks()}>{(h) => <div style={{ bottom: `${(h * 3600 / yTop()) * 100}%` }}><span>{h ? t("activity.week.hoursTick", { h }) : num(0)}</span></div>}</For></div>
               <div class="bars">
                 <For each={w().days}>{(x: any, i) => (
-                  <div class="slot" tabindex="0" role="img" aria-label={`${x.short} ${x.date}: ${hm(x.screen)} of screen time`}
-                       onMouseEnter={(e) => showTip(e, hm(x.screen), `${x.short} ${x.date}`)}
-                       onFocus={(e) => showTip(e, hm(x.screen), `${x.short} ${x.date}`)} onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}>
+                  <div class="slot" tabindex="0" role="img" aria-label={t("activity.week.screenAria", { day: dayDate(x), dur: hm(x.screen) })}
+                       onMouseEnter={(e) => showTip(e, hm(x.screen), dayDate(x))}
+                       onFocus={(e) => showTip(e, hm(x.screen), dayDate(x))} onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}>
                     <div class="col" style={{ height: `${(x.screen / yTop()) * 100}%`, background: C.work }}>
                       <Show when={x.screen > 0 && (x === peak() || i() === 6)}><em>{hm(x.screen)}</em></Show>
                     </div>
@@ -241,14 +260,14 @@ export function Week() {
               </div>
             </div>
           </ChartCard>
-          <ChartCard title="Breaks" sub="Each day" legend={[[C.brk, "Taken"], [C.skipped, "Skipped"]]} table={breaksTable}>
+          <ChartCard title={t("activity.breaks")} sub={t("activity.week.eachDay")} legend={[[C.brk, t("activity.taken")], [C.skipped, t("activity.skipped")]]} table={breaksTable}>
             <div class="columns">
-              <div class="grid"><For each={[0, bTop() / 2, bTop()]}>{(v) => <div style={{ bottom: `${(v / bTop()) * 100}%` }}><span>{v}</span></div>}</For></div>
+              <div class="grid"><For each={[0, bTop() / 2, bTop()]}>{(v) => <div style={{ bottom: `${(v / bTop()) * 100}%` }}><span>{num(v)}</span></div>}</For></div>
               <div class="bars">
                 <For each={w().days}>{(x: any, i) => (
-                  <div class="slot" tabindex="0" role="img" aria-label={`${x.short} ${x.date}: ${x.taken} taken, ${x.skipped} skipped`}
-                       onMouseEnter={(e) => showTip(e, `${x.taken} taken`, `${x.skipped} skipped · ${x.short} ${x.date}`)}
-                       onFocus={(e) => showTip(e, `${x.taken} taken`, `${x.skipped} skipped · ${x.short} ${x.date}`)} onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}>
+                  <div class="slot" tabindex="0" role="img" aria-label={t("activity.week.breaksAria", { day: dayDate(x), taken: x.taken, skipped: x.skipped })}
+                       onMouseEnter={(e) => breaksTip(e, x)}
+                       onFocus={(e) => breaksTip(e, x)} onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}>
                     <div class="stack" style={{ height: `${((x.taken + x.skipped) / bTop()) * 100}%` }}>
                       <Show when={x.skipped}><div style={{ flex: x.skipped, background: C.skipped }} /></Show>
                       <Show when={x.taken}><div style={{ flex: x.taken, background: C.brk }} /></Show>
@@ -261,10 +280,10 @@ export function Week() {
           </ChartCard>
         </div>
 
-        <ChartCard title="When you're at the screen" sub="Minutes of screen time in each hour"
+        <ChartCard title={t("activity.week.atTheScreen")} sub={t("activity.week.minutesEachHour")}
                    table={() => (
                      <table class="heat-t"><thead><tr><th />{w().heat[0].map((_: number, j: number) => <th class="r">{hourLabel(w().heatFrom + j)}</th>)}</tr></thead>
-                       <tbody><For each={w().days}>{(x: any, i) => <tr><td>{x.short}</td>{w().heat[i()].map((m: number) => <td class="r">{m || ""}</td>)}</tr>}</For></tbody></table>
+                       <tbody><For each={w().days}>{(x: any, i) => <tr><td>{x.short}</td>{w().heat[i()].map((m: number) => <td class="r">{m ? num(m) : ""}</td>)}</tr>}</For></tbody></table>
                    )}>
           <div class="heat">
             <For each={w().days}>{(x: any, i) => (
@@ -272,20 +291,21 @@ export function Week() {
                 <span class="hl">{x.short}</span>
                 <For each={w().heat[i()]}>{(m: number, j) => (
                   <span class="cell" tabindex="0" role="img"
-                        aria-label={`${x.short} ${hourLabel(w().heatFrom + j())}: ${m ? `${m} min` : "not at the screen"}`} style={{ background: bin(m) < 0 ? undefined : HEAT[bin(m)] }}
-                        onMouseEnter={(e) => showTip(e, m ? `${m} min` : "Not at the screen", `${x.short} ${hourLabel(w().heatFrom + j())}`)}
-                        onFocus={(e) => showTip(e, m ? `${m} min` : "Not at the screen", `${x.short} ${hourLabel(w().heatFrom + j())}`)}
+                        aria-label={t("activity.week.heatAria", { when: heatWhen(x, j()), value: m ? t("time.min", { n: m }) : t("activity.week.notAtScreenAria") })}
+                        style={{ background: bin(m) < 0 ? undefined : HEAT[bin(m)] }}
+                        onMouseEnter={(e) => showTip(e, m ? t("time.min", { n: m }) : t("activity.week.notAtScreen"), heatWhen(x, j()))}
+                        onFocus={(e) => showTip(e, m ? t("time.min", { n: m }) : t("activity.week.notAtScreen"), heatWhen(x, j()))}
                         onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)} />
                 )}</For>
               </div>
             )}</For>
             <div class="hrow hx"><span class="hl" /><For each={w().heat[0]}>{(_: number, j) => <span class="cell lbl">{j() % 3 === 0 ? hourLabel(w().heatFrom + j()) : ""}</span>}</For></div>
-            <div class="scale"><span>Less</span>{HEAT.map((c) => <i style={{ background: c }} />)}<span>More</span></div>
+            <div class="scale"><span>{t("activity.week.less")}</span>{HEAT.map((c) => <i style={{ background: c }} />)}<span>{t("activity.week.more")}</span></div>
           </div>
         </ChartCard>
 
         <section class="chart">
-          <div class="chead"><div><h3>Patterns</h3><p class="csub">What the week says about your habits</p></div></div>
+          <div class="chead"><div><h3>{t("activity.week.patterns")}</h3><p class="csub">{t("activity.week.patternsSub")}</p></div></div>
           <Insights items={w().insights} />
         </section>
       </div>
@@ -308,8 +328,9 @@ export function DataPage() {
     invoke("data_info").then(setInfo);
   };
   invoke("data_info").then(setInfo);
-  const longDate = (day: string) => new Date(`${day}T12:00`).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" });
-  const kb = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+  const longDate = (day: string) => num(new Date(`${day}T12:00`).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" }));
+  const kb = (b: number) => (b > 1e6 ? t("activity.data.mb", { n: num((b / 1e6).toFixed(1)) }) : t("activity.data.kb", { n: Math.max(1, Math.round(b / 1024)) }));
+  const days = (n: number) => t("activity.data.days", { n });
   // HIS-9: what was wrong with the file at launch; with no file at all there's nothing to count or delete
   const problem = (): HistoryProblem | null => info()?.problem ?? null;
   const broken = () => { const p = problem(); return p?.kind === "fresh-after-damage" ? p : null; };
@@ -318,61 +339,66 @@ export function DataPage() {
   return (
     <Show when={info()}>
       <section class="card">
-        <h3>Where your data lives</h3>
+        <h3>{t("activity.data.whereItLives")}</h3>
         <Show when={unavailable()} fallback={<>
           <Show when={broken()}>{(b) => (
-            <div class="row problem"><div class="txt"><p class="t">The old file was damaged</p>
-              <p class="s">Set aside as <span class="mono">{b().broken.split("/").pop()}</span> and a fresh one started. Nothing was deleted.</p></div>
-              <div class="ctl"><button class="link" onClick={() => reveal("broken")}>Show in Finder</button></div></div>
+            <div class="row problem"><div class="txt"><p class="t">{t("activity.data.damaged")}</p>
+              <p class="s">{around("activity.data.setAside", "file")[0]}<span class="mono">{b().broken.split("/").pop()}</span>{around("activity.data.setAside", "file")[1]}</p></div>
+              <div class="ctl"><button class="link" onClick={() => reveal("broken")}>{t("activity.data.showInFinder")}</button></div></div>
           )}</Show>
-          <div class="row"><div class="txt"><p class="t">One file on this Mac</p><p class="s mono">{info().path}</p></div>
-            <div class="ctl"><button class="link" onClick={() => reveal()}>Show in Finder</button></div></div>
-          <div class="row"><div class="txt"><p class="t">History</p><p class="s">{info().days} {info().days === 1 ? "day" : "days"} since {info().firstDay ? new Date(`${info().firstDay}T12:00`).toLocaleDateString([], { day: "numeric", month: "long" }) : "today"} · {info().segments + info().events} records · {kb(info().bytes)}</p></div></div>
+          <div class="row"><div class="txt"><p class="t">{t("activity.data.oneFile")}</p><p class="s mono">{info().path}</p></div>
+            <div class="ctl"><button class="link" onClick={() => reveal()}>{t("activity.data.showInFinder")}</button></div></div>
+          <div class="row"><div class="txt"><p class="t">{t("activity.data.history")}</p><p class="s">{t("activity.data.historySummary", {
+            days: days(info().days),
+            since: info().firstDay ? num(new Date(`${info().firstDay}T12:00`).toLocaleDateString([], { day: "numeric", month: "long" })) : t("activity.data.today"),
+            records: info().segments + info().events,
+            size: kb(info().bytes),
+          })}</p></div></div>
         </>}>{(u) => <>
-          <div class="row problem"><div class="txt"><p class="t">History isn't being saved</p>
-            <p class="s">{u().diskFull ? "The disk is full" : "sustau can't write to this folder"}, so it runs on the default settings and keeps nothing until it's next opened.</p></div>
-            <div class="ctl"><button class="link" onClick={() => reveal()}>Show in Finder</button></div></div>
-          <Show when={u().path}><div class="row"><div class="txt"><p class="t">Where it would be</p><p class="s mono" title={u().error}>{u().path}</p></div></div></Show>
+          <div class="row problem"><div class="txt"><p class="t">{t("activity.data.notSaved")}</p>
+            <p class="s">{u().diskFull ? t("activity.data.diskFull") : t("activity.data.cantWrite")}</p></div>
+            <div class="ctl"><button class="link" onClick={() => reveal()}>{t("activity.data.showInFinder")}</button></div></div>
+          <Show when={u().path}><div class="row"><div class="txt"><p class="t">{t("activity.data.whereItWouldBe")}</p><p class="s mono" title={u().error}>{u().path}</p></div></div></Show>
         </>}</Show>
-        <div class="row"><div class="txt"><p class="t">Never leaves your computer</p><p class="s">No account, no cloud, no analytics. Delete the file and sustau starts fresh.</p></div></div>
+        <div class="row"><div class="txt"><p class="t">{t("activity.data.neverLeaves")}</p><p class="s">{t("activity.data.neverLeavesSub")}</p></div></div>
       </section>
       <Show when={!unavailable()}>
         <section class="card">
-          <h3>Your history</h3>
-          <div class="row"><div class="txt"><p class="t">Keep history for</p>
+          <h3>{t("activity.data.yourHistory")}</h3>
+          <div class="row"><div class="txt"><p class="t">{t("activity.data.keepFor")}</p>
             <p class="s">{pruning()
-              ? `${pruning()!.days} ${pruning()!.days === 1 ? "day" : "days"} from before ${longDate(pruning()!.from)} will be deleted now.`
-              : (settings().keepHistory ?? "forever") === "forever" ? "Every day stays until you delete it"
-              : "Older days are deleted each morning"}</p></div>
+              ? t("activity.data.pruneNow", { days: days(pruning()!.days), date: longDate(pruning()!.from) })
+              : (settings().keepHistory ?? "forever") === "forever" ? t("activity.data.keepForever")
+              : t("activity.data.deletedEachMorning")}</p></div>
             <div class="ctl">
               <Show when={!pruning()} fallback={<>
-                <button class="ghost" onClick={() => setPruning(null)}>Keep</button>
-                <button class="danger" onClick={() => keep(pruning()!.keep, true)}>Delete</button>
+                <button class="ghost" onClick={() => setPruning(null)}>{t("activity.data.keep")}</button>
+                <button class="danger" onClick={() => keep(pruning()!.keep, true)}>{t("activity.data.delete")}</button>
               </>}>
-                <Seg label="Keep history for" bind={{ get: () => settings().keepHistory ?? "forever", set: (v) => keep(v, false) }}
-                     options={[["three-months", "3 months"], ["year", "1 year"], ["forever", "Forever"]]} />
+                <Seg label={t("activity.data.keepFor")} bind={{ get: () => settings().keepHistory ?? "forever", set: (v) => keep(v, false) }}
+                     options={[["three-months", t("activity.data.months", { n: 3 })], ["year", t("activity.data.years", { n: 1 })], ["forever", t("activity.data.forever")]]} />
               </Show>
             </div></div>
-          <div class="row"><div class="txt"><p class="t">Delete all history</p>
+          <div class="row"><div class="txt"><p class="t">{t("activity.data.deleteAll")}</p>
             <p class="s">{confirmDelete()
-              ? `All ${info().days} ${info().days === 1 ? "day" : "days"} will be gone for good. Your settings stay as they are.`
-              : "Every day and break recorded so far. Your settings stay as they are."}</p></div>
+              ? t("activity.data.deleteAllNow", { days: days(info().days) })
+              : t("activity.data.deleteAllSub")}</p></div>
             <div class="ctl">
               <Show when={!confirmDelete()} fallback={<>
-                <button class="ghost" onClick={() => setConfirmDelete(false)}>Keep</button>
-                <button class="danger" onClick={() => invoke("delete_history").then((i) => { setInfo(i); setConfirmDelete(false); })}>Delete</button>
+                <button class="ghost" onClick={() => setConfirmDelete(false)}>{t("activity.data.keep")}</button>
+                <button class="danger" onClick={() => invoke("delete_history").then((i) => { setInfo(i); setConfirmDelete(false); })}>{t("activity.data.delete")}</button>
               </>}>
-                <button class="link" disabled={info().segments + info().events === 0} onClick={() => setConfirmDelete(true)}>Delete all…</button>
+                <button class="link" disabled={info().segments + info().events === 0} onClick={() => setConfirmDelete(true)}>{t("activity.data.deleteAllButton")}</button>
               </Show>
             </div></div>
         </section>
       </Show>
       <Show when={info().demo > 0}>
         <section class="card">
-          <h3>Demo history</h3>
-          <div class="row"><div class="txt"><p class="t">This preview build added sample data</p>
-            <p class="s">{info().demo} sample records so Today and Week have something to show. Your real breaks are recorded alongside.</p></div>
-            <div class="ctl"><button class="link" onClick={() => invoke("clear_demo").then(setInfo)}>Remove sample data</button></div></div>
+          <h3>{t("activity.data.demo")}</h3>
+          <div class="row"><div class="txt"><p class="t">{t("activity.data.demoAdded")}</p>
+            <p class="s">{t("activity.data.demoSub", { n: info().demo })}</p></div>
+            <div class="ctl"><button class="link" onClick={() => invoke("clear_demo").then(setInfo)}>{t("activity.data.removeDemo")}</button></div></div>
         </section>
       </Show>
     </Show>

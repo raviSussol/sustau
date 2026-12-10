@@ -5,6 +5,8 @@ import { Dial } from "../design/Dial";
 import { Icon, Mark } from "../design/icons";
 import { Roll } from "../design/Roll";
 import { fmt, words } from "../lib/format";
+import { num, t } from "../lib/i18n";
+import { typeName } from "../lib/builtin";
 import { announce } from "../lib/announce";
 import { useKeys } from "../lib/keys";
 import { messagesFor } from "../lib/messages";
@@ -14,10 +16,10 @@ import "./overlay.css";
 
 const HOLD_R = 6;
 const HOLD_C = 2 * Math.PI * HOLD_R;
-const now = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const now = () => num(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
 /** BRK-13: the battery as VoiceOver reads it ("Battery 64%, charging"). */
 const batteryWords = (b: NonNullable<BatteryShown>) =>
-  `Battery ${b.percent}%${b.charging ? ", charging" : b.low ? ", low" : ""}`;
+  t(b.charging ? "break.batteryCharging" : b.low ? "break.batteryLow" : "break.battery", { percent: b.percent });
 type BreakNow = { view: BreakView; progress: BreakProgress; battery?: BatteryShown };
 
 /** The break screen, one per display (BRK-1…11). Everything it shows comes from the engine (`break`,
@@ -44,7 +46,7 @@ export function Overlay() {
     setMessage(list.length ? list[v.message % list.length] : ""); // same index on every display
     // ACC-1 AC3: a break that's just starting says its title and the time left (once, whatever the displays:
     // Rust says the same words only once)
-    if (p().elapsed <= 2) announce(`${title()}. ${timeWords()}.`);
+    if (p().elapsed <= 2) announce(t("break.announce", { title: title(), time: timeWords() }));
   };
   const nudge = (msg: string) => {
     setHint(msg);
@@ -84,14 +86,14 @@ export function Overlay() {
     if (e.key === "Enter" && p().overtime) return act({ intent: "done" });
     if (e.key !== "Escape") return;
     if (snoozeOpen()) { setSnoozeOpen(false); lastEsc = 0; return; }
-    const t = Date.now();
-    const twice = t - lastEsc < 600;
-    lastEsc = twice ? 0 : t;
+    const at = Date.now();
+    const twice = at - lastEsc < 600;
+    lastEsc = twice ? 0 : at;
     if (!twice || v.escEsc === "nothing" || v.own) return;
     if (v.kind === "long" && p().canEnd) return act({ intent: "end-early" });
-    if (p().skipIn === null) return nudge("Strict mode: this break can't be skipped");
-    if ((p().skipIn ?? 0) > 0) return nudge(`Esc Esc works once Skip unlocks, in ${p().skipIn}s`);
-    if (v.escEsc === "snooze") return v.canSnooze ? act({ intent: "snooze", minutes: 5 }) : nudge("No snoozes left");
+    if (p().skipIn === null) return nudge(t("break.hintStrict"));
+    if ((p().skipIn ?? 0) > 0) return nudge(t("break.hintEscEsc", { secs: p().skipIn ?? 0 }));
+    if (v.escEsc === "snooze") return v.canSnooze ? act({ intent: "snooze", minutes: 5 }) : nudge(t("break.hintNoSnoozes"));
     act({ intent: "skip" });
   });
 
@@ -103,17 +105,17 @@ export function Overlay() {
   const open = () => !!own()?.open;
   const title = () => {
     const o = own();
-    if (o) return o.id === null ? "Time to sustau" : o.name; // a custom break has no name of its own
-    return view()?.kind === "long" ? "Time to sustau" : "Rest your eyes";
+    if (o) return o.id === null ? t("break.title.long") : typeName(o); // a custom break has no name of its own
+    return view()?.kind === "long" ? t("break.title.long") : t("break.title.short");
   };
   // BRK-5: on a long break End break replaces Skip once it shows; your own breaks never have Skip
   const showSkip = () => p().skipIn !== null && !p().overtime && !own() && !(view()?.kind === "long" && p().canEnd);
   /** ACC-1 AC3: the time as VoiceOver reads it ("18 seconds left"). */
   const timeWords = () =>
-    p().overtime ? `${words(over())} over` : open() ? `Away for ${words(p().elapsed)}` : `${words(left())} left`;
+    p().overtime ? t("break.timeOver", { time: words(over()) }) : open() ? t("break.awayFor", { time: words(p().elapsed) }) : t("break.timeLeft", { time: words(left()) });
   const sub = () => {
-    if (p().overtime) return "Time's up. Take your time, then press Done.";
-    if (open()) return "Away. This counts up until you're back.";
+    if (p().overtime) return t("break.subOvertime");
+    if (open()) return t("break.subAway");
     return " ";
   };
   return (
@@ -124,11 +126,11 @@ export function Overlay() {
         <Show when={battery()}>
           {(b) => (
             <span class="battery" classList={{ low: b().low }} role="img" aria-label={batteryWords(b())}>
-              <Icon name={b().charging ? "battery-charging" : "battery"} />{b().percent}%
+              <Icon name={b().charging ? "battery-charging" : "battery"} />{t("break.percent", { percent: b().percent })}
             </span>
           )}
         </Show>
-        <Show when={view()?.preview}><span class="tag">Preview</span></Show>
+        <Show when={view()?.preview}><span class="tag">{t("break.preview")}</span></Show>
       </p>
       <Show when={view()}>
         {(v) => (
@@ -146,14 +148,14 @@ export function Overlay() {
             <p class="sub">{sub()}</p>
             <div class="actions">
               <Show when={p().overtime}>
-                <button class="primary" onClick={() => act({ intent: "done" })}>Done <kbd>↩</kbd></button>
+                <button class="primary" onClick={() => act({ intent: "done" })}>{t("break.done")} <kbd>↩</kbd></button>
               </Show>
               <Show when={p().canEnd && !p().overtime}>
-                <button class="primary end" onClick={() => act({ intent: open() ? "done" : "end-early" })}>{open() ? "I'm back" : "End break"}</button>
+                <button class="primary end" onClick={() => act({ intent: open() ? "done" : "end-early" })}>{open() ? t("break.back") : t("break.end")}</button>
               </Show>
               <Show when={own() && p().canCancel && !p().overtime}>
-                <button class="ghost cancel" classList={{ shake: shake() }} title="Started by mistake? Nothing is recorded"
-                        onClick={() => act({ intent: "cancel" })}>Cancel</button>
+                <button class="ghost cancel" classList={{ shake: shake() }} title={t("break.cancelTitle")}
+                        onClick={() => act({ intent: "cancel" })}>{t("break.cancel")}</button>
               </Show>
               <Show when={showSkip()}>
                 <button class="skip" classList={{ held: (p().skipIn ?? 0) > 0, shake: shake() }} aria-disabled={(p().skipIn ?? 0) > 0}
@@ -162,22 +164,22 @@ export function Overlay() {
                     <circle cx="8" cy="8" r={HOLD_R} class="track" />
                     <circle cx="8" cy="8" r={HOLD_R} class="fill" stroke-dasharray={String(HOLD_C)} stroke-dashoffset={String(HOLD_C * (1 - holdFill()))} />
                   </svg>
-                  {(p().skipIn ?? 0) > 0 ? `Skip in ${p().skipIn}s` : <>Skip <Show when={v().escEsc === "skip"}><kbd>esc esc</kbd></Show></>}
+                  {(p().skipIn ?? 0) > 0 ? t("break.skipIn", { secs: p().skipIn ?? 0 }) : <>{t("break.skip")} <Show when={v().escEsc === "skip"}><kbd>{t("break.escEsc")}</kbd></Show></>}
                 </button>
               </Show>
               <Show when={v().canSnooze && !p().overtime}>
                 <div class="snooze">
                   <button class="ghost" classList={{ open: snoozeOpen() }} aria-expanded={snoozeOpen()} onClick={() => setSnoozeOpen(!snoozeOpen())}>
-                    <Icon name="alarm" />Snooze<Icon name="chevron" class="chev" />
+                    <Icon name="alarm" />{t("break.snooze")}<Icon name="chevron" class="chev" />
                   </button>
                   <div class="menu" classList={{ show: snoozeOpen() }}>
-                    <For each={[1, 5]}>{(m) => <button class="ghost" onClick={() => act({ intent: "snooze", minutes: m })}>+{m} min</button>}</For>
+                    <For each={[1, 5]}>{(m) => <button class="ghost" onClick={() => act({ intent: "snooze", minutes: m })}>{t("break.snoozeFor", { n: m })}</button>}</For>
                   </div>
                 </div>
               </Show>
               <Show when={v().lockButton}>
-                <button class="ghost" title="Lock your Mac now; the break keeps counting" onClick={() => act({ intent: "lock-screen" })}>
-                  <Icon name="lock" />Lock screen
+                <button class="ghost" title={t("break.lockTitle")} onClick={() => act({ intent: "lock-screen" })}>
+                  <Icon name="lock" />{t("break.lock")}
                 </button>
               </Show>
             </div>

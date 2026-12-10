@@ -1,6 +1,8 @@
 //! APP-13: the Help menu's and About's links. Each is built here, from the one repository address and the running
 //! version, so the UI asks for a link only by its name and nothing can open another address.
 
+use crate::i18n::Text;
+
 /// The project's repository: the one place its address is written.
 pub const REPO: &str = "https://github.com/raviSussol/sustau";
 
@@ -42,15 +44,15 @@ impl Link {
         }
     }
 
-    /// As the Help menu and About show it.
-    pub fn label(self) -> &'static str {
-        match self {
-            Link::Guide => "sustau User Guide",
-            Link::Notes => "Release Notes",
-            Link::Issue => "Report an Issue…",
-            Link::Repo => "sustau on GitHub",
-            Link::Latest => "What's new",
-        }
+    /// As the Help menu and About show it, to be put into words (APP-11).
+    pub fn label(self) -> Text {
+        Text::new(match self {
+            Link::Guide => "link.guide",
+            Link::Notes => "link.notes",
+            Link::Issue => "link.issue",
+            Link::Repo => "link.repo",
+            Link::Latest => "link.latest",
+        })
     }
 
     /// Whether a separator comes before it in the Help menu.

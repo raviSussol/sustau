@@ -25,7 +25,7 @@ The design files: [architecture](design/architecture.md) (layers, process, repos
 the events the UI gets), [native macOS](design/native-macos.md), [native Windows](design/native-windows.md),
 [sounds](design/sounds.md), [check-ins](design/check-ins.md), [persistence and robustness](design/persistence.md),
 [settings reference](design/settings.md), [commands](design/ipc.md) (UI to Rust), [testing](design/testing.md),
-[release](design/release.md).
+[release](design/release.md), [languages](design/languages.md).
 
 ## Requirements
 

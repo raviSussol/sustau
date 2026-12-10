@@ -1,4 +1,5 @@
 use super::*;
+use crate::i18n::Lang;
 use crate::time::at;
 use chrono::Local;
 
@@ -128,11 +129,11 @@ fn demo_seed_feeds_stats_and_is_removable() {
     assert!(h.seed_demo_if_empty().unwrap());
     assert!(!h.seed_demo_if_empty().unwrap(), "seeding twice is a no-op");
     assert!(count(&h, "demo") > 50);
-    let w = h.week_stats(0);
+    let w = h.week_stats(Lang::En, 0);
     assert_eq!(w["days"].as_array().unwrap().len(), 7);
     assert_eq!(w["heat"].as_array().unwrap().len(), 7);
     assert!(w["taken"].as_i64().unwrap() > 10);
-    let y = h.day_stats(-1);
+    let y = h.day_stats(Lang::En, -1);
     assert!(y["timeline"].is_array() && y["insights"].is_array());
     // the seed is small: one transaction + checkpoint, no stray WAL
     assert!(h.info()["bytes"].as_u64().unwrap() < 400_000);
@@ -147,10 +148,34 @@ fn demo_seed_feeds_stats_and_is_removable() {
     if let Ok(out) = std::env::var("SUSTAU_DUMP") {
         let (h, _t) = temp("dump");
         h.seed_demo_if_empty().unwrap();
-        let dump = json!({ "day0": h.day_stats(0), "day1": h.day_stats(-1), "day2": h.day_stats(-2),
-                           "week": h.week_stats(0), "info": h.info() });
+        let dump = json!({ "day0": h.day_stats(Lang::En, 0), "day1": h.day_stats(Lang::En, -1), "day2": h.day_stats(Lang::En, -2),
+                           "week": h.week_stats(Lang::En, 0), "info": h.info() });
         std::fs::write(out, serde_json::to_string_pretty(&dump).unwrap()).unwrap();
     }
+}
+
+/// Proves APP-11 AC4 (Activity's side: its labels, dates and insights are in the language asked for).
+#[test]
+fn activity_words_come_in_the_language_asked_for() {
+    let (h, _t) = temp("lang");
+    h.seed_demo_if_empty().unwrap();
+    // every word in the week is from the catalogue: in the test language each is marked
+    fn words(v: &Value, out: &mut Vec<String>) {
+        match v {
+            Value::String(s) if s.chars().filter(char::is_ascii_alphabetic).count() > 1 => out.push(s.clone()),
+            Value::Array(a) => a.iter().for_each(|x| words(x, out)),
+            Value::Object(o) => o.values().for_each(|x| words(x, out)),
+            _ => {}
+        }
+    }
+    let mut week = vec![];
+    words(&h.week_stats(Lang::Qps, 0), &mut week);
+    assert!(week.len() > 10);
+    assert!(week.iter().all(|s| s.starts_with('⟦')), "{week:?}");
+    let day = h.day_stats(Lang::Qps, -1);
+    let insights = day["insights"].as_array().unwrap();
+    assert!(!insights.is_empty() && insights.iter().all(|s| s.as_str().unwrap().starts_with('⟦')), "{insights:?}");
+    assert!(day["label"].as_str().unwrap().starts_with('⟦'));
 }
 
 /// Proves HIS-3 AC1.
@@ -171,7 +196,7 @@ fn stretch_ignores_skipped_breaks() {
     h.add_segment(s + 40 * min, s + 41 * min, &Segment::Break { kind: BreakKind::Short, outcome: Outcome::Completed })
         .unwrap();
     h.add_segment(s + 41 * min, s + 51 * min, &Segment::Work).unwrap();
-    let y = h.day_stats(-1);
+    let y = h.day_stats(Lang::En, -1);
     assert_eq!(y["longest"], 40 * 60 - 6);
     assert_eq!((y["taken"].as_i64(), y["skipped"].as_i64(), y["kept"].as_i64()), (Some(1), Some(1), Some(50)));
 }
@@ -212,7 +237,7 @@ fn a_v1_file_opens_unchanged() {
     let h = History::open(&path).unwrap();
     let v: i64 = h.conn().pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
     assert_eq!(v, 2);
-    let y = h.day_stats(-1);
+    let y = h.day_stats(Lang::En, -1);
     assert_eq!((y["taken"].as_i64(), y["skipped"].as_i64(), y["snoozes"].as_i64()), (Some(1), Some(1), Some(1)));
     assert_eq!(y["screen"], 39 * 60);
     assert_eq!(y["away"], 49 * 60);
@@ -251,7 +276,7 @@ fn your_breaks_count_as_breaks_or_as_away_time() {
         &Segment::Own(OwnBreak { type_id: None, label: "Custom break".into(), counts: true }),
     )
     .unwrap();
-    let y = h.day_stats(-1);
+    let y = h.day_stats(Lang::En, -1);
     assert_eq!(y["taken"], 2, "Lunch and the custom break count; Stepping out doesn't");
     assert_eq!(y["skipped"], 0);
     assert_eq!(y["away"], 25 * 60, "Stepping out is away time");
@@ -268,7 +293,7 @@ fn your_breaks_count_as_breaks_or_as_away_time() {
     );
     let labels: Vec<_> = y["breaks"].as_array().unwrap().iter().map(|b| b["label"].as_str().unwrap_or("")).collect();
     assert_eq!(labels, ["Lunch", "Custom break"], "the list of breaks leaves out away-time types");
-    let w = h.week_stats(0);
+    let w = h.week_stats(Lang::En, 0);
     assert!(w["taken"].as_i64().unwrap() >= 2);
 }
 

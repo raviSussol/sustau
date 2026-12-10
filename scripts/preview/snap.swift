@@ -30,6 +30,24 @@ DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
     if let err { print("scenario error:", err) }
     DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
       wv.evaluateJavaScript("JSON.stringify(window.__errors)") { r, _ in if let r = r as? String, r != "[]" { print("page errors:", r) } }
+      // APP-11 AC8: in the test language every catalogue string is marked ⟦…⟧, so visible text without a mark
+      // nearby, or a label without one, was left out of the catalogues
+      if url.query?.contains("lang=qps") == true {
+        wv.evaluateJavaScript("""
+          (() => { const out = [], letters = /[A-Za-z]{2}/;
+            const depth = (tc, at) => [...tc.slice(0, at)].reduce((d, c) => d + (c === '⟦') - (c === '⟧'), 0);
+            const inside = (el, s) => { for (let i = 0; el && i < 3; i++, el = el.parentElement) { const at = el.textContent.indexOf(s);
+              if (at >= 0 && depth(el.textContent, at) > 0) return true; } return false; };
+            const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            for (let n; (n = w.nextNode()); ) { const s = n.textContent.trim(), el = n.parentElement;
+              if (!letters.test(s) || !el || el.closest('style,script,svg,[hidden]') || /[⟦⟧]/.test(s) || inside(el, s)) continue;
+              if (el.getClientRects().length) out.push(s); }
+            for (const el of document.querySelectorAll('[aria-label],[title],[placeholder]'))
+              for (const a of ['aria-label', 'title', 'placeholder']) { const v = el.getAttribute(a);
+                if (v && letters.test(v) && !v.includes('⟦')) out.push(a + '=' + v); }
+            return JSON.stringify([...new Set(out)]); })()
+          """) { r, _ in if let r = r as? String, r != "[]" { print("unmarked:", r) } }
+      }
       let c = WKSnapshotConfiguration()
       wv.takeSnapshot(with: c) { img, err in
         guard let img, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),

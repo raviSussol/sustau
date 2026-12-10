@@ -38,8 +38,13 @@ fn toasts(fx: &[Effect]) -> Vec<Toast> {
     fx.iter().filter_map(|e| if let Effect::ShowToast(t) = e { Some(t.clone()) } else { None }).collect()
 }
 
+/// A text the engine left to be put into words, in English.
+fn en(t: &Option<crate::i18n::Text>) -> Option<String> {
+    t.as_ref().map(ToString::to_string)
+}
+
 fn rejection(fx: &[Effect]) -> Option<String> {
-    fx.iter().find_map(|e| if let Effect::Reject { reason, .. } = e { Some(reason.clone()) } else { None })
+    fx.iter().find_map(|e| if let Effect::Reject { reason, .. } = e { Some(reason.to_string()) } else { None })
 }
 
 fn segments(sim: &Sim) -> Vec<(i64, i64, Segment)> {
@@ -334,7 +339,7 @@ fn a_call_holds_the_break_then_cooldown() {
     sim.work(10 * MIN);
     assert!(breaks(&sim.take()).is_empty());
     let ui = sim.ui();
-    assert_eq!((ui.phase, ui.held.as_deref()), ("held", Some("Microphone in use · Zoom")));
+    assert_eq!((ui.phase, en(&ui.held).as_deref()), ("held", Some("Microphone in use · Zoom")));
 
     assert!(
         !sim.log.iter().any(|(_, e)| matches!(e, Effect::ShowToast(_) | Effect::ShowCountdown { .. })),
@@ -402,7 +407,7 @@ fn the_hold_shows_before_the_break_is_due() {
     let ui = sim.ui();
     // SMP-9: the reason shows whenever a hold is on; "held" is for a due break that waits
     assert_eq!(
-        (ui.phase, ui.held.as_deref(), ui.holding.as_deref()),
+        (ui.phase, en(&ui.held).as_deref(), en(&ui.holding).as_deref()),
         ("working", None, Some("Microphone in use · Zoom"))
     );
     sim.work(16 * MIN);
@@ -688,7 +693,11 @@ fn snooze_from_the_heads_up_and_the_break() {
     sim.take();
     assert_eq!(sim.ui().phase, "working");
     assert_eq!(sim.ui().snoozes_left, Some(0), "2 per session");
-    assert_eq!(sim.ui().snooze_out.as_deref(), Some("No snoozes left until you take a break"), "the panel says why");
+    assert_eq!(
+        en(&sim.ui().snooze_out).as_deref(),
+        Some("No snoozes left until you take a break"),
+        "the panel says why"
+    );
     assert!(sim.work_until(2 * MIN, is_break));
     assert!(!breaks(&sim.take())[0].can_snooze);
     assert_eq!(
@@ -754,7 +763,7 @@ fn the_heads_up_says_why_it_cant_snooze() {
     sim.user(Intent::Snooze { minutes: 5 });
     sim.work(4 * MIN + SEC);
     let t = toasts(&sim.take());
-    assert_eq!((t[0].can_snooze, t[0].snooze_out.as_deref()), (false, Some("No snoozes left today")));
+    assert_eq!((t[0].can_snooze, en(&t[0].snooze_out).as_deref()), (false, Some("No snoozes left today")));
 }
 
 /// Proves PRE-1 AC5.
@@ -1461,7 +1470,7 @@ fn a_scheduled_break_reminds_at_its_time_and_drops_the_rhythm_break_before_it() 
     );
     let ui = sim.ui();
     assert_eq!(ui.ready.as_ref().map(|r| r.id.as_str()), Some("lunch"));
-    assert_eq!((ui.phase, ui.held.as_deref()), ("held", Some("Lunch is ready")));
+    assert_eq!((ui.phase, en(&ui.held).as_deref()), ("held", Some("Lunch is ready")));
 
     // In 10 min: the toast goes, comes back 10 min later (not a snooze: no limits touched)
     let snoozes = sim.ui().snoozes_left;

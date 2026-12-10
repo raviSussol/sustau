@@ -4,6 +4,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use serde_json::Value;
 use sustau_core::history::Problem;
+use sustau_core::i18n::Lang;
 use sustau_core::{History, Settings};
 use sustau_platform::DisplayOptions;
 use tauri::{AppHandle, Emitter};
@@ -32,6 +33,18 @@ pub struct AppState {
     display: Mutex<DisplayOptions>,
     /// APP-14: what About says (`get_update`), and the newer version a check found (*What's new* opens it).
     update: Mutex<(Value, Option<String>)>,
+    /// APP-11: the language in use, as resolved here (specs/design/languages.md).
+    language: Mutex<Lang>,
+}
+
+/// APP-11: the language in use at launch. English; `SUSTAU_LANG=qps` gives the test language in debug builds and
+/// `SUSTAU_FAST` hand tests (specs/design/languages.md#checks).
+pub fn initial_language() -> Lang {
+    let testing = cfg!(debug_assertions) || crate::runner::fast();
+    match std::env::var("SUSTAU_LANG").ok().as_deref().and_then(Lang::parse) {
+        Some(l) if testing => l,
+        _ => Lang::En,
+    }
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -56,6 +69,7 @@ impl AppState {
             break_now: Mutex::new(Value::Null),
             display: Mutex::new(DisplayOptions::default()),
             update: Mutex::new((serde_json::json!({ "state": "idle" }), None)),
+            language: Mutex::new(initial_language()),
         }
     }
 
@@ -85,6 +99,16 @@ impl AppState {
 
     pub fn set_display(&self, d: DisplayOptions) {
         *lock(&self.display) = d;
+    }
+
+    /// APP-11: the language in use.
+    pub fn lang(&self) -> Lang {
+        *lock(&self.language)
+    }
+
+    /// APP-11: as the pages get it (`get_language`, `language`): `{lang, digits}`.
+    pub fn language_value(&self) -> Value {
+        serde_json::json!({ "lang": self.lang().code(), "digits": "latin" })
     }
 
     /// APP-14: `{state, version?}`, as `get_update` answers.

@@ -244,7 +244,7 @@ pub trait Platform: Send + Sync {
     fn play_sound(&self, wav: &[u8], volume: f64);
     /// SND-8: ask for a sound file (blocks until chosen or cancelled; not from the main thread's own
     /// callbacks). Its path, or `None`.
-    fn choose_sound_file(&self) -> Option<String>;
+    fn choose_sound_file(&self, words: &Value) -> Option<String>;
     /// SND-8: measure a sound file: `{"ms", "loudDb", "peakDb"}`, or `{"error"}` when it can't be played.
     fn probe_sound(&self, path: &str) -> Option<Value>;
     /// Give focus back to the app the user was in (a menu-bar app must never keep it).
@@ -253,7 +253,7 @@ pub trait Platform: Send + Sync {
     /// (each arrives as `Smart`).
     fn start_smart(&self);
     /// SMP-1/3/5: ask for an app (blocks until chosen or cancelled): `{"id", "name"}`, or `None`.
-    fn choose_app(&self) -> Option<Value>;
+    fn choose_app(&self, words: &Value) -> Option<Value>;
     /// SMP-6: how long ago a key was pressed or a mouse button let go, and whether one is held.
     fn input_ages(&self) -> InputAges;
     /// Start the session signals (sleep, lock, screensaver, displays).

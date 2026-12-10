@@ -5,6 +5,8 @@ import { Dial } from "../design/Dial";
 import { Icon, Mark } from "../design/icons";
 import { Roll } from "../design/Roll";
 import { fmt, words } from "../lib/format";
+import { t } from "../lib/i18n";
+import { typeName } from "../lib/builtin";
 import { announce } from "../lib/announce";
 import { useKeys } from "../lib/keys";
 import { type Intent, send, type ToastModel } from "../lib/intent";
@@ -24,7 +26,8 @@ type ToastSpec = { variant: string; icon: string; eyebrow: string; title: string
 const DISMISS: Intent = { intent: "dismiss-toast" };
 /** NOT-3's badge, by the kind of hold. */
 const SMART_ICON: Record<string, string> = { microphone: "mic", camera: "eye", video: "play", fullscreen: "monitor", app: "sparkle" };
-const away = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : `${Math.max(1, Math.round(s / 60))} min`);
+const away = (s: number) =>
+  s >= 3600 ? `${t("time.h", { n: Math.floor(s / 3600) })} ${t("time.min", { n: Math.round((s % 3600) / 60) })}` : t("time.min", { n: Math.max(1, Math.round(s / 60)) });
 
 /** The words and buttons for a toast the stage sent (PRE-1, NOT-2/3/4, HIS-9, APP-14). */
 export function toastSpec(m: ToastModel): ToastSpec {
@@ -32,51 +35,53 @@ export function toastSpec(m: ToastModel): ToastSpec {
     case "heads-up": {
       const long = m.next === "long";
       return {
-        variant: "heads-up", icon: "mark", eyebrow: long ? "Long break soon" : "Almost time", title: "Break in {t}",
+        variant: "heads-up", icon: "mark", eyebrow: long ? t("toast.headsUp.longSoon") : t("toast.headsUp.almost"), title: t("toast.headsUp.title"),
         countdown: true, animate: true,
-        actions: [{ id: "start", label: "Start now", primary: true, intent: { intent: "start-now" } }],
+        actions: [{ id: "start", label: t("toast.headsUp.startNow"), primary: true, intent: { intent: "start-now" } }],
         // Out of snoozes (DSC-2/3): the snooze group's place says so, so the buttons don't just look broken
-        snooze: [1, 5, 15], snoozeOut: m.canSnooze ? undefined : m.snoozeOut ?? "No snoozes left",
+        snooze: [1, 5, 15], snoozeOut: m.canSnooze ? undefined : m.snoozeOut ?? t("break.hintNoSnoozes"),
       };
     }
     case "welcome":
       // TYP-9a: back from an absence that covered a scheduled break: was that it?
       if (m.maybe) return {
-        variant: "welcome", icon: m.maybe.icon, eyebrow: `Back after ${away(m.awaySecs)}`, title: `Was that ${m.maybe.name}?`,
+        variant: "welcome", icon: m.maybe.icon, eyebrow: t("toast.welcome.backAfter", { time: away(m.awaySecs) }), title: t("toast.welcome.wasThat", { name: typeName(m.maybe) }),
         undoSecs: m.undoSecs,
-        actions: [{ id: "no", label: "No", intent: DISMISS }, { id: "yes", label: "Yes", primary: true, intent: { intent: "label-absence", id: m.maybe.id } }],
+        actions: [{ id: "no", label: t("toast.welcome.no"), intent: DISMISS }, { id: "yes", label: t("toast.welcome.yes"), primary: true, intent: { intent: "label-absence", id: m.maybe.id } }],
       };
       // ADB-5: the session has already restarted. Fresh start (or no answer) keeps that; closing it (×, Esc, a
       // swipe) means Keep going, which takes it back
       return {
-        variant: "welcome", icon: "mark", eyebrow: "Welcome back", title: `You were away ${away(m.awaySecs)}`,
+        variant: "welcome", icon: "mark", eyebrow: t("toast.welcome.title"), title: t("toast.welcome.wereAway", { time: away(m.awaySecs) }),
         undoSecs: m.undoSecs,
-        actions: [{ id: "fresh", label: "Fresh start", primary: true, intent: DISMISS }],
-        close: { intent: { intent: "undo-natural-break" }, label: "keep going" },
+        actions: [{ id: "fresh", label: t("toast.welcome.fresh"), primary: true, intent: DISMISS }],
+        close: { intent: { intent: "undo-natural-break" }, label: t("toast.welcome.keepGoing") },
       };
     case "ready": // NOT-8 / TYP-9
       return {
-        variant: "ready", icon: m.icon, eyebrow: "Scheduled break", title: `${m.name} is ready when you are`,
+        variant: "ready", icon: m.icon, eyebrow: t("toast.ready.eyebrow"), title: t("toast.ready.title", { name: typeName(m) }),
         actions: [
-          { id: "skip-today", label: "Skip today", intent: { intent: "skip-today", id: m.id } },
-          { id: "later", label: "In 10 min", intent: { intent: "ready-later", id: m.id } },
-          { id: "start", label: "Start", primary: true, intent: { intent: "start-type", id: m.id } },
+          { id: "skip-today", label: t("toast.ready.skipToday"), intent: { intent: "skip-today", id: m.id } },
+          { id: "later", label: t("toast.ready.later", { n: 10 }), intent: { intent: "ready-later", id: m.id } },
+          { id: "start", label: t("toast.ready.start"), primary: true, intent: { intent: "start-type", id: m.id } },
         ],
       };
     case "smart": // NOT-3: "Take breaks anyway" (this time), "Don't show again" (for this kind of hold)
       return {
         variant: "smart", icon: SMART_ICON[m.hold] ?? "mic", eyebrow: m.eyebrow, title: m.title,
         actions: [
-          { id: "never", label: "Don't show again", intent: { intent: "smart-notice-off", kind: m.hold } },
-          { id: "anyway", label: "Take breaks anyway", primary: true, intent: { intent: "take-breaks-anyway" } },
+          { id: "never", label: t("toast.smart.never"), intent: { intent: "smart-notice-off", kind: m.hold } },
+          { id: "anyway", label: t("toast.smart.anyway"), primary: true, intent: { intent: "take-breaks-anyway" } },
         ],
       };
     case "keepawake": { // NOT-4
-      const t = m.tools;
-      const who = t.length === 1 ? t[0] : t.length === 2 ? `${t[0]} and ${t[1]}` : `${t[0]} and ${t.length - 1} others`;
+      const tools = m.tools;
+      const who = tools.length === 1 ? tools[0]
+        : tools.length === 2 ? t("toast.keepAwake.two", { first: tools[0], second: tools[1] })
+        : t("toast.keepAwake.more", { first: tools[0], n: tools.length - 1 });
       return {
-        variant: "keepawake", icon: "cup", eyebrow: "Keeps your Mac awake", title: `${who} can hide your time away`,
-        actions: [{ id: "ok", label: "Got it", primary: true, intent: DISMISS }],
+        variant: "keepawake", icon: "cup", eyebrow: t("toast.keepAwake.eyebrow"), title: t("toast.keepAwake.title", { who }),
+        actions: [{ id: "ok", label: t("toast.gotIt"), primary: true, intent: DISMISS }],
       };
     }
     case "history": { // HIS-9: the file was set aside, or nothing can be kept
@@ -84,20 +89,20 @@ export function toastSpec(m: ToastModel): ToastSpec {
       const damaged = p.kind === "fresh-after-damage";
       return {
         variant: "history", icon: "info",
-        eyebrow: damaged ? "History file damaged" : p.diskFull ? "Your disk is full" : "History can't be saved",
-        title: damaged ? "Set aside; sustau started a fresh one" : "Breaks carry on with the defaults",
+        eyebrow: damaged ? t("toast.history.damaged") : p.diskFull ? t("toast.history.diskFull") : t("toast.history.cantSave"),
+        title: damaged ? t("toast.history.setAside") : t("toast.history.carryOn"),
         actions: [
-          { id: "reveal", label: "Show in Finder", intent: DISMISS, reveal: damaged ? "broken" : "folder" },
-          { id: "ok", label: "Got it", primary: true, intent: DISMISS },
+          { id: "reveal", label: t("toast.history.showInFinder"), intent: DISMISS, reveal: damaged ? "broken" : "folder" },
+          { id: "ok", label: t("toast.gotIt"), primary: true, intent: DISMISS },
         ],
       };
     }
     case "update": // APP-14: told once; Later (or ×, Esc, a swipe) keeps it quiet until a newer one
       return {
-        variant: "update", icon: "mark", eyebrow: "New version", title: `sustau ${m.version} is out`,
+        variant: "update", icon: "mark", eyebrow: t("toast.update.eyebrow"), title: t("toast.update.title", { version: m.version }),
         actions: [
-          { id: "later", label: "Later", intent: DISMISS },
-          { id: "whats-new", label: "What's new", primary: true, intent: DISMISS, link: "latest" },
+          { id: "later", label: t("toast.update.later"), intent: DISMISS },
+          { id: "whats-new", label: t("link.latest"), primary: true, intent: DISMISS, link: "latest" },
         ],
       };
   }
@@ -107,7 +112,7 @@ export function toastSpec(m: ToastModel): ToastSpec {
 export function toastWords(m: ToastModel): string {
   const s = toastSpec(m);
   const secs = m.kind === "heads-up" ? m.secs : 0;
-  return `${s.eyebrow}. ${s.title.replace("{t}", words(secs))}.`;
+  return t("toast.announce", { eyebrow: s.eyebrow, title: s.title.replace("{t}", words(secs)) });
 }
 
 export function Toast() {
@@ -158,8 +163,8 @@ export function Toast() {
     <Show when={spec()}>
       {(s) => (
         <main class={`toast v-${s().variant}`} classList={{ hover: hover(), focused: focused(), keep: !!s().close }}>
-          <button class="close" aria-label={s().close ? `Close and ${s().close!.label}` : "Dismiss"}
-                  title={s().close ? `Close and ${s().close!.label} (esc)` : undefined} onClick={close}><Icon name="x" /></button>
+          <button class="close" aria-label={s().close ? t("toast.closeAnd", { action: s().close!.label }) : t("toast.dismiss")}
+                  title={s().close ? t("toast.closeAndEsc", { action: s().close!.label }) : undefined} onClick={close}><Icon name="x" /></button>
           <div class="head">
             <Show when={shown()} keyed>{(_n: number) => (
               <span class="badge" classList={{ alive: !!s().animate && !s().countdown, dialled: !!s().countdown }}>
@@ -175,14 +180,14 @@ export function Toast() {
           </div>
           <div class="foot">
             <Show when={s().snoozeOut}>
-              <p class="snooze-out" title="Change the limit in Settings → Discipline"><Icon name="alarm" />{s().snoozeOut}</p>
+              <p class="snooze-out" title={t("toast.snoozeOutTitle")}><Icon name="alarm" />{s().snoozeOut}</p>
             </Show>
             <Show when={s().snooze?.length && !s().snoozeOut}>
-              <div class="snooze" role="group" aria-label="Snooze">
+              <div class="snooze" role="group" aria-label={t("break.snooze")}>
                 <For each={s().snooze}>{(m, i) => (
-                  <button title={`Snooze ${m} min`} aria-label={`Snooze ${m} ${m === 1 ? "minute" : "minutes"}`}
+                  <button title={t("toast.snoozeFor", { time: t("time.min", { n: m }) })} aria-label={t("toast.snoozeFor", { time: t("time.minutes", { n: m }) })}
                           onClick={() => act({ id: `snooze${m}`, label: "", intent: { intent: "snooze", minutes: m } })}>
-                    +{m}<Show when={i() === s().snooze!.length - 1}><span class="unit"> min</span></Show>
+                    {t("toast.snoozePlus", { n: m })}<Show when={i() === s().snooze!.length - 1}><span class="unit"> {t("toast.snoozeUnit")}</span></Show>
                   </button>
                 )}</For>
               </div>

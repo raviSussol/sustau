@@ -6,14 +6,16 @@ import UniformTypeIdentifiers
 // (its length, and its loudness the same way sustau-core measures its own sounds: the loudest 400 ms of
 // 100 ms blocks as RMS, and the peak). Playing goes through sm_play_sound like every other sound.
 
-/// Ask for a sound file. Returns its path (a string the caller frees with sm_free), or nil if cancelled.
+/// Ask for a sound file. Returns its path (a string the caller frees with sm_free), or nil if cancelled. `words`:
+/// `{"title", "prompt", "message"}`, in the language in use (APP-11).
 @_cdecl("sm_choose_sound")
-public func sm_choose_sound() -> UnsafeMutablePointer<CChar>? {
+public func sm_choose_sound(_ words: UnsafePointer<CChar>) -> UnsafeMutablePointer<CChar>? {
+    let w = smWords(words)
     let ask: () -> String? = {
         let panel = NSOpenPanel()
-        panel.title = "Choose a sound"
-        panel.prompt = "Use This Sound"
-        panel.message = "A short sound file, up to 10 seconds"
+        panel.title = w["title"] ?? ""
+        panel.prompt = w["prompt"] ?? ""
+        panel.message = w["message"] ?? ""
         panel.allowedContentTypes = [.audio]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
@@ -24,7 +26,8 @@ public func sm_choose_sound() -> UnsafeMutablePointer<CChar>? {
     return path.flatMap { strdup($0) }
 }
 
-/// Measure a sound file: `{"ms":…, "loudDb":…, "peakDb":…}`, or `{"error":…}` if macOS can't read it.
+/// Measure a sound file: `{"ms":…, "loudDb":…, "peakDb":…}`, or `{"error": "no-sound" | "unplayable"}` (Rust puts
+/// it into words).
 /// Reads at most ~11 s (longer files are refused by the caller anyway). Caller frees with sm_free.
 @_cdecl("sm_probe_sound")
 public func sm_probe_sound(_ path: UnsafePointer<CChar>) -> UnsafeMutablePointer<CChar>? {
@@ -33,7 +36,7 @@ public func sm_probe_sound(_ path: UnsafePointer<CChar>) -> UnsafeMutablePointer
     do {
         out = try probe(url)
     } catch {
-        out = ["error": "macOS can't play that file"]
+        out = ["error": "unplayable"]
     }
     let data = (try? JSONSerialization.data(withJSONObject: out)) ?? Data("{}".utf8)
     return strdup(String(decoding: data, as: UTF8.self))
@@ -46,11 +49,11 @@ private func probe(_ url: URL) throws -> [String: Any] {
     let file = try AVAudioFile(forReading: url)
     let format = file.processingFormat
     let rate = format.sampleRate
-    guard rate > 0, file.length > 0 else { return ["error": "That file has no sound in it"] }
+    guard rate > 0, file.length > 0 else { return ["error": "no-sound"] }
     let ms = Double(file.length) / rate * 1000
     let block = AVAudioFrameCount(max(1, (rate / 10).rounded()))
     guard let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: block) else {
-        return ["error": "macOS can't play that file"]
+        return ["error": "unplayable"]
     }
     let channels = Int(format.channelCount)
     var squares: [Double] = []

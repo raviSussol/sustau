@@ -11,18 +11,20 @@
 
 use std::collections::BTreeMap;
 
+use crate::i18n::Text;
+
 /// Carbon modifier masks (`Events.h`): cmdKey, shiftKey, optionKey, controlKey.
 pub const CMD: u32 = 0x0100;
 pub const SHIFT: u32 = 0x0200;
 pub const ALT: u32 = 0x0800;
 pub const CTRL: u32 = 0x1000;
 
-/// The fixed actions, in the order the General page lists them, with their names.
+/// The fixed actions, in the order the General page lists them, with their names' catalogue keys.
 pub const ACTIONS: &[(&str, &str)] = &[
-    ("break", "Take a break now"),
-    ("pause", "Pause / resume"),
-    ("snooze5", "Snooze 5 minutes"),
-    ("panel", "Open the menu-bar panel"),
+    ("break", "shortcut.action.break"),
+    ("pause", "shortcut.action.pause"),
+    ("snooze5", "shortcut.action.snooze5"),
+    ("panel", "shortcut.action.panel"),
 ];
 
 /// What the fixed actions start with (decided 2026-12-06): ⌃⌥ and a letter, which window managers such as
@@ -78,22 +80,23 @@ fn key(code: &str) -> Option<&'static (&'static str, u32, &'static str)> {
 }
 
 /// Parse a stored shortcut. It needs ⌘, ⌃ or ⌥ (⇧ alone would take a capital letter from your typing), except on
-/// a function key, which may stand alone.
-pub fn parse(text: &str) -> Result<Keys, String> {
+/// a function key, which may stand alone. Refused, it says why in words for the page (APP-11).
+pub fn parse(text: &str) -> Result<Keys, Text> {
+    let unreadable = || Text::new("shortcut.unreadable").arg("keys", label(text));
     let mut parts: Vec<&str> = text.split('+').collect();
-    let code = parts.pop().filter(|c| !c.is_empty()).ok_or_else(|| format!("no key in shortcut {text:?}"))?;
-    let &(_, key_code, label) = key(code).ok_or_else(|| format!("{code:?} can't be a shortcut key"))?;
+    let code = parts.pop().filter(|c| !c.is_empty()).ok_or_else(unreadable)?;
+    let &(_, key_code, label) = key(code).ok_or_else(unreadable)?;
     let mut mods = 0;
     for p in parts {
-        let &(_, m, _) = MODS.iter().find(|m| m.0 == p).ok_or_else(|| format!("unknown modifier {p:?} in {text:?}"))?;
+        let &(_, m, _) = MODS.iter().find(|m| m.0 == p).ok_or_else(unreadable)?;
         if mods & m != 0 {
-            return Err(format!("{p} twice in {text:?}"));
+            return Err(unreadable());
         }
         mods |= m;
     }
     let function_key = label.starts_with('F') && label.len() > 1;
     if mods & (CMD | CTRL | ALT) == 0 && !function_key {
-        return Err("A shortcut needs ⌘, ⌃ or ⌥ (or a function key)".into());
+        return Err(Text::new("shortcut.needsModifier"));
     }
     Ok(Keys { key_code, mods })
 }
@@ -108,10 +111,10 @@ pub fn label(text: &str) -> String {
 
 /// Every shortcut you changed is for an action that exists (`types`: the ids of your break types) and parses (or
 /// is `""`, removed), and each keys are used once among those in effect.
-pub fn validate(changed: &BTreeMap<String, String>, types: &[&str]) -> Result<(), String> {
+pub fn validate(changed: &BTreeMap<String, String>, types: &[&str]) -> Result<(), Text> {
     for (action, text) in changed {
         if !is_action(action, types) {
-            return Err(format!("no action `{action}` for a shortcut"));
+            return Err(Text::new("shortcut.noAction").arg("action", action.as_str()));
         }
         if !text.is_empty() {
             parse(text)?;
@@ -122,7 +125,11 @@ pub fn validate(changed: &BTreeMap<String, String>, types: &[&str]) -> Result<()
     for (action, text) in &map {
         let keys = parse(text)?;
         if let Some(other) = seen.insert(keys, action) {
-            return Err(format!("{} is already the shortcut for {}", label(text), name(other, &[])));
+            let what: crate::i18n::Arg = match ACTIONS.iter().find(|a| a.0 == other) {
+                Some(a) => Text::new(a.1).into(),
+                None => name(other, &[]).into(),
+            };
+            return Err(Text::new("shortcut.taken").arg("keys", label(text)).arg("action", what));
         }
     }
     Ok(())
@@ -136,7 +143,7 @@ pub fn is_action(action: &str, types: &[&str]) -> bool {
 /// The action's name (a break type's own name comes from `types` as `(id, name)`).
 pub fn name(action: &str, types: &[(&str, &str)]) -> String {
     if let Some(a) = ACTIONS.iter().find(|a| a.0 == action) {
-        return a.1.to_string();
+        return Text::new(a.1).to_string();
     }
     let id = action.strip_prefix("type:").unwrap_or(action);
     types.iter().find(|t| t.0 == id).map_or_else(|| id.to_string(), |t| t.1.to_string())
@@ -187,9 +194,12 @@ mod tests {
         let types = ["lunch", "walk"];
         assert!(validate(&m(&[("break", "ctrl+alt+KeyB"), ("type:lunch", "ctrl+alt+KeyL")]), &types).is_ok());
         let dup = validate(&m(&[("break", "cmd+KeyB"), ("pause", "cmd+KeyB")]), &types);
-        assert!(dup.unwrap_err().contains("already"));
+        assert!(dup.unwrap_err().to_string().contains("already"));
         let dup = validate(&m(&[("type:lunch", "alt+ctrl+KeyB")]), &types);
-        assert!(dup.unwrap_err().contains("Take a break now"), "a default counts, in any order of modifiers");
+        assert!(
+            dup.unwrap_err().to_string().contains("Take a break now"),
+            "a default counts, in any order of modifiers"
+        );
         assert!(validate(&m(&[("break", ""), ("type:lunch", "ctrl+alt+KeyB")]), &types).is_ok(), "once it's removed");
         assert!(validate(&m(&[("type:gone", "ctrl+alt+KeyG")]), &types).is_err());
         assert!(validate(&m(&[("reboot", "ctrl+alt+KeyR")]), &types).is_err());

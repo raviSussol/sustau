@@ -2,6 +2,8 @@ import { createSignal, Index, Match, Show, Switch } from "solid-js";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Icon, RING } from "../design/icons";
+import { checkInName } from "../lib/builtin";
+import { CATALOGUES, type Key, t } from "../lib/i18n";
 import "./check-in.css";
 
 // ── Check-ins (CHK): no words, just the chautari acting the check-in out in a glass orb. Native glass
@@ -22,6 +24,15 @@ export type CheckInView = {
 };
 
 const act = (what: "done" | "dismiss") => invoke("check_in_action", { what });
+
+/** APP-11: a built-in check-in's message, still as built in, in the language in use; one you wrote, as you wrote it. */
+const MESSAGES: Record<string, Key> = { blink: "builtin.checkIn.blink.message", posture: "builtin.checkIn.posture.message" };
+const messageOf = (i: CheckInItem) => {
+  const key = MESSAGES[i.id];
+  return key && CATALOGUES.en[key] === i.message ? t(key) : i.message;
+};
+/** What VoiceOver says for one check-in: "Blink: Close your eyes slowly, twice". */
+const spokenItem = (i: CheckInItem) => (i.message ? t("checkIn.named", { name: checkInName(i), message: messageOf(i) }) : checkInName(i));
 
 /** The chautari acting a check-in out. Drawn on the mark's 24-unit grid. */
 export function Actor(p: { item: CheckInItem; secs: number; done?: boolean }) {
@@ -95,7 +106,7 @@ export function CheckIn() {
       {(v) => (
         <Show when={shown()} keyed>{(_n: number) => (
           <main class="check-in" classList={{ closing: closing(), held: v().held, done: done(), skeleton: v().look === "skeleton" }}
-                role="status" aria-label={v().items.map((i) => (i.message ? `${i.name}: ${i.message}` : i.name)).join(". ")}
+                role="status" aria-label={v().items.map(spokenItem).join(". ")}
                 onClick={finish}>
             <span class="halo" style={{ left: `${MARGIN}px`, top: `${MARGIN}px`, width: `${width(v())}px`, height: `${ORB}px` }} />
             <Index each={v().items}>{(it, i) => (

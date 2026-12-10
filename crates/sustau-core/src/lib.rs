@@ -10,11 +10,13 @@
 //! - [`links`]: the Help menu's and About's links, built from the repository's address and the version.
 //! - [`update`]: hearing about new versions: when a check is due, what GitHub said, what's been told.
 //! - [`battery`]: what the break screen shows of the battery (BRK-13).
+//! - [`i18n`]: sustau's words, from one catalogue per language (APP-11).
 
 pub mod battery;
 pub mod checkin;
 pub mod engine;
 pub mod history;
+pub mod i18n;
 pub mod links;
 pub mod settings;
 pub mod shortcut;

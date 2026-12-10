@@ -31,6 +31,7 @@ The icon is set only when its state changes, so away redraws at most 12 times.
 | `reject` | `{reason, intent}` | Break screen (the button shakes) |
 | `update` | `{state, version?}` as `get_update` answers, when a check starts and ends (APP-14) | About |
 | `display` | `{reduceTransparency, increaseContrast, reduceMotion}` when one changes (also `get_display`) | Every surface (`html.rt`, `html.ic`; ACC-3/4/5) |
+| `language` | `{lang: en \| ne, digits: latin \| deva}` when the language in use changes (also `get_language`) | Every surface (`html[lang]`, words and digits; APP-11) |
 
 Every button answers with `engine_intent {intent, preview}`.
 

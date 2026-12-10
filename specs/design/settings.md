@@ -23,7 +23,8 @@ with `get_settings` and changes one with `set_setting` ([ipc.md](ipc.md)).
 | `askBeforeQuit` | bool | true | | APP-12 |
 | `checkUpdates` | bool | true | | APP-14 (and APP-10's updater, v1.x) |
 | `menuBar` | `icon-time` \| `icon` \| `time` | `icon-time` | | APP-2 |
-| `language` | string | `en` | | APP-11 |
+| `language` | `system` \| `en` \| `ne` | `system` (a file from before languages: `en`) | | APP-11 |
+| `devanagariDigits` | bool | true (applies in `ne` only) | | APP-11 |
 | `shortEverySecs` | seconds | 1200 | 1 min–24 h | SCH-1 |
 | `shortForSecs` | seconds | 20 | 5 s–1 h | SCH-1 |
 | `longOn` | bool | true | | SCH-2 |
@@ -127,3 +128,4 @@ with `get_settings` and changes one with `set_setting` ([ipc.md](ipc.md)).
 - An older `customSounds` map becomes a theme *My sounds*, in use.
 - A file without `finalSecs` gets 5 if its countdown is the cursor (it ran 5 s then), else 3.
 - A `smartCamera` saved before the camera signal existed resets to off once.
+- A file without `language` keeps English (`en`); only new settings follow macOS (APP-11).

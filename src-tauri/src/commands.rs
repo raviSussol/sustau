@@ -7,7 +7,9 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 use sustau_core::engine::{Intent, PauseFor};
 use sustau_core::history::Problem;
+use sustau_core::i18n::t;
 use sustau_core::links::Link;
+use sustau_core::shortcut;
 use sustau_platform::{Surface, platform};
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -40,7 +42,17 @@ pub fn apply_setting(app: &AppHandle, key: &str, value: Value) -> Result<(), Str
     if key == "launchAtLogin" {
         // APP-6: macOS has the say; the setting keeps what it now has
         let on = value.as_bool().ok_or("bad value for `launchAtLogin`: expected true or false")?;
-        return crate::login::set(on).and_then(|on| store_setting(app, key, Value::Bool(on)));
+        return crate::login::set(app.state::<AppState>().lang(), on)
+            .and_then(|on| store_setting(app, key, Value::Bool(on)));
+    }
+    if key == "shortcuts" {
+        // APP-7: a shortcut refused says why on the General page, in the language in use (APP-11)
+        let state = app.state::<AppState>();
+        let changed = serde_json::from_value(value.clone()).map_err(|e| format!("bad value for `shortcuts`: {e}"))?;
+        let refused = shortcut::validate(&changed, &state.settings().type_ids()).err();
+        if let Some(why) = refused {
+            return Err(why.render(state.lang()));
+        }
     }
     store_setting(app, key, value)
 }
@@ -248,8 +260,11 @@ pub fn get_smart(state: State<AppState>) -> Value {
 
 /// SMP-1/3/5: pick an app for an exclusion list or the chosen apps: `{id, name}`, or null if cancelled.
 #[tauri::command]
-pub async fn choose_app() -> Result<Value, String> {
-    let app = tauri::async_runtime::spawn_blocking(|| platform().choose_app()).await.map_err(|e| e.to_string())?;
+pub async fn choose_app(state: State<'_, AppState>) -> Result<Value, String> {
+    let lang = state.lang();
+    let words = json!({ "title": t(lang, "chooser.app.title", &[]), "prompt": t(lang, "chooser.app.prompt", &[]) });
+    let app =
+        tauri::async_runtime::spawn_blocking(move || platform().choose_app(&words)).await.map_err(|e| e.to_string())?;
     Ok(app.unwrap_or(Value::Null))
 }
 
@@ -264,7 +279,9 @@ pub fn get_status(state: State<AppState>) -> Value {
 /// its order.
 #[tauri::command]
 pub fn about(app: AppHandle) -> Value {
-    let links: Vec<Value> = Link::ALL.iter().map(|l| json!({"name": l.name(), "label": l.label()})).collect();
+    let lang = app.state::<AppState>().lang();
+    let links: Vec<Value> =
+        Link::ALL.iter().map(|l| json!({"name": l.name(), "label": l.label().render(lang)})).collect();
     json!({
         "version": app.package_info().version.to_string(),
         "copyright": Some(env!("SUSTAU_COPYRIGHT")).filter(|c| !c.is_empty()),
@@ -308,6 +325,12 @@ pub fn check_updates(state: State<AppState>) {
     state.engine.send(Msg::CheckUpdates);
 }
 
+/// APP-11: the language in use, `{lang, digits}` (each surface asks as it loads, then follows `language`).
+#[tauri::command]
+pub fn get_language(state: State<AppState>) -> Value {
+    state.language_value()
+}
+
 /// ACC-3/4/5: the display options as they are now (each surface asks as it loads, then follows `display`).
 #[tauri::command]
 pub fn get_display(state: State<AppState>) -> Value {
@@ -337,12 +360,12 @@ fn said_just_now(last: Option<&(String, Instant)>, text: &str, now: Instant) -> 
 
 #[tauri::command]
 pub fn stats_day(state: State<AppState>, offset: i64) -> Value {
-    state.history.as_ref().map(|h| h.day_stats(offset)).unwrap_or(Value::Null)
+    state.history.as_ref().map(|h| h.day_stats(state.lang(), offset)).unwrap_or(Value::Null)
 }
 
 #[tauri::command]
 pub fn stats_week(state: State<AppState>, offset: i64) -> Value {
-    state.history.as_ref().map(|h| h.week_stats(offset)).unwrap_or(Value::Null)
+    state.history.as_ref().map(|h| h.week_stats(state.lang(), offset)).unwrap_or(Value::Null)
 }
 
 /// HIS-6: the file and what's in it; HIS-9: `problem`, what was wrong with it at launch (`null` if nothing). With no

@@ -6,6 +6,7 @@ use std::sync::Mutex;
 
 use serde_json::json;
 use sustau_core::Settings;
+use sustau_core::i18n::{Lang, builtin_name, t};
 use sustau_core::settings::MenuBar;
 use sustau_platform::{Surface, platform};
 use tauri::image::Image;
@@ -29,6 +30,8 @@ static ITEMS: Mutex<Option<Items>> = Mutex::new(None);
 /// What the right-click menu lists. Rebuilt when this changes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MenuModel {
+    /// APP-11: the language the menu is in (a change rebuilds it).
+    lang: Lang,
     short_for: i64,
     long_for: i64,
     /// Your break types that are on: (action id, label).
@@ -40,8 +43,9 @@ pub struct MenuModel {
 }
 
 impl MenuModel {
-    pub fn of(s: &Settings, st: &Status) -> MenuModel {
+    pub fn of(lang: Lang, s: &Settings, st: &Status) -> MenuModel {
         MenuModel {
+            lang,
             short_for: i64::from(s.short_for_secs),
             long_for: i64::from(s.long_for_secs),
             types: s
@@ -49,48 +53,64 @@ impl MenuModel {
                 .iter()
                 .filter(|t| t.on)
                 .map(|t| {
-                    let len = t.secs.map_or("until I'm back".to_string(), |secs| spoken(i64::from(secs)));
-                    (format!("type:{}", t.id), format!("{} · {len}", t.name.trim()))
+                    let len = t.secs.map_or_else(|| t_(lang, "menu.untilBack"), |secs| spoken(lang, i64::from(secs)));
+                    let name = builtin_name(Some(&t.id), t.name.trim());
+                    (format!("type:{}", t.id), tr(lang, "menu.typeItem", &[("name", name), ("length", len.into())]))
                 })
                 .collect(),
-            ready: st.ready.as_ref().map(|r| (r.id.clone(), r.name.clone())),
-            holding: reason(st),
+            ready: st.ready.as_ref().map(|r| (r.id.clone(), builtin_name(Some(&r.id), &r.name).render(lang))),
+            holding: reason(lang, st),
         }
     }
 }
 
 /// SMP-9: "Break waiting · Microphone in use · Zoom" (a due break held), "Holding breaks · …" (not due yet).
-pub fn reason(st: &Status) -> Option<String> {
+pub fn reason(lang: Lang, st: &Status) -> Option<String> {
     match (&st.held, &st.holding) {
-        (Some(h), _) if st.phase == "held" => Some(format!("Break waiting · {h}")),
-        (_, Some(h)) if matches!(st.phase.as_str(), "working" | "held") => Some(format!("Holding breaks · {h}")),
+        (Some(h), _) if st.phase == "held" => Some(tr(lang, "menu.breakWaiting", &[("reason", h.as_str().into())])),
+        (_, Some(h)) if matches!(st.phase.as_str(), "working" | "held") => {
+            Some(tr(lang, "menu.holdingBreaks", &[("reason", h.as_str().into())]))
+        }
         _ => None,
     }
 }
 
+/// `t`, under a name that doesn't clash with the closures' `t` (a break type) in this file.
+fn tr(lang: Lang, key: &'static str, args: &[(&'static str, sustau_core::i18n::Arg)]) -> String {
+    t(lang, key, args)
+}
+
+fn t_(lang: Lang, key: &'static str) -> String {
+    t(lang, key, &[])
+}
+
 /// The menu-bar item's tooltip: sustau, and the hold when there is one (SMP-9).
-pub fn tooltip(st: &Status) -> String {
-    reason(st).map_or_else(|| "sustau".into(), |r| format!("sustau · {r}"))
+pub fn tooltip(lang: Lang, st: &Status) -> String {
+    reason(lang, st).map_or_else(|| "sustau".into(), |r| tr(lang, "menu.tooltip", &[("reason", r.into())]))
 }
 
 /// 20 → "20 s", 2700 → "45 min", 5400 → "1 h 30 min".
-fn spoken(secs: i64) -> String {
+fn spoken(lang: Lang, secs: i64) -> String {
     let (h, m, s) = (secs / 3600, secs % 3600 / 60, secs % 60);
+    let unit = |key: &'static str, n: i64| tr(lang, key, &[("n", n.into())]);
     match (h, m, s) {
-        (0, 0, s) => format!("{s} s"),
-        (0, m, 0) => format!("{m} min"),
-        (0, m, s) => format!("{m} min {s} s"),
-        (h, 0, _) => format!("{h} h"),
-        (h, m, _) => format!("{h} h {m} min"),
+        (0, 0, s) => unit("time.s", s),
+        (0, m, 0) => unit("time.min", m),
+        (0, m, s) => format!("{} {}", unit("time.min", m), unit("time.s", s)),
+        (h, 0, _) => unit("time.h", h),
+        (h, m, _) => format!("{} {}", unit("time.h", h), unit("time.min", m)),
     }
 }
 
 fn menu<M: Manager<Wry>>(app: &M, model: &MenuModel) -> tauri::Result<(Menu<Wry>, Items)> {
+    let lang = model.lang;
     let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
+    let w = |key: &'static str| t_(lang, key);
+    let n = |key: &'static str, n: i64| tr(lang, key, &[("n", n.into())]);
     // APP-4, TYP-2: Take a break ▸ the rhythm's breaks, your types, Custom…
-    let take = Submenu::with_id(app, "take", "Take a break", true)?;
-    take.append(&item("break", &format!("Break now · {}", spoken(model.short_for)))?)?;
-    take.append(&item("long", &format!("Long break · {}", spoken(model.long_for)))?)?;
+    let take = Submenu::with_id(app, "take", w("menu.take"), true)?;
+    take.append(&item("break", &tr(lang, "menu.breakNow", &[("length", spoken(lang, model.short_for).into())]))?)?;
+    take.append(&item("long", &tr(lang, "menu.longBreak", &[("length", spoken(lang, model.long_for).into())]))?)?;
     if !model.types.is_empty() {
         take.append(&PredefinedMenuItem::separator(app)?)?;
         for (id, label) in &model.types {
@@ -98,20 +118,28 @@ fn menu<M: Manager<Wry>>(app: &M, model: &MenuModel) -> tauri::Result<(Menu<Wry>
         }
     }
     take.append(&PredefinedMenuItem::separator(app)?)?;
-    take.append(&item("custom", "Custom…")?)?;
+    take.append(&item("custom", &w("menu.custom"))?)?;
     let snooze = Submenu::with_items(
         app,
-        "Snooze",
+        w("menu.snooze"),
         true,
-        &[&item("snooze5", "5 minutes")?, &item("snooze10", "10 minutes")?, &item("snooze15", "15 minutes")?],
+        &[
+            &item("snooze5", &n("time.minutes", 5))?,
+            &item("snooze10", &n("time.minutes", 10))?,
+            &item("snooze15", &n("time.minutes", 15))?,
+        ],
     )?;
     let pause = Submenu::with_items(
         app,
-        "Pause",
+        w("menu.pause"),
         true,
-        &[&item("pause30", "30 minutes")?, &item("pause60", "1 hour")?, &item("pauseday", "Until tomorrow")?],
+        &[
+            &item("pause30", &n("time.minutes", 30))?,
+            &item("pause60", &n("time.hours", 1))?,
+            &item("pauseday", &w("menu.untilTomorrow"))?,
+        ],
     )?;
-    let resume = MenuItem::with_id(app, "resume", "Resume", false, None::<&str>)?;
+    let resume = MenuItem::with_id(app, "resume", w("menu.resume"), false, None::<&str>)?;
     let menu = Menu::new(app)?;
     if let Some(r) = &model.holding {
         menu.append(&MenuItem::with_id(app, "holding", r, false, None::<&str>)?)?;
@@ -119,7 +147,10 @@ fn menu<M: Manager<Wry>>(app: &M, model: &MenuModel) -> tauri::Result<(Menu<Wry>
     }
     if let Some((id, name)) = &model.ready {
         // TYP-9: the reminder's row, as in the panel
-        menu.append(&item(&format!("ready-start:{id}"), &format!("{name} is ready · Start"))?)?;
+        menu.append(&item(
+            &format!("ready-start:{id}"),
+            &tr(lang, "menu.readyStart", &[("name", name.as_str().into())]),
+        )?)?;
         menu.append(&PredefinedMenuItem::separator(app)?)?;
     }
     menu.append_items(&[
@@ -128,10 +159,10 @@ fn menu<M: Manager<Wry>>(app: &M, model: &MenuModel) -> tauri::Result<(Menu<Wry>
         &pause,
         &resume,
         &PredefinedMenuItem::separator(app)?,
-        &item("today", "Activity…")?,
-        &MenuItem::with_id(app, "settings", "Settings…", true, Some("CmdOrCtrl+,"))?,
+        &item("today", &w("menu.activity"))?,
+        &MenuItem::with_id(app, "settings", w("menu.settings"), true, Some("CmdOrCtrl+,"))?,
         &PredefinedMenuItem::separator(app)?,
-        &MenuItem::with_id(app, "quit", "Quit sustau", true, Some("CmdOrCtrl+Q"))?,
+        &MenuItem::with_id(app, "quit", w("menu.quit"), true, Some("CmdOrCtrl+Q"))?,
     ])?;
     Ok((menu, Items { take, snooze, pause, resume }))
 }
@@ -152,8 +183,8 @@ pub fn rebuild(app: &AppHandle, model: &MenuModel, st: &Status) {
     });
 }
 
-pub fn build(app: &App, settings: &Settings) -> tauri::Result<()> {
-    let (menu, items) = menu(app, &MenuModel::of(settings, &Status::default()))?;
+pub fn build(app: &App, lang: Lang, settings: &Settings) -> tauri::Result<()> {
+    let (menu, items) = menu(app, &MenuModel::of(lang, settings, &Status::default()))?;
     *ITEMS.lock().unwrap_or_else(|p| p.into_inner()) = Some(items);
     TrayIconBuilder::with_id(ID)
         .icon_templated(Icon::Working(0).image())
@@ -201,25 +232,29 @@ pub fn set_menu_state(_app: &AppHandle, st: &Status) {
 }
 
 /// "12m", "45s".
-fn compact(secs: i64) -> String {
-    if secs >= 60 { format!("{}m", (secs + 59) / 60) } else { format!("{}s", secs.max(0)) }
+fn compact(lang: Lang, secs: i64) -> String {
+    if secs >= 60 {
+        tr(lang, "time.chipMin", &[("n", ((secs + 59) / 60).into())])
+    } else {
+        tr(lang, "time.chipS", &[("n", secs.max(0).into())])
+    }
 }
 
 /// The text beside the icon (APP-2).
-pub fn title(st: &Status, mode: MenuBar) -> String {
+pub fn title(lang: Lang, st: &Status, mode: MenuBar) -> String {
     if mode == MenuBar::Icon {
         return String::new();
     }
     match st.phase.as_str() {
         "break" => match st.break_left {
-            Some(s) if s < 0 => format!("+{}", compact(-s)),
-            Some(s) => compact(s),
+            Some(s) if s < 0 => format!("+{}", compact(lang, -s)),
+            Some(s) => compact(lang, s),
             None => String::new(),
         },
-        "paused" if st.paused > 0 => compact(st.paused),
+        "paused" if st.paused > 0 => compact(lang, st.paused),
         // away: the icon says it (APP-2a); a frozen countdown beside it would only mislead
         "paused" | "off-hours" | "held" | "away" => String::new(),
-        _ => compact(st.next),
+        _ => compact(lang, st.next),
     }
 }
 
@@ -245,7 +280,7 @@ const SIZE: usize = 36;
 impl Icon {
     pub fn of(st: &Status, mode: MenuBar) -> Icon {
         // With "time only" the icon still shows when there is no time to show.
-        if mode == MenuBar::Time && !title(st, mode).is_empty() {
+        if mode == MenuBar::Time && !title(Lang::En, st, mode).is_empty() {
             return Icon::Hidden;
         }
         match st.phase.as_str() {
@@ -370,6 +405,8 @@ fn arc_dist(p: (f64, f64), c: (f64, f64), r: f64, frac: f64) -> f64 {
 mod tests {
     use super::*;
 
+    const EN: Lang = Lang::En;
+
     fn st(phase: &str, next: i64) -> Status {
         Status { phase: phase.into(), next, interval: 1200, ..Status::default() }
     }
@@ -377,14 +414,14 @@ mod tests {
     /// Proves APP-2 AC1.
     #[test]
     fn titles_are_compact() {
-        assert_eq!(title(&st("working", 754), MenuBar::IconTime), "13m");
-        assert_eq!(title(&st("working", 45), MenuBar::IconTime), "45s");
-        assert_eq!(title(&st("working", 754), MenuBar::Icon), "");
-        assert_eq!(title(&Status { break_left: Some(-75), ..st("break", 0) }, MenuBar::IconTime), "+2m");
-        assert_eq!(title(&Status { paused: -1, ..st("paused", 0) }, MenuBar::IconTime), "");
-        assert_eq!(title(&Status { paused: 1800, ..st("paused", 0) }, MenuBar::IconTime), "30m");
+        assert_eq!(title(EN, &st("working", 754), MenuBar::IconTime), "13m");
+        assert_eq!(title(EN, &st("working", 45), MenuBar::IconTime), "45s");
+        assert_eq!(title(EN, &st("working", 754), MenuBar::Icon), "");
+        assert_eq!(title(EN, &Status { break_left: Some(-75), ..st("break", 0) }, MenuBar::IconTime), "+2m");
+        assert_eq!(title(EN, &Status { paused: -1, ..st("paused", 0) }, MenuBar::IconTime), "");
+        assert_eq!(title(EN, &Status { paused: 1800, ..st("paused", 0) }, MenuBar::IconTime), "30m");
         // until I'm back counts up, like overtime
-        assert_eq!(title(&Status { break_left: Some(-600), ..st("break", 0) }, MenuBar::IconTime), "+10m");
+        assert_eq!(title(EN, &Status { break_left: Some(-600), ..st("break", 0) }, MenuBar::IconTime), "+10m");
     }
 
     /// Proves APP-4 AC1.
@@ -392,14 +429,14 @@ mod tests {
     fn menu_lists_your_break_types() {
         let mut s = Settings::default();
         s.break_types[2].on = false;
-        let m = MenuModel::of(&s, &Status::default());
+        let m = MenuModel::of(EN, &s, &Status::default());
         let labels: Vec<_> = m.types.iter().map(|(id, l)| format!("{id} {l}")).collect();
         assert_eq!(
             labels,
             ["type:lunch Lunch · 45 min", "type:walk Walk · 15 min", "type:stepping-out Stepping out · until I'm back"]
         );
         assert_eq!(
-            (spoken(20), spoken(300), spoken(5400), spoken(90)),
+            (spoken(EN, 20), spoken(EN, 300), spoken(EN, 5400), spoken(EN, 90)),
             ("20 s".into(), "5 min".into(), "1 h 30 min".into(), "1 min 30 s".into())
         );
         let st = Status {
@@ -410,22 +447,42 @@ mod tests {
             }),
             ..Status::default()
         };
-        assert_ne!(MenuModel::of(&s, &st), m, "a reminder changes the menu");
+        assert_ne!(MenuModel::of(EN, &s, &st), m, "a reminder changes the menu");
+    }
+
+    /// Proves APP-11 AC4 (the menu bar's side: the menu, its tooltip and the hold's reason).
+    #[test]
+    fn the_menu_bar_is_in_the_language_in_use() {
+        const QPS: Lang = Lang::Qps;
+        let m = MenuModel::of(QPS, &Settings::default(), &Status::default());
+        assert!(m.types.iter().all(|(_, l)| l.starts_with('⟦')), "{:?}", m.types);
+        let zoom = Some("Microphone in use · Zoom".to_string());
+        let held = Status { held: zoom.clone(), holding: zoom, ..st("held", 0) };
+        assert!(tooltip(QPS, &held).contains("⟦Break waiting"), "{}", tooltip(QPS, &held));
+        assert!(reason(QPS, &held).unwrap().starts_with("⟦Break waiting"));
+        assert!(spoken(QPS, 300).starts_with('⟦'));
     }
 
     /// Proves SMP-9 AC2.
     #[test]
     fn the_hold_shows_in_the_tooltip_and_menu() {
         let zoom = Some("Microphone in use · Zoom".to_string());
-        assert_eq!(tooltip(&st("working", 600)), "sustau");
+        assert_eq!(tooltip(EN, &st("working", 600)), "sustau");
         let holding = Status { holding: zoom.clone(), ..st("working", 600) };
-        assert_eq!(tooltip(&holding), "sustau · Holding breaks · Microphone in use · Zoom");
+        assert_eq!(tooltip(EN, &holding), "sustau · Holding breaks · Microphone in use · Zoom");
         let held = Status { held: zoom.clone(), holding: zoom.clone(), ..st("held", 0) };
-        assert_eq!(reason(&held).as_deref(), Some("Break waiting · Microphone in use · Zoom"));
-        assert_eq!(reason(&Status { holding: zoom, ..st("paused", 0) }), None);
+        assert_eq!(reason(EN, &held).as_deref(), Some("Break waiting · Microphone in use · Zoom"));
+        assert_eq!(reason(EN, &Status { holding: zoom, ..st("paused", 0) }), None);
         let s = Settings::default();
-        assert_eq!(MenuModel::of(&s, &holding).holding.as_deref(), Some("Holding breaks · Microphone in use · Zoom"));
-        assert_ne!(MenuModel::of(&s, &holding), MenuModel::of(&s, &st("working", 600)), "a hold changes the menu");
+        assert_eq!(
+            MenuModel::of(EN, &s, &holding).holding.as_deref(),
+            Some("Holding breaks · Microphone in use · Zoom")
+        );
+        assert_ne!(
+            MenuModel::of(EN, &s, &holding),
+            MenuModel::of(EN, &s, &st("working", 600)),
+            "a hold changes the menu"
+        );
     }
 
     /// Proves APP-2 AC2.
@@ -469,7 +526,7 @@ mod tests {
     #[test]
     fn away_shows_rest_and_how_close_a_fresh_start_is() {
         let away = |secs: Option<i64>| Status { away_for: secs, fresh_at: 180, ..st("away", 754) };
-        assert_eq!(title(&away(Some(60)), MenuBar::IconTime), "", "no frozen countdown");
+        assert_eq!(title(EN, &away(Some(60)), MenuBar::IconTime), "", "no frozen countdown");
         assert_eq!(Icon::of(&away(Some(60)), MenuBar::IconTime), Icon::Away(4));
         assert_eq!(Icon::of(&away(Some(14)), MenuBar::IconTime), Icon::Away(0));
         assert_eq!(Icon::of(&away(Some(900)), MenuBar::IconTime), Icon::Away(DOTS), "a fresh start is earned");

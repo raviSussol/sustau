@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Icon, Mark } from "../design/icons";
 import { invoke } from "@tauri-apps/api/core";
+import { type Key, t } from "../lib/i18n";
 import { useSheetFocus } from "../lib/keys";
 import { loadSettings } from "../lib/settings";
 import { DataPage, Today, Week } from "./Activity";
@@ -11,6 +12,13 @@ import { About, ACTIVITY, ALL, Alerts, Breaks, Discipline, General, PAGES, Scree
 import { Sounds } from "./Sounds";
 import { CheckIns } from "./CheckIns";
 import "./window.css";
+
+/** Each page's line under its title. Debug's is developer-only and stays English. */
+const SUBS: Record<string, Key> = {
+  general: "window.sub.general", breaks: "window.sub.breaks", alerts: "window.sub.alerts", screen: "window.sub.screen",
+  sounds: "window.sub.sounds", "check-ins": "window.sub.checkIns", smart: "window.sub.smart",
+  discipline: "window.sub.discipline", data: "window.sub.data",
+};
 
 /** The app window: Activity (Today, This week) and Settings behind one sidebar. Hidden, not destroyed, on close. */
 export function Window() {
@@ -29,30 +37,23 @@ export function Window() {
   });
   const cur = () => ALL.find((p) => p.id === page())!;
   const isActivity = () => ACTIVITY.some((p) => p.id === page());
-  const subs: Record<string, string> = {
-    general: "Start-up, menu bar and shortcuts", breaks: "Your rhythm of screen time and rest",
-    alerts: "How sustau lets you know a break is coming", screen: "What you see while resting",
-    sounds: "What you hear around a break, and how loud",
-    "check-ins": "Wordless nudges between breaks: blink, sit up tall, and your own",
-    smart: "When breaks should politely wait", discipline: "Skipping, snoozing and ending early",
-    data: "What sustau keeps, and where", about: "", debug: "The engine and its signals, live",
-  };
+  const sub = () => (page() === "debug" ? "The engine and its signals, live" : SUBS[page()] ? t(SUBS[page()]) : "");
   return (
     <div class="win">
       <aside>
         <div class="drag" data-tauri-drag-region />
         <div class="brand"><Mark progress={1} /><div><span class="deva" aria-hidden="true">सुस्ताउ</span><small>sustau</small></div></div>
         <nav>
-          <p class="group">Activity</p>
+          <p class="group">{t("window.group.activity")}</p>
           <For each={ACTIVITY}>{(p) => (
             <button classList={{ on: page() === p.id }} aria-current={page() === p.id ? "page" : undefined} onClick={() => setPage(p.id)}><Icon name={p.icon} />{p.label}</button>
           )}</For>
-          <p class="group">Settings</p>
+          <p class="group">{t("window.group.settings")}</p>
           <For each={PAGES}>{(p) => (
             <button classList={{ on: page() === p.id }} aria-current={page() === p.id ? "page" : undefined} onClick={() => setPage(p.id)}><Icon name={p.icon} />{p.label}</button>
           )}</For>
         </nav>
-        <p class="ver">Settings apply instantly · history stays on this Mac</p>
+        <p class="ver">{t("window.footer")}</p>
       </aside>
       <section class="content" classList={{ activity: isActivity() }}>
         <div class="drag" data-tauri-drag-region />
@@ -61,7 +62,7 @@ export function Window() {
           <Match when={page() === "week"}><Week /></Match>
         </Switch>
         <Show when={!isActivity()}>
-        <header><h1>{cur().label}</h1><Show when={subs[page()]}><p>{subs[page()]}</p></Show></header>
+        <header><h1>{cur().label}</h1><Show when={sub()}><p>{sub()}</p></Show></header>
         <div class="page">
           <Switch>
             <Match when={page() === "general"}><General /></Match>
@@ -100,13 +101,13 @@ function QuitSheet(p: { quit: () => void; close: () => void }) {
       <div class="sheet quitsheet" role="alertdialog" aria-modal="true" tabindex="-1" ref={sheet}
            aria-labelledby="wquit-q" aria-describedby="wquit-why">
         <span class="qic"><Icon name="power" /></span>
-        <h2 id="wquit-q">Quit sustau?</h2>
-        <p id="wquit-why">Breaks and Smart Pause stop until you open it again.</p>
+        <h2 id="wquit-q">{t("panel.quit.question")}</h2>
+        <p id="wquit-why">{t("panel.quit.why")}</p>
         <div class="qbtns">
-          <button class="ghost" ref={cancel} onClick={() => p.close()} aria-keyshortcuts="Escape">Cancel</button>
-          <button class="primary" onClick={() => p.quit()} title="Quit  ⌘Q" aria-keyshortcuts="Meta+Q">Quit</button>
+          <button class="ghost" ref={cancel} onClick={() => p.close()} aria-keyshortcuts="Escape">{t("panel.quit.cancel")}</button>
+          <button class="primary" onClick={() => p.quit()} title={t("panel.quit.quitTitle")} aria-keyshortcuts="Meta+Q">{t("panel.quit.quit")}</button>
         </div>
-        <p class="qoff">Turn this question off in Settings › General.</p>
+        <p class="qoff">{t("panel.quit.off")}</p>
       </div>
     </div>
   );

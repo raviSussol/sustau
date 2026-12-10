@@ -5,6 +5,7 @@
 //! alone.
 
 use serde_json::{Value, json};
+use sustau_core::i18n::{Lang, t};
 use sustau_core::{History, Settings};
 use sustau_platform::platform;
 use tauri::{AppHandle, Manager};
@@ -46,12 +47,12 @@ pub fn at_launch(history: &History, settings: &mut Settings) {
 }
 
 /// The toggle: ask macOS, then keep the setting as macOS now has it. `Err` if it refused (the UI says why).
-pub fn set(on_now: bool) -> Result<bool, String> {
-    let status = platform().set_login_item(on_now).ok_or("Launch at login isn't available on this system")?;
+pub fn set(lang: Lang, on_now: bool) -> Result<bool, String> {
+    let status = platform().set_login_item(on_now).ok_or_else(|| t(lang, "login.unavailable", &[]))?;
     println!("[login] launch at login {} → {status}", if on_now { "on" } else { "off" });
     match on(&status) {
         Some(v) if v == on_now => Ok(v),
-        _ if status["status"] == "not-found" => Err("Only the installed app can open at login".into()),
+        _ if status["status"] == "not-found" => Err(t(lang, "login.installedOnly", &[])),
         _ => Err(status["error"].as_str().unwrap_or("macOS refused").to_string()),
     }
 }

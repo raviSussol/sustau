@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use chrono::{Duration, NaiveDateTime, NaiveTime, Timelike};
 
 use super::*;
+use crate::i18n::{Arg, builtin_name};
 use crate::settings::{BreakType, FinalStyle, KeepAwake, OnStart, Strictness, parse_hm};
 
 /// What to start as one of your breaks: a type, or a custom length (TYP-2/3).
@@ -1060,20 +1061,25 @@ impl Engine {
 
     /// SCH-4: why rhythm breaks wait for a scheduled one, if they do: it's less than 10 min away, or its
     /// reminder is on screen.
-    fn schedule_quiet(&self, now: Now) -> Option<String> {
+    fn schedule_quiet(&self, now: Now) -> Option<Text> {
         if let Some(r) = &self.ready
             && r.toast_until.is_some()
         {
-            return self.ready_view(&r.id).map(|v| format!("{} is ready", v.name));
+            return self
+                .ready_view(&r.id)
+                .map(|v| Text::new("schedule.ready").arg("name", builtin_name(Some(&v.id), &v.name)));
         }
-        self.scheduled(now)
-            .into_iter()
-            .find(|(_, at)| *at > now.local && ms(*at - now.local) <= SCHEDULE_QUIET)
-            .map(|(t, at)| format!("{} at {}", t.name.trim(), at.format("%H:%M")))
+        self.scheduled(now).into_iter().find(|(_, at)| *at > now.local && ms(*at - now.local) <= SCHEDULE_QUIET).map(
+            |(t, at)| {
+                Text::new("schedule.at")
+                    .arg("name", builtin_name(Some(&t.id), t.name.trim()))
+                    .arg("time", Arg::Figures(at.format("%H:%M").to_string()))
+            },
+        )
     }
 
     /// The panel says why: the rhythm break would be due but waits for a scheduled one.
-    fn waiting_for_schedule(&self, now: Now) -> Option<String> {
+    fn waiting_for_schedule(&self, now: Now) -> Option<Text> {
         let at_cap = self.active >= (self.interval() - self.grace()).max(0);
         if self.phase == Phase::Working && at_cap { self.schedule_quiet(now) } else { None }
     }
@@ -1136,7 +1142,7 @@ impl Engine {
     // ── intents ────────────────────────────────────────────────────────────────────────────────────
 
     fn intent(&mut self, now: Now, intent: Intent, fx: &mut Vec<Effect>) {
-        let reject = |fx: &mut Vec<Effect>, reason: String| fx.push(Effect::Reject { intent: intent.clone(), reason });
+        let reject = |fx: &mut Vec<Effect>, reason: Text| fx.push(Effect::Reject { intent: intent.clone(), reason });
         // Back late from your break (TYP-7): any action means the person is here, so that break ends now.
         if let Phase::InBreak(run) = self.phase
             && run.over
@@ -1149,10 +1155,10 @@ impl Engine {
         };
         match (&intent, in_break) {
             (Intent::StartNow | Intent::StartLong | Intent::StartAdHoc { .. } | Intent::StartType { .. }, Some(_)) => {
-                reject(fx, "A break is already running".into())
+                reject(fx, Text::new("reason.breakRunning"))
             }
             (Intent::StartType { id }, None) if self.s.break_type(id).is_none() => {
-                reject(fx, format!("There's no break called {id:?}"))
+                reject(fx, Text::new("reason.noSuchBreak").arg("id", id.as_str()))
             }
             (Intent::StartNow | Intent::StartLong | Intent::StartAdHoc { .. } | Intent::StartType { .. }, None) => {
                 if matches!(self.phase, Phase::Paused { .. }) {
@@ -1173,10 +1179,8 @@ impl Engine {
             }
 
             // TYP-5: no snooze, skip hold or strictness on your own breaks
-            (Intent::Snooze { .. }, Some(run)) if run.own => {
-                reject(fx, "Your own breaks don't snooze: End break when you're done".into())
-            }
-            (Intent::Skip, Some(run)) if run.own => reject(fx, "Your own breaks have End break instead".into()),
+            (Intent::Snooze { .. }, Some(run)) if run.own => reject(fx, Text::new("reason.ownNoSnooze")),
+            (Intent::Skip, Some(run)) if run.own => reject(fx, Text::new("reason.ownNoSkip")),
 
             (Intent::Snooze { minutes }, run) => {
                 if let Some(reason) = self.snooze_refusal() {
@@ -1186,7 +1190,7 @@ impl Engine {
                 let near = self.phase == Phase::Working && (self.toast || self.countdown || self.due());
                 if run.is_none() && !near {
                     if self.phase != Phase::Working {
-                        return reject(fx, "No break to snooze".into());
+                        return reject(fx, Text::new("reason.noBreakToSnooze"));
                     }
                     // Nothing showing yet (menu, shortcut): push the next break back by that much.
                     // `active` may go below zero for this; it counts up from there.
@@ -1203,10 +1207,12 @@ impl Engine {
             }
 
             (Intent::Skip, _) if self.s.strictness == Strictness::Strict => {
-                reject(fx, "Strict mode: breaks can't be skipped".into())
+                reject(fx, Text::new("reason.strictNoSkip"))
             }
             (Intent::Skip, Some(run)) => match run.skip_unlocks_at {
-                Some(t) if now.mono < t => reject(fx, format!("Skip unlocks in {}s", secs_up(t - now.mono))),
+                Some(t) if now.mono < t => {
+                    reject(fx, Text::new("reason.skipUnlocksIn").arg("secs", secs_up(t - now.mono)))
+                }
                 _ => self.end_break(now, End::Skipped, fx),
             },
             (Intent::Skip, None) if self.phase == Phase::Working => {
@@ -1218,7 +1224,7 @@ impl Engine {
                 self.prev_remaining = None;
                 fx.push(Effect::Persist);
             }
-            (Intent::Skip, None) => reject(fx, "No break to skip".into()),
+            (Intent::Skip, None) => reject(fx, Text::new("reason.noBreakToSkip")),
 
             (Intent::EndEarly | Intent::Done, Some(run)) if run.own => self.finish_own(now, now.mono, fx),
             (Intent::EndEarly | Intent::Done, Some(run)) => {
@@ -1228,17 +1234,15 @@ impl Engine {
                     reject(fx, self.end_refusal(run.kind));
                 }
             }
-            (Intent::EndEarly | Intent::Done, None) => reject(fx, "No break is running".into()),
+            (Intent::EndEarly | Intent::Done, None) => reject(fx, Text::new("reason.noBreakRunning")),
 
             (Intent::Cancel, Some(run)) if run.own && now.mono - run.started < CANCEL_FOR => {
                 self.cancel_own(now, run, fx)
             }
-            (Intent::Cancel, Some(run)) if run.own => {
-                reject(fx, "Cancel is only there in the first minute; End break keeps the time taken".into())
-            }
-            (Intent::Cancel, _) => reject(fx, "No break of yours is running".into()),
+            (Intent::Cancel, Some(run)) if run.own => reject(fx, Text::new("reason.cancelFirstMinute")),
+            (Intent::Cancel, _) => reject(fx, Text::new("reason.noOwnBreakRunning")),
 
-            (Intent::Pause { .. }, Some(_)) => reject(fx, "Finish or skip the break first".into()),
+            (Intent::Pause { .. }, Some(_)) => reject(fx, Text::new("reason.finishFirst")),
             (Intent::Pause { until }, None) => {
                 let until = match *until {
                     PauseFor::Minutes(m) => Some(now.mono + i64::from(m.max(1)) * MIN),
@@ -1260,7 +1264,7 @@ impl Engine {
                 fx.push(Effect::Persist);
             }
             (Intent::Resume, _) if matches!(self.phase, Phase::Paused { .. }) => self.resume(now, fx),
-            (Intent::Resume, _) => reject(fx, "sustau isn't paused".into()),
+            (Intent::Resume, _) => reject(fx, Text::new("reason.notPaused")),
 
             (Intent::TakeBreaksAnyway, _) => {
                 if std::mem::take(&mut self.notice) {
@@ -1268,7 +1272,7 @@ impl Engine {
                 }
                 let on: Vec<Hold> = self.holds_on().cloned().collect();
                 if on.is_empty() {
-                    return reject(fx, "Nothing is holding breaks".into());
+                    return reject(fx, Text::new("reason.nothingHolding"));
                 }
                 self.ignored.extend(on);
                 // the break comes after the heads-up, as when a hold clears (but without the whole cooldown)
@@ -1316,11 +1320,11 @@ impl Engine {
                     fx.push(Effect::HideToast); // the answer closes the welcome back, as Fresh start does
                     fx.push(Effect::Persist);
                 }
-                _ => reject(fx, "Nothing to undo".into()),
+                _ => reject(fx, Text::new("reason.nothingToUndo")),
             },
             (Intent::LabelAbsence { id }, _) => {
                 let Some(u) = self.undo.take_if(|u| u.ask.as_ref().is_some_and(|a| a.id == *id)) else {
-                    return reject(fx, "Nothing to label".into());
+                    return reject(fx, Text::new("reason.nothingToLabel"));
                 };
                 let Some((a, t)) = u.ask.as_ref().zip(self.s.break_type(id).cloned()) else { return };
                 let spec = self.spec_of(&t);
@@ -1356,29 +1360,27 @@ impl Engine {
                 self.done.insert(id.clone());
                 fx.push(Effect::Persist);
             }
-            (Intent::ReadyLater { .. } | Intent::SkipToday { .. }, _) => {
-                reject(fx, "That break isn't scheduled".into())
-            }
+            (Intent::ReadyLater { .. } | Intent::SkipToday { .. }, _) => reject(fx, Text::new("reason.notScheduled")),
 
             (Intent::LockScreen, _) => fx.push(Effect::LockScreen),
         }
     }
 
     /// BRK-5, DSC-6: why End break isn't there yet.
-    fn end_refusal(&self, kind: BreakKind) -> String {
+    fn end_refusal(&self, kind: BreakKind) -> Text {
         match (kind, self.s.end_long_after) {
-            (BreakKind::Long, 0) => "Long breaks can't be ended early (Discipline settings)".into(),
-            (BreakKind::Long, pct) => format!("The break can end once {pct}% has passed"),
-            _ => "Short breaks don't end early".into(),
+            (BreakKind::Long, 0) => Text::new("reason.longNoEnd"),
+            (BreakKind::Long, pct) => Text::new("reason.endOncePassed").arg("pct", pct),
+            _ => Text::new("reason.shortNoEnd"),
         }
     }
 
     /// DSC-2/3: why a snooze isn't allowed, if it isn't.
-    fn snooze_refusal(&self) -> Option<String> {
+    fn snooze_refusal(&self) -> Option<Text> {
         if self.s.snooze_per_day > 0 && self.snoozes_today >= self.s.snooze_per_day {
-            Some("No snoozes left today".into())
+            Some(Text::new("reason.noSnoozesToday"))
         } else if self.s.snooze_per_session > 0 && self.snoozes_session >= self.s.snooze_per_session {
-            Some("No snoozes left until you take a break".into())
+            Some(Text::new("reason.noSnoozesSession"))
         } else {
             None
         }

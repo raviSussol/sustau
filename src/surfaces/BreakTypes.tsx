@@ -3,7 +3,9 @@ import { useSheetFocus } from "../lib/keys";
 import { invoke } from "@tauri-apps/api/core";
 import { Icon, TYPE_ICONS } from "../design/icons";
 import { type Bind, Card, Duration, Row, Seg, TimeField, Toggle } from "../design/controls";
-import { DAY_NAMES, spoken } from "../lib/format";
+import { dayName, dayShort, spoken } from "../lib/format";
+import { type Key, num, t } from "../lib/i18n";
+import { typeName } from "../lib/builtin";
 import { builtIn } from "../lib/messages";
 import { setSetting, settings } from "../lib/settings";
 
@@ -17,30 +19,36 @@ const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const WEEKDAYS = DAYS.slice(0, 5);
 const MAX_TYPES = 20;
 const MAX_NAME = 40;
+/** The icons' names, as their buttons' tooltips and VoiceOver say them. */
+const ICON_KEYS: Record<string, Key> = {
+  cup: "types.icon.cup", fork: "types.icon.fork", walk: "types.icon.walk", door: "types.icon.door", moon: "types.icon.moon",
+  book: "types.icon.book", leaf: "types.icon.leaf", sun: "types.icon.sun",
+};
 
 const types = (): BreakType[] => settings().breakTypes ?? [];
 const save = (list: BreakType[]) => setSetting("breakTypes", list);
-const update = (id: string, patch: Partial<BreakType>) => save(types().map((t) => (t.id === id ? { ...t, ...patch } : t)));
+const update = (id: string, patch: Partial<BreakType>) => save(types().map((x) => (x.id === id ? { ...x, ...patch } : x)));
 /** A control bound to one field of one break type. */
 const field = (id: string, k: keyof BreakType, limits?: string): Bind => ({
-  get: () => types().find((t) => t.id === id)?.[k], set: (v) => update(id, { [k]: v }), limits,
+  get: () => types().find((x) => x.id === id)?.[k], set: (v) => update(id, { [k]: v }), limits,
 });
 
 const clockTime = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
-  return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return num(new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
 };
 const dayList = (days: string[]) => {
   const on = DAYS.filter((d) => days.includes(d));
-  if (on.length === 7) return "every day";
-  if (on.length === 5 && WEEKDAYS.every((d) => on.includes(d))) return "weekdays";
-  return on.join(", ");
+  if (on.length === 7) return t("types.everyDay");
+  if (on.length === 5 && WEEKDAYS.every((d) => on.includes(d))) return t("types.weekdays");
+  return on.map(dayShort).join(", ");
 };
 /** "45 min · locks the Mac · 12:30 weekdays" */
-export function typeSummary(t: BreakType): string {
-  const parts = [t.secs === null ? "until I'm back" : spoken(t.secs), t.onStart === "lock" ? "locks the Mac" : "break screen"];
-  if (!t.countsAsBreak) parts.push("counts as away");
-  if (t.schedule && t.schedule.days.length) parts.push(`${clockTime(t.schedule.at)} ${dayList(t.schedule.days)}`);
+export function typeSummary(b: BreakType): string {
+  const parts = [b.secs === null ? t("types.summary.untilBack") : spoken(b.secs),
+                 b.onStart === "lock" ? t("types.summary.locks") : t("types.summary.screen")];
+  if (!b.countsAsBreak) parts.push(t("types.summary.away"));
+  if (b.schedule && b.schedule.days.length) parts.push(t("types.summary.at", { time: clockTime(b.schedule.at), days: dayList(b.schedule.days) }));
   return parts.join(" · ");
 }
 
@@ -48,7 +56,7 @@ export function typeSummary(t: BreakType): string {
 export function YourBreaks() {
   const [editing, setEditing] = createSignal<string | null>(null);
   const [deleting, setDeleting] = createSignal<string | null>(null);
-  const remove = (id: string) => { setDeleting(null); save(types().filter((t) => t.id !== id)); };
+  const remove = (id: string) => { setDeleting(null); save(types().filter((x) => x.id !== id)); };
   const move = (i: number, d: number) => {
     const list = [...types()];
     [list[i], list[i + d]] = [list[i + d], list[i]];
@@ -56,46 +64,45 @@ export function YourBreaks() {
   };
   const add = () => {
     let n = 1;
-    while (types().some((t) => t.id === `break-${n}`)) n++;
+    while (types().some((x) => x.id === `break-${n}`)) n++;
     const id = `break-${n}`;
-    save([...types(), { id, name: "New break", icon: "leaf", secs: 900, onStart: "screen", keepAwake: false, countsAsBreak: true, on: true }]);
+    save([...types(), { id, name: t("types.newName"), icon: "leaf", secs: 900, onStart: "screen", keepAwake: false, countsAsBreak: true, on: true }]);
     setEditing(id);
   };
   return (<>
-    <Card title="Your breaks">
-      <p class="cardnote">Breaks you start yourself from the menu bar (Break now ▸), or that remind you at a set time.
-        They never skip, snooze or lock you in: End break is always there.</p>
+    <Card title={t("types.yourBreaks")}>
+      <p class="cardnote">{t("types.note")}</p>
       <ul class="types">
-        <For each={types()}>{(t, i) => (
-          <li classList={{ off: !t.on }}>
-            <button class="trow" onClick={() => setEditing(t.id)} title="Edit">
-              <span class="tic"><Icon name={t.icon} /></span>
-              <span class="ttxt"><span class="t">{t.name}</span><span class="s">{typeSummary(t)}</span></span>
+        <For each={types()}>{(b, i) => (
+          <li classList={{ off: !b.on }}>
+            <button class="trow" onClick={() => setEditing(b.id)} title={t("types.edit")}>
+              <span class="tic"><Icon name={b.icon} /></span>
+              <span class="ttxt"><span class="t">{typeName(b)}</span><span class="s">{typeSummary(b)}</span></span>
             </button>
-            <Show when={deleting() !== t.id} fallback={
+            <Show when={deleting() !== b.id} fallback={
               <span class="tconfirm">
-                <span class="s">Delete {t.name}? Past breaks keep its name.</span>
-                <button class="ghost" onClick={() => setDeleting(null)}>Keep</button>
-                <button class="danger" onClick={() => remove(t.id)}>Delete</button>
+                <span class="s">{t("types.deleteConfirm", { name: typeName(b) })}</span>
+                <button class="ghost" onClick={() => setDeleting(null)}>{t("types.keep")}</button>
+                <button class="danger" onClick={() => remove(b.id)}>{t("types.delete")}</button>
               </span>
             }>
               <span class="tmove">
-                <button title="Move up" disabled={i() === 0} onClick={() => move(i(), -1)}><Icon name="chevron" class="up" /></button>
-                <button title="Move down" disabled={i() === types().length - 1} onClick={() => move(i(), 1)}><Icon name="chevron" class="down" /></button>
+                <button title={t("types.moveUp")} disabled={i() === 0} onClick={() => move(i(), -1)}><Icon name="chevron" class="up" /></button>
+                <button title={t("types.moveDown")} disabled={i() === types().length - 1} onClick={() => move(i(), 1)}><Icon name="chevron" class="down" /></button>
               </span>
-              <button class="tdel" title={`Delete ${t.name}`} onClick={() => setDeleting(t.id)}><Icon name="trash" /></button>
-              <Toggle bind={field(t.id, "on")} label={t.name} />
+              <button class="tdel" title={t("types.deleteNamed", { name: typeName(b) })} onClick={() => setDeleting(b.id)}><Icon name="trash" /></button>
+              <Toggle bind={field(b.id, "on")} label={typeName(b)} />
             </Show>
           </li>
         )}</For>
       </ul>
       <div class="addtype">
-        <button class="link" disabled={types().length >= MAX_TYPES} onClick={add}><Icon name="plus" />Add a break</button>
-        <Show when={types().length >= MAX_TYPES}><span class="s">{MAX_TYPES} at most</span></Show>
+        <button class="link" disabled={types().length >= MAX_TYPES} onClick={add}><Icon name="plus" />{t("types.add")}</button>
+        <Show when={types().length >= MAX_TYPES}><span class="s">{t("types.atMost", { n: MAX_TYPES })}</span></Show>
       </div>
     </Card>
-    <Show when={types().find((t) => t.id === editing())}>
-      {(t) => <TypeSheet t={t()} close={() => setEditing(null)} />}
+    <Show when={types().find((x) => x.id === editing())}>
+      {(b) => <TypeSheet t={b()} close={() => setEditing(null)} />}
     </Show>
   </>);
 }
@@ -139,79 +146,79 @@ function TypeSheet(p: { t: BreakType; close: () => void }) {
   });
   return (
     <div class="sheetwrap" onClick={(e) => e.target === e.currentTarget && p.close()}>
-      <div class="sheet" role="dialog" aria-modal="true" tabindex="-1" ref={sheet} aria-label={`Edit ${p.t.name}`}>
+      <div class="sheet" role="dialog" aria-modal="true" tabindex="-1" ref={sheet} aria-label={t("types.editNamed", { name: typeName(p.t) })}>
         <div class="sheethead">
           <span class="tic big"><Icon name={p.t.icon} /></span>
-          <input class="name" value={p.t.name} maxLength={MAX_NAME} aria-label="Name"
+          <input class="name" value={p.t.name} maxLength={MAX_NAME} aria-label={t("types.name")}
                  onBlur={(e) => rename(e.currentTarget)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-          <button class="link" onClick={() => invoke("panel_action", { action: `gallery:type:${id}` })}>Preview</button>
+          <button class="link" onClick={() => invoke("panel_action", { action: `gallery:type:${id}` })}>{t("types.preview")}</button>
         </div>
         <div class="sheetbody" ref={body} onScroll={measure}>
-          <Row title="Icon">
+          <Row title={t("types.icon")}>
             <div class="icons">
               <For each={TYPE_ICONS}>{(ic) => (
-                <button classList={{ on: p.t.icon === ic }} aria-pressed={p.t.icon === ic} title={ic} onClick={() => update(id, { icon: ic })}><Icon name={ic} /></button>
+                <button classList={{ on: p.t.icon === ic }} aria-pressed={p.t.icon === ic} title={ICON_KEYS[ic] ? t(ICON_KEYS[ic]) : ic} onClick={() => update(id, { icon: ic })}><Icon name={ic} /></button>
               )}</For>
             </div>
           </Row>
-          <Row title="Length">
+          <Row title={t("types.length")}>
             <Seg bind={{ get: () => (timed() ? "timed" : "open"), set: (v) => update(id, { secs: v === "open" ? null : 900 }) }}
-                 options={[["timed", "For a time"], ["open", "Until I'm back"]]} />
+                 options={[["timed", t("types.forATime")], ["open", t("types.untilBack")]]} />
           </Row>
           <Show when={timed()}>
-            <Row title="Lasts"><Duration bind={field(id, "secs", "breakTypeSecs")} units={[60, 3600]} /></Row>
+            <Row title={t("types.lasts")}><Duration bind={field(id, "secs", "breakTypeSecs")} units={[60, 3600]} /></Row>
           </Show>
           <Show when={!timed()}>
-            <p class="rownote">No countdown: the screen counts your time away, and the break ends when you come back.</p>
+            <p class="rownote">{t("types.openNote")}</p>
           </Show>
-          <Row title="When it starts" sub={p.t.onStart === "lock" ? "Locks after the screen fades in" : undefined}>
-            <Seg bind={field(id, "onStart")} options={[["screen", "Show the break screen"], ["lock", "Lock the Mac"]]} />
+          <Row title={t("types.onStart")} sub={p.t.onStart === "lock" ? t("types.onStartLockSub") : undefined}>
+            <Seg bind={field(id, "onStart")} options={[["screen", t("types.onStartScreen")], ["lock", t("types.onStartLock")]]} />
           </Row>
-          <Row title="Keep the Mac awake" sub="Only with the break screen" dim={p.t.onStart === "lock"}>
+          <Row title={t("types.keepAwake")} sub={t("types.keepAwakeSub")} dim={p.t.onStart === "lock"}>
             <Toggle bind={field(id, "keepAwake")} disabled={p.t.onStart === "lock"} />
           </Row>
-          <Row title="Counts as a break" sub={p.t.countsAsBreak ? "Adds to your breaks in Activity" : "Shows as away time, labelled with its name"}>
+          <Row title={t("types.countsAsBreak")} sub={p.t.countsAsBreak ? t("types.countsAsBreakSub") : t("types.countsAsAwaySub")}>
             <Toggle bind={field(id, "countsAsBreak")} />
           </Row>
-          <Row title="Remind me at a set time" sub="A reminder you can start, put off 10 min or skip for the day">
+          <Row title={t("types.remind")} sub={t("types.remindSub", { min: t("time.min", { n: 10 }) })}>
             <Toggle bind={{ get: () => !!sched(), set: (on) => update(id, { schedule: on ? { at: "12:30", days: WEEKDAYS } : null }) }} />
           </Row>
           <Show when={sched()}>
             {(s) => (
-              <Row title="At" sub={s().days.length ? undefined : "Pick at least one day"}>
-                <TimeField label="Time" bind={{ get: () => s().at, set: (at) => update(id, { schedule: { ...s(), at } }) }} />
+              <Row title={t("types.at")} sub={s().days.length ? undefined : t("types.pickADay")}>
+                <TimeField label={t("types.time")} bind={{ get: () => s().at, set: (at) => update(id, { schedule: { ...s(), at } }) }} />
                 <div class="days">
-                  <For each={DAYS}>{(d) => <button classList={{ on: s().days.includes(d) }} aria-pressed={s().days.includes(d)} aria-label={DAY_NAMES[d]}
-                                                   onClick={() => toggleDay(d)}>{d[0]}</button>}</For>
+                  <For each={DAYS}>{(d) => <button classList={{ on: s().days.includes(d) }} aria-pressed={s().days.includes(d)} aria-label={dayName(d)}
+                                                   onClick={() => toggleDay(d)}>{dayShort(d)[0]}</button>}</For>
                 </div>
               </Row>
             )}
           </Show>
-          <h4>Messages <Show when={!ownMsgs()}><span>built in</span></Show>
-            <Show when={ownMsgs()}><button class="link small" onClick={() => update(id, { messages: null })}>Use the built-in ones</button></Show>
+          <h4>{t("types.messages")} <Show when={!ownMsgs()}><span>{t("types.builtIn")}</span></Show>
+            <Show when={ownMsgs()}><button class="link small" onClick={() => update(id, { messages: null })}>{t("types.useBuiltIn")}</button></Show>
           </h4>
           <ul class="msgs">
             <For each={msgs()}>{(m, i) => (
               <li><span>{m}</span>
-                <button class="x" title="Remove" aria-label={`Remove “${m}”`} disabled={msgs().length <= 1}
+                <button class="x" title={t("types.remove")} aria-label={t("types.removeMessage", { message: m })} disabled={msgs().length <= 1}
                         onClick={() => update(id, { messages: msgs().filter((_, j) => j !== i()) })}><Icon name="x" /></button></li>
             )}</For>
           </ul>
           <div class="addmsg">
-            <input placeholder="Add your own message…" aria-label="Your own message" value={draft()} onInput={(e) => setDraft(e.currentTarget.value)}
+            <input placeholder={t("types.addMessagePlaceholder")} aria-label={t("types.ownMessage")} value={draft()} onInput={(e) => setDraft(e.currentTarget.value)}
                    onKeyDown={(e) => e.key === "Enter" && addMsg()} />
-            <button onClick={addMsg} aria-label="Add the message"><Icon name="plus" /></button>
+            <button onClick={addMsg} aria-label={t("types.addMessage")}><Icon name="plus" /></button>
           </div>
         </div>
         <div class="sheetfoot" classList={{ more: more() }}>
           <Show when={!confirm()} fallback={<>
-            <span class="s">Delete {p.t.name}? Past breaks keep its name.</span>
-            <button class="ghost" onClick={() => setConfirm(false)}>Keep</button>
-            <button class="danger" onClick={() => { p.close(); save(types().filter((t) => t.id !== id)); }}>Delete</button>
+            <span class="s">{t("types.deleteConfirm", { name: typeName(p.t) })}</span>
+            <button class="ghost" onClick={() => setConfirm(false)}>{t("types.keep")}</button>
+            <button class="danger" onClick={() => { p.close(); save(types().filter((x) => x.id !== id)); }}>{t("types.delete")}</button>
           </>}>
-            <button class="ghost" onClick={() => setConfirm(true)}>Delete…</button>
+            <button class="ghost" onClick={() => setConfirm(true)}>{t("types.deleteEllipsis")}</button>
             <span class="grow" />
-            <button class="primary" onClick={p.close}>Done</button>
+            <button class="primary" onClick={p.close}>{t("types.done")}</button>
           </Show>
         </div>
       </div>
