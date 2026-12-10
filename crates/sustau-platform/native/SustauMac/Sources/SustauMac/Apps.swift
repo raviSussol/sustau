@@ -182,13 +182,15 @@ final class AppWatch {
 
 
 /// SMP-1/3/5: pick an app (Smart Pause's exclusions and chosen apps). `{"id", "name"}` as JSON (the caller frees
-/// it with sm_free), or nil if cancelled or the app has no bundle ID.
+/// it with sm_free), or nil if cancelled or the app has no bundle ID. `words`: `{"title", "prompt"}`, in the language in
+/// use (APP-11: Swift shows no words of its own).
 @_cdecl("sm_choose_app")
-public func sm_choose_app() -> UnsafeMutablePointer<CChar>? {
+public func sm_choose_app(_ words: UnsafePointer<CChar>) -> UnsafeMutablePointer<CChar>? {
+    let w = smWords(words)
     let ask: () -> URL? = {
         let panel = NSOpenPanel()
-        panel.title = "Choose an app"
-        panel.prompt = "Choose"
+        panel.title = w["title"] ?? ""
+        panel.prompt = w["prompt"] ?? ""
         panel.allowedContentTypes = [.application]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false

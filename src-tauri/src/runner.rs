@@ -11,8 +11,9 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use sustau_core::Settings;
 use sustau_core::checkin::{CheckIns, Moment};
-use sustau_core::engine::{Effect, Engine, Hold, Input, Intent, Now, OwnView, ReadyView, Record, Saved, UiModel};
+use sustau_core::engine::{Effect, Engine, Input, Intent, Now, OwnView, ReadyView, Record, Saved, UiModel};
 use sustau_core::history::Segment;
+use sustau_core::i18n::Lang;
 use sustau_core::smart::{self, AppRef, Smart};
 use sustau_core::update::{self as upd, Updates};
 use sustau_platform::{NativeEvent, Session, platform};
@@ -531,7 +532,7 @@ impl Runner {
             "camera": sig.camera,
             "video": video,
             "front": sig.front,
-            "holds": self.smart.holds().iter().map(Hold::label).collect::<Vec<_>>(),
+            "holds": self.smart.holds().iter().map(|h| h.label().render(self.lang())).collect::<Vec<_>>(),
             "seen": { "mic": self.seen_mic, "video": self.seen_video },
             "running": sig.running,
         });
@@ -544,7 +545,7 @@ impl Runner {
     /// Apply the mic's delays and the settings; tell the engine when the holds change.
     fn smart_settle(&mut self, t: Now) -> Vec<Effect> {
         let Some(holds) = self.smart.update(t.mono, self.engine.settings()) else { return vec![] };
-        self.note(t, format!("holds {:?}", holds.iter().map(Hold::label).collect::<Vec<_>>()));
+        self.note(t, format!("holds {:?}", holds.iter().map(|h| h.label().to_string()).collect::<Vec<_>>()));
         self.emit_smart();
         self.engine.reduce(t, Input::HoldsChanged(holds))
     }
@@ -707,7 +708,13 @@ impl Runner {
         }
     }
 
+    /// APP-11: the language in use, for what the runner puts into words.
+    fn lang(&self) -> Lang {
+        self.app.try_state::<AppState>().map_or(Lang::En, |s| s.lang())
+    }
+
     fn status(&mut self, t: Now, m: &UiModel) -> Status {
+        let lang = self.lang();
         if self.brief_at.is_none_or(|at| t.mono - at > 30_000) {
             self.brief = self.history().map(|h| h.today_brief()).unwrap_or((0, 0));
             self.brief_at = Some(t.mono);
@@ -727,8 +734,8 @@ impl Runner {
             phase: m.phase.to_string(),
             next: m.next_in,
             next_long: m.next_kind == sustau_core::history::BreakKind::Long,
-            held: m.held.clone(),
-            holding: m.holding.clone(),
+            held: m.held.as_ref().map(|x| x.render(lang)),
+            holding: m.holding.as_ref().map(|x| x.render(lang)),
             paused: match (m.phase, m.paused_for) {
                 ("paused", Some(secs)) => secs,
                 ("paused", None) => -1,
@@ -736,7 +743,7 @@ impl Runner {
             },
             break_left: m.in_break.as_ref().map(|p| p.secs - p.elapsed),
             snoozes_left: m.snoozes_left,
-            snooze_out: m.snooze_out.clone(),
+            snooze_out: m.snooze_out.as_ref().map(|x| x.render(lang)),
             snoozed: m.snoozed,
             away_for: m.away_for,
             fresh_at: m.fresh_at,
@@ -754,7 +761,8 @@ impl Runner {
         self.near_due = matches!(m.phase, "working" | "held") && m.next_in <= 2;
         let status = self.status(t, m);
         let menu_bar = self.engine.settings().menu_bar;
-        let title = tray::title(&status, menu_bar);
+        let lang = self.lang();
+        let title = tray::title(lang, &status, menu_bar);
         if self.last_title.as_ref() != Some(&title) {
             if self.trace {
                 println!("[tray] {:?} {title}", m.phase);
@@ -762,7 +770,7 @@ impl Runner {
             tray::set_title(&self.app, &title);
             self.last_title = Some(title);
         }
-        let tip = tray::tooltip(&status);
+        let tip = tray::tooltip(lang, &status);
         if self.last_tooltip.as_ref() != Some(&tip) {
             if self.trace {
                 println!("[tray] tooltip {tip}");
@@ -779,7 +787,7 @@ impl Runner {
             tray::set_menu_state(&self.app, &status);
             self.last_icon = Some(icon);
         }
-        let menu = tray::MenuModel::of(self.engine.settings(), &status);
+        let menu = tray::MenuModel::of(lang, self.engine.settings(), &status);
         if self.last_menu.as_ref() != Some(&menu) {
             tray::rebuild(&self.app, &menu, &status);
             self.last_menu = Some(menu);

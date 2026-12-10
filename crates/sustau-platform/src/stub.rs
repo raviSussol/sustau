@@ -17,7 +17,7 @@ impl Platform for Stub {
     fn hide(&self, _surface: Surface) {}
     fn keep_awake(&self, _on: bool) {}
     fn play_sound(&self, _wav: &[u8], _volume: f64) {}
-    fn choose_sound_file(&self) -> Option<String> {
+    fn choose_sound_file(&self, _words: &Value) -> Option<String> {
         None
     }
     fn probe_sound(&self, _path: &str) -> Option<Value> {
@@ -25,7 +25,7 @@ impl Platform for Stub {
     }
     fn resign_active(&self) {}
     fn start_smart(&self) {}
-    fn choose_app(&self) -> Option<Value> {
+    fn choose_app(&self, _words: &Value) -> Option<Value> {
         None
     }
     fn input_ages(&self) -> InputAges {

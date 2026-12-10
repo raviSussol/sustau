@@ -1,9 +1,10 @@
-import { createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
+import { createSignal, For, type JSX, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Icon, Mark } from "../design/icons";
 import { Card, Choice, Duration, Row, Seg, Slider, Stepper, TimeField, Toggle } from "../design/controls";
-import { DAY_NAMES, spoken } from "../lib/format";
+import { dayName, spoken } from "../lib/format";
+import { type Key, num, t } from "../lib/i18n";
 import { MESSAGES } from "../lib/messages";
 import { type AppRef, mic, smart } from "../lib/mic";
 import { setSetting, settings } from "../lib/settings";
@@ -12,22 +13,27 @@ import { Shortcuts } from "./Shortcuts";
 
 const preview = (id: string) => invoke("panel_action", { action: id });
 
+/** A sentence from the catalogue with markup in it: each `{name}` left in it is filled by `parts[name]`. */
+function rich(s: string, parts: Record<string, JSX.Element>): JSX.Element {
+  return s.split(/\{(\w+)\}/).map((x, i) => (i % 2 ? (x in parts ? parts[x] : `{${x}}`) : x)).filter((x) => x !== "");
+}
+
 // Settings pages (APP-5). Activity pages live in Activity.tsx.
 export const ACTIVITY = [
-  { id: "today", icon: "sun", label: "Today" },
-  { id: "week", icon: "clock", label: "This week" },
+  { id: "today", icon: "sun", get label() { return t("time.today"); } },
+  { id: "week", icon: "clock", get label() { return t("activity.thisWeek"); } },
 ];
 export const PAGES = [
-  { id: "general", icon: "sliders", label: "General" },
-  { id: "breaks", icon: "clock", label: "Breaks" },
-  { id: "alerts", icon: "bell", label: "Heads-up & alerts" },
-  { id: "screen", icon: "monitor", label: "Break screen" },
-  { id: "sounds", icon: "note", label: "Sounds" },
-  { id: "check-ins", icon: "eye", label: "Check-ins" },
-  { id: "smart", icon: "sparkle", label: "Smart Pause" },
-  { id: "discipline", icon: "shield", label: "Discipline" },
-  { id: "data", icon: "lock", label: "Data & privacy" },
-  { id: "about", icon: "info", label: "About" },
+  { id: "general", icon: "sliders", get label() { return t("settings.page.general"); } },
+  { id: "breaks", icon: "clock", get label() { return t("settings.page.breaks"); } },
+  { id: "alerts", icon: "bell", get label() { return t("settings.page.alerts"); } },
+  { id: "screen", icon: "monitor", get label() { return t("settings.page.screen"); } },
+  { id: "sounds", icon: "note", get label() { return t("settings.page.sounds"); } },
+  { id: "check-ins", icon: "eye", get label() { return t("settings.page.checkIns"); } },
+  { id: "smart", icon: "sparkle", get label() { return t("settings.page.smart"); } },
+  { id: "discipline", icon: "shield", get label() { return t("settings.page.discipline"); } },
+  { id: "data", icon: "lock", get label() { return t("settings.page.data"); } },
+  { id: "about", icon: "info", get label() { return t("settings.page.about"); } },
 ];
 /** Reachable but not in the sidebar: the debug page (APP-8, ⌥-click the panel's ring). */
 export const HIDDEN = [{ id: "debug", icon: "gear", label: "Debug" }];
@@ -51,14 +57,14 @@ function LaunchAtLogin() {
     invoke("set_setting", { key: "launchAtLogin", value: on }).catch((e) => setErr(String(e))).finally(refresh);
   };
   const sub = () =>
-    err() ? `Couldn't change it: ${err()}`
-    : missing() ? "Only the installed sustau.app can open at login"
-    : item()?.status === "needs-approval" ? "Waiting for your OK in System Settings › Login Items"
-    : "Start sustau quietly when you log in";
+    err() ? t("settings.general.loginError", { error: err()! })
+    : missing() ? t("settings.general.loginInstalledOnly")
+    : item()?.status === "needs-approval" ? t("settings.general.loginApproval")
+    : t("settings.general.loginSub");
   return (
-    <Row title="Launch at login" sub={sub()}>
+    <Row title={t("settings.general.launchAtLogin")} sub={sub()}>
       <Show when={item()?.status === "needs-approval"}>
-        <button class="link" onClick={() => invoke("open_login_items")}>Open Login Items</button>
+        <button class="link" onClick={() => invoke("open_login_items")}>{t("settings.general.openLoginItems")}</button>
       </Show>
       <Toggle bind={{ get: () => settings().launchAtLogin, set }} disabled={missing()} />
     </Row>
@@ -69,18 +75,30 @@ export function General() {
   return (<>
     <Card>
       <LaunchAtLogin />
-      <Row title="Ask before quitting" sub="Quit asks first, so sustau isn't closed by mistake"><Toggle k="askBeforeQuit" /></Row>
-      <Row title="Check for updates" sub="Once a day, asks GitHub for the newest version. Sends only sustau's version.">
+      <Row title={t("settings.general.askBeforeQuit")} sub={t("settings.general.askBeforeQuitSub")}><Toggle k="askBeforeQuit" /></Row>
+      <Row title={t("settings.general.checkUpdates")} sub={t("settings.general.checkUpdatesSub")}>
         <Toggle k="checkUpdates" />
       </Row>
-      <Row title="Menu bar shows"><Seg k="menuBar" options={[["icon-time", "Icon & time"], ["icon", "Icon"], ["time", "Time"]]} /></Row>
-      <Row title="Language" sub="Nepali messages are coming later"><Seg k="language" options={[["en", "English"]]} /></Row>
+      <Row title={t("settings.general.menuBar")}>
+        <Seg k="menuBar" options={[["icon-time", t("settings.general.menuBarIconTime")], ["icon", t("settings.general.menuBarIcon")], ["time", t("settings.general.menuBarTime")]]} />
+      </Row>
+      <Row title={t("settings.general.language")} sub={t("settings.general.languageSub")}><Seg k="language" options={[["en", "English"]]} /></Row>
     </Card>
     <Shortcuts />
   </>);
 }
 
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+/** 1 → "1st", 3 → "3rd", 12 → "12th" (English's rule picks the form; a language with one form gives all four the same). */
+const ORDINAL_KEYS: Key[] = ["settings.breaks.ordinal.other", "settings.breaks.ordinal.one", "settings.breaks.ordinal.two", "settings.breaks.ordinal.few"];
+const ordinal = (n: number) =>
+  t(n % 100 >= 11 && n % 100 <= 13 ? "settings.breaks.ordinal.other" : ORDINAL_KEYS[n % 10] ?? "settings.breaks.ordinal.other", { n });
+
+/** ACC-1: the work-day buttons' one letter, by the settings' day names. */
+const DAY_LETTER_KEYS: Record<string, Key> = {
+  Mon: "settings.breaks.dayLetter.mon", Tue: "settings.breaks.dayLetter.tue", Wed: "settings.breaks.dayLetter.wed",
+  Thu: "settings.breaks.dayLetter.thu", Fri: "settings.breaks.dayLetter.fri", Sat: "settings.breaks.dayLetter.sat",
+  Sun: "settings.breaks.dayLetter.sun",
+};
 
 /** The running count, as the menu bar shows it (only what the Breaks page needs). */
 type Count = { phase: string; next: number; snoozed?: boolean };
@@ -96,8 +114,8 @@ function useSnoozedLine() {
   return () => {
     const c = count();
     if (!c?.snoozed || c.phase !== "working") return undefined;
-    const when = c.next >= 60 ? `${Math.ceil(c.next / 60)} min` : `${Math.max(0, c.next)} s`;
-    return `Next break in ${when} · snoozed`;
+    const when = c.next >= 60 ? t("time.min", { n: Math.ceil(c.next / 60) }) : t("time.s", { n: Math.max(0, c.next) });
+    return t("settings.breaks.snoozed", { time: when });
   };
 }
 
@@ -106,37 +124,37 @@ export function Breaks() {
   const snoozed = useSnoozedLine();
   return (<>
     <p class="summary">
-      Every <b>{spoken(settings().shortEverySecs ?? 1200)}</b> of screen time, a <b>{spoken(settings().shortForSecs ?? 20)}</b> eye break.
-      <Show when={settings().longOn}> Every <b>{ordinal(longEvery())}</b> one becomes a <b>{spoken(settings().longForSecs ?? 300)}</b> long break.</Show>
-      <Show when={!settings().longOn}> Long breaks (<b>{spoken(settings().longForSecs ?? 300)}</b>) only when you start one.</Show>
+      {rich(t("settings.breaks.summary"), { every: <b>{spoken(settings().shortEverySecs ?? 1200)}</b>, length: <b>{spoken(settings().shortForSecs ?? 20)}</b> })}
+      <Show when={settings().longOn}> {rich(t("settings.breaks.summaryLong"), { nth: <b>{ordinal(longEvery())}</b>, length: <b>{spoken(settings().longForSecs ?? 300)}</b> })}</Show>
+      <Show when={!settings().longOn}> {rich(t("settings.breaks.summaryLongOff"), { length: <b>{spoken(settings().longForSecs ?? 300)}</b> })}</Show>
     </p>
-    <Card title="Short break">
-      <Row title="Every" sub={snoozed() ?? "Of screen time"}><Duration k="shortEverySecs" units={[60, 3600]} /></Row>
-      <Row title="Lasts"><Duration k="shortForSecs" /></Row>
+    <Card title={t("settings.breaks.short")}>
+      <Row title={t("settings.breaks.every")} sub={snoozed() ?? t("settings.breaks.everySub")}><Duration k="shortEverySecs" units={[60, 3600]} /></Row>
+      <Row title={t("settings.breaks.lasts")}><Duration k="shortForSecs" /></Row>
     </Card>
-    <Card title="Long break">
-      <Row title="Scheduled long breaks" sub="Turn some scheduled breaks into a longer one to move around. You can always start a long break yourself from the menu bar."><Toggle k="longOn" /></Row>
-      <Row title="Every" dim={!settings().longOn}><Stepper k="longEvery" unit="breaks" disabled={!settings().longOn} /></Row>
-      <Row title="Lasts" sub={settings().longOn ? undefined : "For the long breaks you start yourself"}><Duration k="longForSecs" /></Row>
+    <Card title={t("settings.breaks.long")}>
+      <Row title={t("settings.breaks.longOn")} sub={t("settings.breaks.longOnSub")}><Toggle k="longOn" /></Row>
+      <Row title={t("settings.breaks.every")} dim={!settings().longOn}><Stepper k="longEvery" unit={t("settings.breaks.unitBreaks")} disabled={!settings().longOn} /></Row>
+      <Row title={t("settings.breaks.lasts")} sub={settings().longOn ? undefined : t("settings.breaks.longLastsSub")}><Duration k="longForSecs" /></Row>
     </Card>
     <YourBreaks />
-    <Card title="Work hours">
-      <Row title="Only during work hours" sub="Outside these hours sustau stays quiet"><Toggle k="workHours" /></Row>
-      <Row title="Days" dim={!settings().workHours}>
+    <Card title={t("settings.breaks.workHours")}>
+      <Row title={t("settings.breaks.workHoursOnly")} sub={t("settings.breaks.workHoursSub")}><Toggle k="workHours" /></Row>
+      <Row title={t("settings.breaks.days")} dim={!settings().workHours}>
         <div class="days">
           <For each={["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}>{(d) => {
             const on = () => (settings().workDays ?? []).includes(d);
-            return <button classList={{ on: on() }} aria-pressed={on()} aria-label={DAY_NAMES[d]} disabled={!settings().workHours}
-                           onClick={() => setSetting("workDays", on() ? settings().workDays.filter((x: string) => x !== d) : [...(settings().workDays ?? []), d])}>{d[0]}</button>;
+            return <button classList={{ on: on() }} aria-pressed={on()} aria-label={dayName(d)} disabled={!settings().workHours}
+                           onClick={() => setSetting("workDays", on() ? settings().workDays.filter((x: string) => x !== d) : [...(settings().workDays ?? []), d])}>{t(DAY_LETTER_KEYS[d])}</button>;
           }}</For>
         </div>
       </Row>
-      <Row title="From – to" dim={!settings().workHours}
-           sub={settings().workStart === settings().workEnd ? "Same time: all day on these days"
-             : settings().workEnd < settings().workStart ? "Ends the next morning (overnight hours)" : undefined}>
+      <Row title={t("settings.breaks.fromTo")} dim={!settings().workHours}
+           sub={settings().workStart === settings().workEnd ? t("settings.breaks.allDay")
+             : settings().workEnd < settings().workStart ? t("settings.breaks.overnight") : undefined}>
         <span class="times">
-          <TimeField k="workStart" label="From" disabled={!settings().workHours} /> to
-          <TimeField k="workEnd" label="To" disabled={!settings().workHours} />
+          <TimeField k="workStart" label={t("settings.breaks.from")} disabled={!settings().workHours} /> {t("settings.breaks.between")}
+          <TimeField k="workEnd" label={t("settings.breaks.to")} disabled={!settings().workHours} />
         </span>
       </Row>
     </Card>
@@ -148,59 +166,59 @@ export function Breaks() {
 function headsUpCap(): string | undefined {
   const lead = settings().headsUpLead ?? 60;
   const half = Math.floor((settings().shortEverySecs ?? 1200) / 2);
-  return lead > half ? `Up to half the break interval: ${spoken(half)} now` : undefined;
+  return lead > half ? t("settings.alerts.headsUpCap", { time: spoken(half) }) : undefined;
 }
 
 export function Alerts() {
-  const pops: [string, string, string][] = [
-    ["notSmart", "Smart pause notice", "smart"],
-    ["notKeepAwake", "Keep-awake warning", "keepawake"], ["notSnoozeLimit", "Snooze limit", "snoozelimit"],
-    ["notOvertime", "Overtime nudge", "overtime"],
+  const pops: [string, Key, string][] = [
+    ["notSmart", "settings.alerts.popSmart", "smart"],
+    ["notKeepAwake", "settings.alerts.popKeepAwake", "keepawake"], ["notSnoozeLimit", "settings.alerts.popSnoozeLimit", "snoozelimit"],
+    ["notOvertime", "settings.alerts.popOvertime", "overtime"],
   ];
   return (<>
-    <Card title="Before a break">
-      <Row title="Heads-up toast" sub="A glass card at the top of the screen with Start now and snooze">
-        <button class="link" onClick={() => preview("gallery:heads-up")}>Preview</button><Toggle k="headsUp" />
+    <Card title={t("settings.alerts.beforeBreak")}>
+      <Row title={t("settings.alerts.headsUp")} sub={t("settings.alerts.headsUpSub")}>
+        <button class="link" onClick={() => preview("gallery:heads-up")}>{t("settings.preview")}</button><Toggle k="headsUp" />
       </Row>
-      <Row title="Show it" dim={!settings().headsUp} sub={headsUpCap()}>
+      <Row title={t("settings.alerts.showIt")} dim={!settings().headsUp} sub={headsUpCap()}>
         <Duration k="headsUpLead" disabled={!settings().headsUp} units={[1, 60]} />
       </Row>
     </Card>
-    <Card title="Toast position">
+    <Card title={t("settings.alerts.toastPos")}>
       <div class="choices two">
-        <Choice k="toastPos" v="center" title="Top centre" sub="Right where you look"
+        <Choice k="toastPos" v="center" title={t("settings.alerts.topCentre")} sub={t("settings.alerts.topCentreSub")}
                 art={<div class="mini"><i class="tc" /></div>} />
-        <Choice k="toastPos" v="right" title="Top right" sub="Out of the way"
+        <Choice k="toastPos" v="right" title={t("settings.alerts.topRight")} sub={t("settings.alerts.topRightSub")}
                 art={<div class="mini"><i class="tr" /></div>} />
       </div>
     </Card>
-    <Card title="Last seconds">
+    <Card title={t("settings.alerts.lastSeconds")}>
       <div class="choices three">
-        <Choice k="finalStyle" v="orb" title="Centre orb" sub="The chautari builds itself, then ticks"
+        <Choice k="finalStyle" v="orb" title={t("settings.alerts.orb")} sub={t("settings.alerts.orbSub")}
                 art={<div class="mini"><span class="orbdot"><Mark /></span></div>} />
-        <Choice k="finalStyle" v="cursor" title="Cursor countdown" sub="5 · 4 · 3 next to the mouse"
-                art={<div class="mini"><span class="curdot">3</span></div>} />
-        <Choice k="finalStyle" v="off" title="None" sub="Straight to the break" art={<div class="mini" />} />
+        <Choice k="finalStyle" v="cursor" title={t("settings.alerts.cursor")} sub={t("settings.alerts.cursorSub", { countdown: num("5 · 4 · 3") })}
+                art={<div class="mini"><span class="curdot">{num(3)}</span></div>} />
+        <Choice k="finalStyle" v="off" title={t("settings.alerts.none")} sub={t("settings.alerts.noneSub")} art={<div class="mini" />} />
       </div>
-      <Row title="Show for" sub="Seconds before the break; with sounds on, each of the last five steps up to it"
+      <Row title={t("settings.alerts.showFor")} sub={t("settings.alerts.showForSub")}
            dim={settings().finalStyle === "off"}>
-        <Seg k="finalSecs" options={[[3, "3 s"], [5, "5 s"], [10, "10 s"]]} disabled={settings().finalStyle === "off"} />
+        <Seg k="finalSecs" options={[[3, t("time.s", { n: 3 })], [5, t("time.s", { n: 5 })], [10, t("time.s", { n: 10 })]]} disabled={settings().finalStyle === "off"} />
       </Row>
-      <Row title="Try the whole sequence" sub="A heads-up, your last-seconds style, then a 20 s break">
-        <button class="link" onClick={() => preview("demo")}>Run demo</button>
+      <Row title={t("settings.alerts.demo")} sub={t("settings.alerts.demoSub", { length: spoken(20) })}>
+        <button class="link" onClick={() => preview("demo")}>{t("settings.alerts.runDemo")}</button>
       </Row>
     </Card>
-    <Card title="When you come back">
-      <Row title="Welcome back toast" sub="“You were away 12 min” · Fresh start or Keep going; no answer in 20 s keeps the fresh start">
-        <button class="link" onClick={() => preview("gallery:welcome")}>Preview</button><Toggle k="notWelcome" />
+    <Card title={t("settings.alerts.comeBack")}>
+      <Row title={t("settings.alerts.welcome")} sub={t("settings.alerts.welcomeSub", { away: spoken(720), wait: spoken(20) })}>
+        <button class="link" onClick={() => preview("gallery:welcome")}>{t("settings.preview")}</button><Toggle k="notWelcome" />
       </Row>
-      <Row title="Fresh start after" sub="Away this long counts as a break and starts a new session (never less than 3 short breaks)">
+      <Row title={t("settings.alerts.freshAfter")} sub={t("settings.alerts.freshAfterSub", { n: 3 })}>
         <Duration k="freshAfterSecs" units={[60]} />
       </Row>
     </Card>
-    <Card title="Pop-ups">
-      <For each={pops}>{([k, t, g]) => (
-        <Row title={t}><button class="link" onClick={() => preview(`gallery:${g}`)}>Preview</button><Toggle k={k} /></Row>
+    <Card title={t("settings.alerts.popUps")}>
+      <For each={pops}>{([k, title, g]) => (
+        <Row title={t(title)}><button class="link" onClick={() => preview(`gallery:${g}`)}>{t("settings.preview")}</button><Toggle k={k} /></Row>
       )}</For>
     </Card>
   </>);
@@ -210,39 +228,41 @@ export function Screen() {
   const [kind, setKind] = createSignal<"short" | "long">("short");
   const [draft, setDraft] = createSignal("");
   const key = () => (kind() === "short" ? "messagesShort" : "messagesLong");
-  const list = (): string[] => settings()[key()] ?? MESSAGES[kind()];
+  const list = (): string[] => settings()[key()] ?? MESSAGES[kind()]();
   const add = () => { if (draft().trim()) { setSetting(key(), [...list(), draft().trim()]); setDraft(""); } };
   return (<>
-    <Card title="Background">
-      <Row title="See the break screen" sub="A short break with your settings, on every display">
-        <button class="link" onClick={() => preview("gallery:break")}>Preview</button>
+    <Card title={t("settings.breakScreen.background")}>
+      <Row title={t("settings.breakScreen.see")} sub={t("settings.breakScreen.seeSub")}>
+        <button class="link" onClick={() => preview("gallery:break")}>{t("settings.preview")}</button>
       </Row>
       <div class="choices three">
-        <Choice k="background" v="frosted" title="Frosted glass" sub="Your screen, softly blurred" art={<div class="bg frosted" />} />
-        <Choice k="background" v="wallpaper" title="Wallpaper" sub="Blurred desktop picture" art={<div class="bg wall" />} />
-        <Choice k="background" v="dusk" title="Dusk" sub="Calm colour gradient" art={<div class="bg dusk" />} />
+        <Choice k="background" v="frosted" title={t("settings.breakScreen.frosted")} sub={t("settings.breakScreen.frostedSub")} art={<div class="bg frosted" />} />
+        <Choice k="background" v="wallpaper" title={t("settings.breakScreen.wallpaper")} sub={t("settings.breakScreen.wallpaperSub")} art={<div class="bg wall" />} />
+        <Choice k="background" v="dusk" title={t("settings.breakScreen.dusk")} sub={t("settings.breakScreen.duskSub")} art={<div class="bg dusk" />} />
       </div>
     </Card>
     <Card>
-      <Row title="Lock screen button" sub="Lock your Mac from the break screen; the break keeps counting"><Toggle k="lockButton" /></Row>
-      <Row title="Show battery" sub="Beside the clock on the break screen, while on battery or charging"><Toggle k="showBattery" /></Row>
-      <Row title="Wait for Done" sub="When time is up, keep the break open and count overtime until you press Done"><Toggle k="waitForDone" /></Row>
-      <Row title="Keep Mac awake"><Seg k="keepAwake" options={[["never", "Never"], ["long", "Long breaks"], ["always", "Always"]]} /></Row>
+      <Row title={t("settings.breakScreen.lockButton")} sub={t("settings.breakScreen.lockButtonSub")}><Toggle k="lockButton" /></Row>
+      <Row title={t("settings.breakScreen.showBattery")} sub={t("settings.breakScreen.showBatterySub")}><Toggle k="showBattery" /></Row>
+      <Row title={t("settings.breakScreen.waitForDone")} sub={t("settings.breakScreen.waitForDoneSub")}><Toggle k="waitForDone" /></Row>
+      <Row title={t("settings.breakScreen.keepAwake")}>
+        <Seg k="keepAwake" options={[["never", t("settings.never")], ["long", t("settings.breakScreen.keepAwakeLong")], ["always", t("settings.breakScreen.keepAwakeAlways")]]} />
+      </Row>
     </Card>
-    <Card title="Messages">
+    <Card title={t("settings.breakScreen.messages")}>
       <div class="tabs">
-        <button classList={{ on: kind() === "short" }} aria-pressed={kind() === "short"} onClick={() => setKind("short")}>Short break</button>
-        <button classList={{ on: kind() === "long" }} aria-pressed={kind() === "long"} onClick={() => setKind("long")}>Long break</button>
+        <button classList={{ on: kind() === "short" }} aria-pressed={kind() === "short"} onClick={() => setKind("short")}>{t("settings.breaks.short")}</button>
+        <button classList={{ on: kind() === "long" }} aria-pressed={kind() === "long"} onClick={() => setKind("long")}>{t("settings.breaks.long")}</button>
       </div>
       <ul class="msgs">
         <For each={list()}>{(m, i) => (
-          <li><span>{m}</span><button class="x" title="Remove" aria-label={`Remove “${m}”`} onClick={() => setSetting(key(), list().filter((_, j) => j !== i()))}><Icon name="x" /></button></li>
+          <li><span>{m}</span><button class="x" title={t("settings.breakScreen.remove")} aria-label={t("settings.breakScreen.removeMessage", { message: m })} onClick={() => setSetting(key(), list().filter((_, j) => j !== i()))}><Icon name="x" /></button></li>
         )}</For>
       </ul>
       <div class="addmsg">
-        <input placeholder="Add your own message…" aria-label="Your own message" value={draft()} onInput={(e) => setDraft(e.currentTarget.value)}
+        <input placeholder={t("settings.breakScreen.addPlaceholder")} aria-label={t("settings.breakScreen.ownMessage")} value={draft()} onInput={(e) => setDraft(e.currentTarget.value)}
                onKeyDown={(e) => e.key === "Enter" && add()} />
-        <button onClick={add} aria-label="Add the message"><Icon name="plus" /></button>
+        <button onClick={add} aria-label={t("settings.breakScreen.addMessage")}><Icon name="plus" /></button>
       </div>
     </Card>
   </>);
@@ -252,48 +272,52 @@ export function Smart() {
   const on = (k: string) => !!settings()[k];
   const live = () => {
     const h = smart().holds;
-    if (h.length) return `Holding · ${h.join(", ")}`;
+    if (h.length) return t("settings.smart.holding", { holds: h.join(", ") });
     const m = mic();
-    return m.active ? `Mic in use${m.apps.length ? ` · ${m.apps.join(", ")}` : ""}` : "Nothing holding breaks right now";
+    if (!m.active) return t("settings.smart.nothingHolding");
+    return m.apps.length ? t("settings.smart.micInUseApps", { apps: m.apps.join(", ") }) : t("settings.smart.micInUse");
   };
   const after = () => {
     const c = Number(settings().smartCooldownSecs ?? 60);
-    return c === 0 ? "as soon as it ends" : `${spoken(c)} after`;
+    return c === 0 ? t("settings.smart.afterNow") : t("settings.smart.after", { time: spoken(c) });
   };
   const noticeOff = (): string[] => settings().smartNoticeOff ?? [];
   return (<>
-    <p class="summary">Breaks wait while you're <b>in a call</b>, <b>watching video</b> or <b>in a fullscreen app</b>, then pick up again {after()}.
-      Time in a call or a video counts as screen time, even without typing.
+    <p class="summary">
+      {rich(t("settings.smart.summary"), {
+        call: <b>{t("settings.smart.inCall")}</b>, video: <b>{t("settings.smart.watchingVideo")}</b>,
+        fullscreen: <b>{t("settings.smart.inFullscreen")}</b>, after: after(),
+      })}
       <span class="live" classList={{ on: smart().holds.length > 0 || mic().active }}><Icon name="mic" />{live()}</span>
     </p>
-    <Card title="Calls and meetings">
-      <Row title="Microphone in use" sub="Any app recording, named per app"><Toggle k="smartMic" /></Row>
-      <Row title="Ignore virtual microphones" sub="BlackHole, Loopback and other virtual or combined devices that can stay on without a call" dim={!on("smartMic")}>
+    <Card title={t("settings.smart.calls")}>
+      <Row title={t("hold.microphone")} sub={t("settings.smart.micSub")}><Toggle k="smartMic" /></Row>
+      <Row title={t("settings.smart.ignoreVirtual")} sub={t("settings.smart.ignoreVirtualSub")} dim={!on("smartMic")}>
         <Toggle k="smartIgnoreVirtual" disabled={!on("smartMic")} />
       </Row>
-      <AppList k="smartMicExclude" title="Never for these apps" sub="Their microphone use doesn't hold breaks (dictation, always-listening apps)"
-               offer={() => smart().seen.mic} offerLabel="Used the microphone" disabled={!on("smartMic")} />
-      <Row title="Camera in use" sub="Any app using a camera"><Toggle k="smartCamera" /></Row>
+      <AppList k="smartMicExclude" title={t("settings.smart.neverForApps")} sub={t("settings.smart.micExcludeSub")}
+               offer={() => smart().seen.mic} offerLabel={t("settings.smart.usedMic")} disabled={!on("smartMic")} />
+      <Row title={t("hold.camera")} sub={t("settings.smart.cameraSub")}><Toggle k="smartCamera" /></Row>
     </Card>
-    <Card title="Video and full screen">
-      <Row title="Watching video" sub="An app keeping the display awake to play media"><Toggle k="smartVideo" /></Row>
-      <Row title="Which video" sub="Video in the app in front, or video anywhere (behind other windows too)" dim={!on("smartVideo")}>
-        <Seg k="smartVideoMode" disabled={!on("smartVideo")} options={[["frontmost", "In front"], ["any", "Any app"]]} />
+    <Card title={t("settings.smart.videoCard")}>
+      <Row title={t("settings.smart.video")} sub={t("settings.smart.videoSub")}><Toggle k="smartVideo" /></Row>
+      <Row title={t("settings.smart.whichVideo")} sub={t("settings.smart.whichVideoSub")} dim={!on("smartVideo")}>
+        <Seg k="smartVideoMode" disabled={!on("smartVideo")} options={[["frontmost", t("settings.smart.inFront")], ["any", t("settings.smart.anyApp")]]} />
       </Row>
-      <AppList k="smartVideoExclude" title="Never for these apps" sub="Their video doesn't hold breaks"
-               offer={() => smart().seen.video} offerLabel="Played video" disabled={!on("smartVideo")} />
-      <Row title="Fullscreen apps" sub="Games, presentations and other windows covering the screen"><Toggle k="smartFullscreen" /></Row>
+      <AppList k="smartVideoExclude" title={t("settings.smart.neverForApps")} sub={t("settings.smart.videoExcludeSub")}
+               offer={() => smart().seen.video} offerLabel={t("settings.smart.playedVideo")} disabled={!on("smartVideo")} />
+      <Row title={t("settings.smart.fullscreenApps")} sub={t("settings.smart.fullscreenSub")}><Toggle k="smartFullscreen" /></Row>
     </Card>
     <ChosenApps />
-    <Card title="Timing">
-      <Row title="Let me finish typing" sub="Wait up to 30 s while you're typing or dragging"><Toggle k="typingDelay" /></Row>
-      <Row title="Then wait" sub="Once nothing holds breaks, the break comes this long after; the heads-up shows meanwhile">
+    <Card title={t("settings.smart.timing")}>
+      <Row title={t("settings.smart.typing")} sub={t("settings.smart.typingSub", { time: spoken(30) })}><Toggle k="typingDelay" /></Row>
+      <Row title={t("settings.smart.thenWait")} sub={t("settings.smart.thenWaitSub")}>
         <Duration k="smartCooldownSecs" units={[1, 60]} />
       </Row>
-      <Row title="Hold for at most" sub="After this long the break shows anyway (0 = as long as it takes)"><Duration k="maxHoldSecs" units={[60, 3600]} /></Row>
+      <Row title={t("settings.smart.maxHold")} sub={t("settings.smart.maxHoldSub", { n: 0 })}><Duration k="maxHoldSecs" units={[60, 3600]} /></Row>
       <Show when={noticeOff().length}>
-        <Row title="Notice turned off" sub={`No "Breaks paused" notice for ${noticeOff().map((k) => HOLD_NAMES[k] ?? k).join(", ")}`}>
-          <button class="link small" onClick={() => setSetting("smartNoticeOff", [])}>Show again</button>
+        <Row title={t("settings.smart.noticeOff")} sub={t("settings.smart.noticeOffSub", { kinds: noticeOff().map((k) => (HOLD_NAMES[k] ? t(HOLD_NAMES[k]) : k)).join(", ") })}>
+          <button class="link small" onClick={() => setSetting("smartNoticeOff", [])}>{t("settings.smart.showAgain")}</button>
         </Row>
       </Show>
     </Card>
@@ -301,7 +325,10 @@ export function Smart() {
 }
 
 /** The kinds of hold, as the "notice turned off" row names them. */
-const HOLD_NAMES: Record<string, string> = { microphone: "calls", camera: "the camera", video: "video", fullscreen: "full screen", app: "your apps" };
+const HOLD_NAMES: Record<string, Key> = {
+  microphone: "settings.smart.holdName.microphone", camera: "settings.smart.holdName.camera", video: "settings.smart.holdName.video",
+  fullscreen: "settings.smart.holdName.fullscreen", app: "settings.smart.holdName.app",
+};
 
 /** An app's name: the one macOS gives it now (open, or seen this session), else its bundle ID. */
 const appName = (id: string): string =>
@@ -328,7 +355,7 @@ function AddApp(p: { taken: string[]; offer: AppRef[]; offerLabel: string; add: 
   onMount(() => { document.addEventListener("mousedown", outside); onCleanup(() => document.removeEventListener("mousedown", outside)); });
   return (
     <div class="addapp" ref={box} onKeyDown={onKey}>
-      <button class="link" disabled={p.disabled} onClick={() => setOpen(!open())}><Icon name="plus" />Add an app</button>
+      <button class="link" disabled={p.disabled} onClick={() => setOpen(!open())}><Icon name="plus" />{t("settings.smart.addApp")}</button>
       <Show when={open()}>
         <div class="appmenu" role="menu">
           <Show when={seen().length}>
@@ -336,10 +363,10 @@ function AddApp(p: { taken: string[]; offer: AppRef[]; offerLabel: string; add: 
             <For each={seen()}>{(a) => <button role="menuitem" onClick={() => pick(a)}>{a.name}</button>}</For>
           </Show>
           <Show when={running().length}>
-            <p class="ah">Open now</p>
+            <p class="ah">{t("settings.smart.openNow")}</p>
             <For each={running()}>{(a) => <button role="menuitem" onClick={() => pick(a)}>{a.name}</button>}</For>
           </Show>
-          <button role="menuitem" class="choose" onClick={choose}>Choose…</button>
+          <button role="menuitem" class="choose" onClick={choose}>{t("settings.smart.choose")}</button>
         </div>
       </Show>
     </div>
@@ -356,7 +383,7 @@ function AppList(p: { k: string; title: string; sub: string; offer: () => AppRef
         <ul class="appchips">
           <For each={ids()}>{(id) => (
             <li title={id}>{appName(id)}
-              <button aria-label={`Remove ${appName(id)}`} disabled={p.disabled}
+              <button aria-label={t("settings.smart.removeApp", { app: appName(id) })} disabled={p.disabled}
                       onClick={() => setSetting(p.k, ids().filter((x) => x !== id))}><Icon name="x" /></button>
             </li>
           )}</For>
@@ -379,16 +406,17 @@ function ChosenApps() {
     set: (m: ChosenApp["mode"]) => save(apps().map((a) => (a.id === id ? { ...a, mode: m } : a))),
   });
   return (
-    <Card title="Your apps">
-      <p class="cardnote">Breaks also wait while one of these is open, in front, or in front and full screen.</p>
+    <Card title={t("settings.smart.yourApps")}>
+      <p class="cardnote">{t("settings.smart.yourAppsNote")}</p>
       <Show when={apps().length}>
         <ul class="types apps">
           <For each={apps()}>{(a) => (
             <li>
               <span class="tic"><Icon name="sparkle" /></span>
               <span class="ttxt"><span class="t">{appName(a.id)}</span><span class="s">{a.id}</span></span>
-              <Seg bind={mode(a.id)} label={`Breaks wait while ${appName(a.id)} is`} options={[["running", "Open"], ["frontmost", "In front"], ["fullscreen", "Full screen"]]} />
-              <button class="tdel" title={`Remove ${appName(a.id)}`} onClick={() => save(apps().filter((x) => x.id !== a.id))}><Icon name="trash" /></button>
+              <Seg bind={mode(a.id)} label={t("settings.smart.waitWhile", { app: appName(a.id) })}
+                   options={[["running", t("settings.smart.modeOpen")], ["frontmost", t("settings.smart.inFront")], ["fullscreen", t("settings.smart.modeFullscreen")]]} />
+              <button class="tdel" title={t("settings.smart.removeApp", { app: appName(a.id) })} onClick={() => save(apps().filter((x) => x.id !== a.id))}><Icon name="trash" /></button>
             </li>
           )}</For>
         </ul>
@@ -401,31 +429,30 @@ function ChosenApps() {
 export function Discipline() {
   const st = () => settings().strictness;
   return (<>
-    <Card title="How firm should breaks be?">
+    <Card title={t("settings.discipline.howFirm")}>
       <div class="choices three">
-        <Choice k="strictness" v="relaxed" title="Relaxed" sub="Skip any time" art={<div class="mini"><span class="pill">Skip</span></div>} />
-        <Choice k="strictness" v="balanced" title="Balanced" sub="Skip after a short hold" art={<div class="mini"><span class="pill ring">Skip in 5s</span></div>} />
-        <Choice k="strictness" v="strict" title="Strict" sub="No skipping" art={<div class="mini"><span class="pill off">Locked</span></div>} />
+        <Choice k="strictness" v="relaxed" title={t("settings.discipline.relaxed")} sub={t("settings.discipline.relaxedSub")} art={<div class="mini"><span class="pill">{t("break.skip")}</span></div>} />
+        <Choice k="strictness" v="balanced" title={t("settings.discipline.balanced")} sub={t("settings.discipline.balancedSub")} art={<div class="mini"><span class="pill ring">{t("break.skipIn", { secs: 5 })}</span></div>} />
+        <Choice k="strictness" v="strict" title={t("settings.discipline.strict")} sub={t("settings.discipline.strictSub")} art={<div class="mini"><span class="pill off">{t("settings.discipline.locked")}</span></div>} />
       </div>
-      <Row title="Skip unlocks after" sub="Gives you a moment to actually look away" dim={st() !== "balanced"}>
-        <Slider k="skipHold" min={0} max={10} unit=" s" disabled={st() !== "balanced"} />
+      <Row title={t("settings.discipline.skipUnlocks")} sub={t("settings.discipline.skipUnlocksSub")} dim={st() !== "balanced"}>
+        <Slider k="skipHold" min={0} max={10} unit={t("settings.discipline.secondsUnit")} disabled={st() !== "balanced"} />
       </Row>
-      <Row title="Esc Esc on the break screen" dim={st() === "strict"}>
-        <Seg k="escEsc" disabled={st() === "strict"} options={[["skip", "Skips"], ["snooze", "Snoozes"], ["nothing", "Nothing"]]} />
+      <Row title={t("settings.discipline.escEsc")} dim={st() === "strict"}>
+        <Seg k="escEsc" disabled={st() === "strict"} options={[["skip", t("settings.discipline.skips")], ["snooze", t("settings.discipline.snoozes")], ["nothing", t("settings.discipline.nothing")]]} />
       </Row>
     </Card>
-    <Card title="Ending a break early">
-      <Row title="End break on long breaks" sub={settings().endLongAfter
-             ? `Shows once ${settings().endLongAfter}% of the break has passed, in place of Skip; counts as taken`
-             : "Long breaks run their full length (Skip still follows the setting above)"}>
-        <Seg k="endLongAfter" options={[[50, "After 50%"], [80, "After 80%"], [0, "Never"]]} />
+    <Card title={t("settings.discipline.endEarly")}>
+      <Row title={t("settings.discipline.endLong")} sub={settings().endLongAfter
+             ? t("settings.discipline.endLongSub", { pct: Number(settings().endLongAfter) })
+             : t("settings.discipline.endLongNever")}>
+        <Seg k="endLongAfter" options={[[50, t("settings.discipline.afterPct", { pct: 50 })], [80, t("settings.discipline.afterPct", { pct: 80 })], [0, t("settings.never")]]} />
       </Row>
-      <p class="rownote">Short breaks never end early: twenty seconds is the whole point. Your own breaks (Lunch, Walk…)
-        can always be ended, whatever the strictness.</p>
+      <p class="rownote">{t("settings.discipline.shortNote")}</p>
     </Card>
-    <Card title="Snooze limits">
-      <Row title="Per day" sub="0 = no limit"><Stepper k="snoozePerDay" unit="snoozes" /></Row>
-      <Row title="In a row" sub="Resets after a completed break · 0 = no limit"><Stepper k="snoozePerSession" unit="snoozes" /></Row>
+    <Card title={t("settings.discipline.snoozeLimits")}>
+      <Row title={t("settings.discipline.perDay")} sub={t("settings.discipline.noLimit", { n: 0 })}><Stepper k="snoozePerDay" unit={t("settings.discipline.unitSnoozes")} /></Row>
+      <Row title={t("settings.discipline.inARow")} sub={t("settings.discipline.inARowSub", { n: 0 })}><Stepper k="snoozePerSession" unit={t("settings.discipline.unitSnoozes")} /></Row>
     </Card>
   </>);
 }
@@ -449,15 +476,17 @@ function Updates() {
     <div class="updates">
       <p class="update-state" role="status">
         <Switch>
-          <Match when={u().state === "checking"}>Checking…</Match>
-          <Match when={u().state === "current"}>You're up to date</Match>
+          <Match when={u().state === "checking"}>{t("settings.about.checking")}</Match>
+          <Match when={u().state === "current"}>{t("settings.about.upToDate")}</Match>
           <Match when={u().state === "newer"}>
-            sustau {u().version} is out · <button class="link" onClick={() => invoke("open_link", { name: "latest" })}>What's new</button>
+            {rich(t("settings.about.newer", { version: u().version ?? "" }), {
+              link: <button class="link" onClick={() => invoke("open_link", { name: "latest" })}>{t("link.latest")}</button>,
+            })}
           </Match>
-          <Match when={u().state === "failed"}>Couldn't check</Match>
+          <Match when={u().state === "failed"}>{t("settings.about.failed")}</Match>
         </Switch>
       </p>
-      <button class="ghost" disabled={u().state === "checking"} onClick={() => invoke("check_updates")}>Check for updates</button>
+      <button class="ghost" disabled={u().state === "checking"} onClick={() => invoke("check_updates")}>{t("settings.general.checkUpdates")}</button>
     </div>
   );
 }
@@ -470,13 +499,13 @@ export function About() {
       <Mark class="big" progress={1} />
       <h2 class="deva">सुस्ताउ</h2>
       <p class="latin">sustau</p>
-      <p class="s">"Take a breather." Named after the chautari, the stone resting place under a pipal tree where travellers put down their load.</p>
+      <p class="s">{t("settings.about.quote")}</p>
       <Show when={info()}>
         {(i) => (
           <>
-            <p class="version">Version {i().version}</p>
+            <p class="version">{t("settings.about.version", { version: i().version })}</p>
             <Updates />
-            <div class="about-links" role="group" aria-label="Help">
+            <div class="about-links" role="group" aria-label={t("settings.about.help")}>
               <For each={i().links}>
                 {(l) => <button class="link" onClick={() => invoke("open_link", { name: l.name })}>{l.label}</button>}
               </For>
@@ -485,7 +514,7 @@ export function About() {
           </>
         )}
       </Show>
-      <p class="tiny credits">Tauri 2 · SolidJS · Swift · Fonts: SF Pro (system), Instrument Serif, Tiro Devanagari (SIL OFL)</p>
+      <p class="tiny credits">{t("settings.about.credits")}</p>
     </div>
   );
 }

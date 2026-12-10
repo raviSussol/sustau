@@ -21,6 +21,7 @@ error when there is none (HIS-9).
 | `debug_state` | — | engine phase, inputs, last log lines | Debug page |
 | `choose_app` | — | `{id, name}` (bundle ID and name) or `null` | *Choose…* on Smart Pause lists (an open panel) |
 | `get_display` | — | `{reduceTransparency, increaseContrast, reduceMotion}` | every surface as it loads (ACC-3/4/5) |
+| `get_language` | — | `{lang: en \| ne, digits: latin \| deva}`, the language in use ([languages](languages.md)) | every surface as it loads (APP-11) |
 | `announce` | `text` | — | VoiceOver says it (ACC-1): a toast as it appears, a break as it starts; the same words twice within 2 s are said once |
 
 ## Settings

@@ -6,6 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
+use sustau_core::i18n::{Arg, t};
 use sustau_core::settings::{CustomSound, MAX_SOUND_BYTES, MAX_SOUND_MS, SOUND_EXTS, SoundTheme};
 use sustau_platform::platform;
 use tauri::{AppHandle, Manager};
@@ -22,8 +23,15 @@ pub fn dir(app: &AppHandle) -> Option<PathBuf> {
 /// Pick a file for a moment of one of your themes, then use it. `Ok(None)` when the picker was cancelled.
 #[tauri::command]
 pub async fn choose_sound(app: AppHandle, theme: String, slot: String) -> Result<Option<Value>, String> {
-    let Some(path) =
-        tauri::async_runtime::spawn_blocking(|| platform().choose_sound_file()).await.map_err(|e| e.to_string())?
+    let lang = app.state::<AppState>().lang();
+    let words = json!({
+        "title": t(lang, "chooser.sound.title", &[]),
+        "prompt": t(lang, "chooser.sound.prompt", &[]),
+        "message": t(lang, "chooser.sound.message", &[]),
+    });
+    let Some(path) = tauri::async_runtime::spawn_blocking(move || platform().choose_sound_file(&words))
+        .await
+        .map_err(|e| e.to_string())?
     else {
         return Ok(None);
     };
@@ -57,31 +65,39 @@ pub fn match_sound(app: AppHandle, theme: String, slot: String, on: bool) -> Res
 /// Change one of your themes and save them all (then tidy the files).
 fn edit(app: &AppHandle, id: &str, change: impl FnOnce(&mut SoundTheme) -> Result<(), String>) -> Result<(), String> {
     let mut list = app.state::<AppState>().settings().sound_themes.clone();
-    let t = list.iter_mut().find(|t| t.id == id).ok_or("that theme is gone")?;
+    let lang = app.state::<AppState>().lang();
+    let t = list.iter_mut().find(|t| t.id == id).ok_or_else(|| t(lang, "sound.themeGone", &[]))?;
     change(t)?;
     apply_setting(app, "soundThemes", json!(list))
 }
 
 pub fn import(app: &AppHandle, theme: &str, slot: &str, path: &Path) -> Result<Value, String> {
+    let lang = app.state::<AppState>().lang();
+    let say = |key: &'static str| t(lang, key, &[]);
     if !app.state::<AppState>().settings().sound_themes.iter().any(|t| t.id == theme) {
-        return Err("that theme is gone".into());
+        return Err(say("sound.themeGone"));
     }
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
     if !SOUND_EXTS.contains(&ext.as_str()) {
-        return Err("That isn't a sound file sustau can use: pick a WAV, AIFF, CAF, MP3, M4A or AAC".into());
+        return Err(say("sound.notSound"));
     }
-    let size = std::fs::metadata(path).map_err(|_| "sustau can't open that file")?.len();
+    let size = std::fs::metadata(path).map_err(|_| say("sound.cantOpen"))?.len();
     if size > MAX_SOUND_BYTES {
-        return Err(format!("That file is {:.1} MB; pick one up to 5 MB", size as f64 / 1_048_576.0));
+        let mb = format!("{:.1}", size as f64 / 1_048_576.0);
+        return Err(t(lang, "sound.tooBig", &[("mb", Arg::Figures(mb))]));
     }
-    let bytes = std::fs::read(path).map_err(|_| "sustau can't open that file")?;
-    let probe = platform().probe_sound(&path.to_string_lossy()).ok_or("sustau can't measure sounds here")?;
-    if let Some(e) = probe["error"].as_str() {
-        return Err(e.to_string());
+    let bytes = std::fs::read(path).map_err(|_| say("sound.cantOpen"))?;
+    let probe = platform().probe_sound(&path.to_string_lossy()).ok_or_else(|| say("sound.cantMeasure"))?;
+    // the native layer answers a code; it shows no words of its own
+    match probe["error"].as_str() {
+        Some("no-sound") => return Err(say("sound.noSound")),
+        Some(_) => return Err(say("sound.unplayable")),
+        None => {}
     }
     let ms = probe["ms"].as_u64().unwrap_or(0) as u32;
     if ms > MAX_SOUND_MS {
-        return Err(format!("That sound is {} s long; pick one up to {} s", ms.div_ceil(1000), MAX_SOUND_MS / 1000));
+        let args = [("secs", ms.div_ceil(1000).into()), ("max", (MAX_SOUND_MS / 1000).into())];
+        return Err(t(lang, "sound.tooLong", &args));
     }
     let name: String = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let sound = CustomSound {
@@ -92,7 +108,7 @@ pub fn import(app: &AppHandle, theme: &str, slot: &str, path: &Path) -> Result<V
         peak_db: probe["peakDb"].as_f64().unwrap_or(-1.0),
         matched: true,
     };
-    let dir = dir(app).ok_or("no data folder")?;
+    let dir = dir(app).ok_or_else(|| say("sound.noFolder"))?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let to = dir.join(&sound.file);
     if !to.exists() {

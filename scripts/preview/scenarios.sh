@@ -1,6 +1,8 @@
 #!/bin/bash
 # Render surfaces to PNG for design review, without running the app:
 #   scripts/preview/scenarios.sh <out-dir> [only]      (build the UI first: npm run vite:build)
+#   PREVIEW_LANG=qps scripts/preview/scenarios.sh <out-dir>   in the test language: each view also lists the text it
+#   shows unmarked, which the catalogues left out (APP-11 AC8). Text from fixtures (names, apps) is English on purpose.
 # Each view loads in an offscreen WKWebView with a mocked Tauri runtime (mock.js + fixtures.js).
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; DIST="$HERE/../../dist"; OUT="${1:-$HERE/out}"; ONLY="$2"; mkdir -p "$OUT"
@@ -10,7 +12,7 @@ python3 -m http.server $PORT --directory "$DIST" >/dev/null 2>&1 & SRV=$!; trap 
 GLASS="radial-gradient(120% 120% at 20% 0%, #3b4a6b, #2a2633 70%)"
 DESK="linear-gradient(135deg, #5d6f8c, #8b7d74 60%, #4b5466)"
 WIN="linear-gradient(#14182c,#14182c)"
-snap() { [ -n "$ONLY" ] && [ "$ONLY" != "$1" ] && return 0; echo "$3" > "$OUT/$1.js"; swift "$HERE/snap.swift" "http://localhost:$PORT/?view=$2" "$4" "$5" "$OUT/$1.png" "$OUT/$1.js" "$6"; }
+snap() { [ -n "$ONLY" ] && [ "$ONLY" != "$1" ] && return 0; echo "$3" > "$OUT/$1.js"; swift "$HERE/snap.swift" "http://localhost:$PORT/?view=$2${PREVIEW_LANG:+&lang=$PREVIEW_LANG}" "$4" "$5" "$OUT/$1.png" "$OUT/$1.js" "$6"; }
 STATUS='__emit("status",{phase:"working",next:278,nextLong:false,held:null,paused:0,breakLeft:null,snoozesLeft:2,worked:2820,breaks:3,interval:1200,breakFor:20,longFor:300});'
 snap panel panel "$STATUS" 340 452 "$GLASS"
 # your breaks (TYP-2/3/9): Break now ▸ open, Custom…, the ready row, one of your breaks running
@@ -121,10 +123,10 @@ snap main-sounds-sheet-error "main&page=sounds" "$(CLICK '.choice.mine .edit') s
 snap main-check-ins-sheet "main&page=check-ins" "$(CLICK '.types li:nth-child(3) .trow')" 940 660 "$WIN"
 snap main-breaks-sheet-short "main&page=breaks" "$(CLICK '.types .trow')" 820 480 "$WIN"
 # Data & privacy (HIS-6): Delete all asks first
-DELALL="setTimeout(() => [...document.querySelectorAll('.card .link')].find((b) => b.textContent.startsWith('Delete all')).click(), 300);"
+DELALL="setTimeout(() => [...document.querySelectorAll('.card .link')].find((b) => b.textContent.includes('Delete all')).click(), 300);"
 snap main-data-delete "main&page=data" "$DELALL" 940 660 "$WIN"
 # Keep history for: a shorter time that would delete days asks first
-snap main-data-keep "main&page=data" "window.__MOCK__.history_days_before = {days: 4, from: \"2026-09-06\"}; setTimeout(() => [...document.querySelectorAll('.seg button')].find((b) => b.textContent === '3 months').click(), 300);" 940 660 "$WIN"
+snap main-data-keep "main&page=data" "window.__MOCK__.history_days_before = {days: 4, from: \"2026-09-06\"}; setTimeout(() => [...document.querySelectorAll('.seg button')].find((b) => b.textContent.includes('3 months')).click(), 300);" 940 660 "$WIN"
 # HIS-9: the history file couldn't be used at launch: the toast, then Data & privacy (the page reads data_info as it
 # opens, so these start on Today, swap the answer and go to it)
 HDIR='/Users/you/Library/Application Support/local.sustau'

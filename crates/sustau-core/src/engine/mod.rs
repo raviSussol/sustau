@@ -38,6 +38,7 @@ use serde::{Deserialize, Serialize};
 
 pub use crate::history::Record;
 use crate::history::{BreakKind, Event, HoldReason, Outcome, OwnBreak, Segment};
+use crate::i18n::Text;
 use crate::settings::{HoldKind, Settings};
 use crate::smart::AppRef;
 use crate::sound::Cue;
@@ -135,29 +136,29 @@ impl Hold {
         }
     }
 
-    /// "Microphone in use · Zoom" (SMP-9).
-    pub fn label(&self) -> String {
-        let what = match self {
-            Hold::Microphone(_) => "Microphone in use",
-            Hold::Camera(_) => "Camera in use",
-            Hold::Video(_) => "Video playing",
-            Hold::Fullscreen(_) => "Full screen",
-            Hold::App(_) => "Focus app",
-        };
+    /// "Microphone in use · Zoom" (SMP-9), to be put into words (APP-11).
+    pub fn label(&self) -> Text {
+        let what = Text::new(match self {
+            Hold::Microphone(_) => "hold.microphone",
+            Hold::Camera(_) => "hold.camera",
+            Hold::Video(_) => "hold.video",
+            Hold::Fullscreen(_) => "hold.fullscreen",
+            Hold::App(_) => "hold.app",
+        });
         match self.app() {
-            Some(a) => format!("{what} · {}", a.name),
-            None => what.to_string(),
+            Some(a) => Text::new("hold.withApp").arg("what", what).arg("app", a.name.as_str()),
+            None => what,
         }
     }
 
     /// NOT-3's title: "Breaks paused during your call".
-    pub fn notice(&self) -> String {
-        match self {
-            Hold::Microphone(_) | Hold::Camera(_) => "Breaks paused during your call".into(),
-            Hold::Video(_) => "Breaks paused while you watch".into(),
+    pub fn notice(&self) -> Text {
+        Text::new(match self {
+            Hold::Microphone(_) | Hold::Camera(_) => "hold.notice.call",
+            Hold::Video(_) => "hold.notice.video",
             // (the heading names the app: "Full screen · Keynote"; a toast's title never wraps)
-            Hold::Fullscreen(_) | Hold::App(_) => "Breaks paused for this app".into(),
-        }
+            Hold::Fullscreen(_) | Hold::App(_) => "hold.notice.app",
+        })
     }
 
     fn enabled(&self, s: &Settings) -> bool {
@@ -271,7 +272,7 @@ pub struct Toast {
     pub secs: i64,
     pub can_snooze: bool,
     /// Why not, when it can't ("No snoozes left today"): the toast greys its snooze buttons and says so.
-    pub snooze_out: Option<String>,
+    pub snooze_out: Option<Text>,
     pub can_skip: bool,
 }
 
@@ -333,15 +334,15 @@ pub struct UiModel {
     pub next_in: i64,
     pub next_kind: BreakKind,
     /// SMP-9: why the due break is waiting.
-    pub held: Option<String>,
+    pub held: Option<Text>,
     /// SMP-9: what Smart Pause is holding breaks for right now, due or not ("Microphone in use · Zoom").
-    pub holding: Option<String>,
+    pub holding: Option<Text>,
     /// Seconds of pause left; `None` when not paused or paused until resumed.
     pub paused_for: Option<i64>,
     /// `None` = unlimited (DSC-2/3).
     pub snoozes_left: Option<u32>,
     /// DSC-2/3: why a snooze would be refused now ("No snoozes left today" …), so the panel can say so.
-    pub snooze_out: Option<String>,
+    pub snooze_out: Option<Text>,
     /// The coming break was snoozed (shown under the interval on the Breaks page).
     pub snoozed: bool,
     /// APP-2a: away this many seconds (since the last input) …
@@ -394,7 +395,8 @@ pub enum Effect {
     Ui(Box<UiModel>),
     Reject {
         intent: Intent,
-        reason: String,
+        /// Why, to be put into words in the language in use (APP-11).
+        reason: Text,
     },
 }
 

@@ -4,6 +4,7 @@ import { tickHand } from "../design/Dial";
 import { Icon, Mark } from "../design/icons";
 import { kick } from "../design/motion";
 import { Roll } from "../design/Roll";
+import { num, t } from "../lib/i18n";
 import "./cursor.css";
 
 /** `countdown` from the stage: seconds to the break; `run` changes with each new countdown. */
@@ -31,16 +32,16 @@ const DRIFT: [number, number][] = [[-50, 12], [-20, 14], [10, 13], [40, 12], [-3
 const stepOf = (t: Tick) => Math.min(1, Math.max(0, (t.total - t.secs + 1) / Math.max(1, t.total)));
 
 export function Orb() {
-  const [t, setT] = createSignal<Tick>({ secs: 3, total: 3, run: 0 });
-  listen<Tick>("countdown", (e) => setT(e.payload));
+  const [tick, setTick] = createSignal<Tick>({ secs: 3, total: 3, run: 0 });
+  listen<Tick>("countdown", (e) => setTick(e.payload));
   return (
     <main class="orb">
-      <Show when={t().run} keyed>{(_run: number) => <>
-        <div class="ostage" classList={{ last: t().secs <= 1 }}>
-          <Show when={t().secs} keyed>{(_n: number) => <span class="oglow" />}</Show>
-          <OrbMark t={t()} />
+      <Show when={tick().run} keyed>{(_run: number) => <>
+        <div class="ostage" classList={{ last: tick().secs <= 1 }}>
+          <Show when={tick().secs} keyed>{(_n: number) => <span class="oglow" />}</Show>
+          <OrbMark t={tick()} />
         </div>
-        <p class="lbl">Time for a break</p>
+        <p class="lbl">{t("cursor.timeForBreak")}</p>
       </>}</Show>
     </main>
   );
@@ -90,8 +91,8 @@ function OrbMark(p: { t: Tick }) {
                   style={{ transition: `stroke-dashoffset .5s ${SPRING}` }} />
           <g class="o-digits" clip-path="url(#o-win)">
             <Show when={shown()} keyed>{(d) => (<>
-              <Show when={d.prev >= 0}><text class="o-digit out" classList={{ two: d.prev >= 10 }} x="12" y="9">{d.prev}</text></Show>
-              <text class="o-digit" classList={{ in: d.prev >= 0, two: d.n >= 10 }} x="12" y="9">{d.n}</text>
+              <Show when={d.prev >= 0}><text class="o-digit out" classList={{ two: d.prev >= 10 }} x="12" y="9">{num(d.prev)}</text></Show>
+              <text class="o-digit" classList={{ in: d.prev >= 0, two: d.n >= 10 }} x="12" y="9">{num(d.n)}</text>
             </>)}</Show>
           </g>
           <g class="o-marks">
@@ -114,7 +115,7 @@ export function Countdown() {
   return (
     <main class="countdown" classList={{ last: t().secs <= 1 }}>
       <Show when={t().secs} keyed>{(_n: number) => <span class="cglow" />}</Show>
-      <span class="cmark"><Mark progress={stepOf(t())} /><span class="cnum"><Roll text={String(Math.max(0, t().secs))} /></span></span>
+      <span class="cmark"><Mark progress={stepOf(t())} /><span class="cnum"><Roll text={num(Math.max(0, t().secs))} /></span></span>
     </main>
   );
 }

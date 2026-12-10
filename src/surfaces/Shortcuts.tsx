@@ -4,17 +4,19 @@ import { listen } from "@tauri-apps/api/event";
 import { Icon } from "../design/icons";
 import { Card } from "../design/controls";
 import { settings } from "../lib/settings";
+import { type Key, t } from "../lib/i18n";
+import { typeName } from "../lib/builtin";
 
 // APP-7: global shortcuts, recorded here. Stored as the modifiers and the physical key (`KeyboardEvent.code`),
 // e.g. "ctrl+alt+KeyB"; Rust checks them (`sustau_core::shortcut`) and Swift registers them (Carbon hot keys).
 // The fixed actions have defaults (⌃⌥B, ⌃⌥P, ⌃⌥S, ⌃⌥M); the settings keep only what you changed, "" = removed.
 
-const FIXED: [string, string][] = [
-  ["break", "Take a break now"], ["pause", "Pause / resume"], ["snooze5", "Snooze 5 minutes"], ["panel", "Open the menu-bar panel"],
+const FIXED: [string, Key][] = [
+  ["break", "shortcut.action.break"], ["pause", "shortcut.action.pause"], ["snooze5", "shortcut.action.snooze5"], ["panel", "shortcut.action.panel"],
 ];
 const MODS: [string, string][] = [["ctrl", "⌃"], ["alt", "⌥"], ["shift", "⇧"], ["cmd", "⌘"]];
 const SPECIAL: Record<string, string> = {
-  Space: "Space", Enter: "↩", Tab: "⇥", Backspace: "⌫", ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓",
+  Enter: "↩", Tab: "⇥", Backspace: "⌫", ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓",
   Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Backslash: "\\", Semicolon: ";", Quote: "'", Comma: ",",
   Period: ".", Slash: "/", Backquote: "`",
 };
@@ -22,7 +24,7 @@ const SPECIAL: Record<string, string> = {
 export function keysLabel(text: string): string {
   const parts = text.split("+");
   const code = parts[parts.length - 1];
-  const key = SPECIAL[code] ?? code.replace(/^Key|^Digit/, "");
+  const key = code === "Space" ? t("key.space") : SPECIAL[code] ?? code.replace(/^Key|^Digit/, "");
   return MODS.filter(([m]) => parts.includes(m)).map(([, s]) => s).join("") + key;
 }
 /** The keys of a keydown as stored, or null while only modifiers are down. */
@@ -83,27 +85,27 @@ export function Shortcuts() {
     window.addEventListener("keydown", onKey, true);
   };
 
-  const row = (action: string, title: string, icon?: string, off?: boolean) => {
+  const row = (action: string, title: () => string, icon?: string, off?: boolean) => {
     const keys = () => map()[action];
     const refused = () => keys() && (status()[action] ?? 0) !== 0 && !off;
     const sub = () =>
-      recording() === action ? "Type the keys, with ⌘, ⌃ or ⌥ · Esc to cancel"
+      recording() === action ? t("shortcuts.recordingHint")
       : errors()[action] ? errors()[action]
-      : refused() ? "macOS wouldn't take these keys; another app may use them"
-      : off ? "This break is turned off" : undefined;
+      : refused() ? t("shortcuts.refused")
+      : off ? t("shortcuts.off") : undefined;
     return (
       <div class="row" classList={{ dim: off }}>
-        <div class="txt"><p class="t">{icon && <Icon name={icon} />}{title}</p>
+        <div class="txt"><p class="t">{icon && <Icon name={icon} />}{title()}</p>
           <Show when={sub()}><p class="s" classList={{ warn: !!errors()[action] || !!refused() }}>{sub()}</p></Show></div>
         <div class="ctl">
           <button class="kbd rec" classList={{ on: recording() === action, empty: !keys() }} onClick={() => recording() === action ? stop() : record(action)}>
-            {recording() === action ? "Recording…" : keys() ? keysLabel(keys()!) : "Record shortcut"}
+            {recording() === action ? t("shortcuts.recording") : keys() ? keysLabel(keys()!) : t("shortcuts.record")}
           </button>
           <Show when={defaults()[action] && keys() !== defaults()[action] && recording() !== action}>
-            <button class="link" title="Back to the default" onClick={() => save(action, defaults()[action])}>Use {keysLabel(defaults()[action])}</button>
+            <button class="link" title={t("shortcuts.backToDefault")} onClick={() => save(action, defaults()[action])}>{t("shortcuts.useDefault", { keys: keysLabel(defaults()[action]) })}</button>
           </Show>
           <Show when={keys() && recording() !== action}>
-            <button class="x" title="Remove the shortcut" onClick={() => save(action, null)}><Icon name="x" /></button>
+            <button class="x" title={t("shortcuts.remove")} onClick={() => save(action, null)}><Icon name="x" /></button>
           </Show>
         </div>
       </div>
@@ -111,12 +113,12 @@ export function Shortcuts() {
   };
 
   return (<>
-    <Card title="Keyboard shortcuts">
-      <p class="cardnote">They work in any app. Click one to record your own keys, or remove any you don't want.</p>
-      <For each={FIXED}>{([a, t]) => row(a, t)}</For>
+    <Card title={t("shortcuts.title")}>
+      <p class="cardnote">{t("shortcuts.note")}</p>
+      <For each={FIXED}>{([a, k]) => row(a, () => t(k))}</For>
     </Card>
-    <Card title="Start one of your breaks">
-      <For each={types()}>{(t) => row(`type:${t.id}`, t.name, t.icon, !t.on)}</For>
+    <Card title={t("shortcuts.yourBreaks")}>
+      <For each={types()}>{(ty) => row(`type:${ty.id}`, () => typeName(ty), ty.icon, !ty.on)}</For>
     </Card>
   </>);
 }

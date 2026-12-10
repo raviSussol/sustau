@@ -32,6 +32,7 @@ use sustau_core::engine::{
     UiModel,
 };
 use sustau_core::history::BreakKind;
+use sustau_core::i18n::{Lang, Text, t as tr};
 use sustau_core::settings::{FinalStyle, Sound, SoundTheme, Strictness};
 use sustau_core::smart::AppRef;
 use sustau_core::sound::{self, Clock, Cue};
@@ -336,7 +337,7 @@ impl Stage {
                 };
                 let lead = i64::from(s.heads_up_secs()).max(m.secs);
                 let payload = json!({ "kind": "heads-up", "next": m.kind, "length": length, "secs": m.secs,
-                    "total": lead, "canSnooze": m.can_snooze, "snoozeOut": m.snooze_out, "canSkip": m.can_skip,
+                    "total": lead, "canSnooze": m.can_snooze, "snoozeOut": m.snooze_out.as_ref().map(|x| x.render(self.lang())), "canSkip": m.can_skip,
                     "preview": false });
                 self.show_toast(t, ToastKind::HeadsUp, false, payload, m.secs, lead, s);
                 self.cue(Cue::HeadsUp, s);
@@ -367,7 +368,7 @@ impl Stage {
                 // one toast at a time: a heads-up, welcome back or reminder up keeps its place
                 if !self.real_toast_up() {
                     self.end_preview();
-                    self.show_toast(t, ToastKind::Smart, false, smart_payload(h, false), 0, 0, s);
+                    self.show_toast(t, ToastKind::Smart, false, smart_payload(self.lang(), h, false), 0, 0, s);
                     self.cue(Cue::HeadsUp, s);
                 }
             }
@@ -851,6 +852,17 @@ impl Stage {
         });
     }
 
+    /// APP-11: the language in use, for the words the stage puts on screen.
+    fn lang(&self) -> Lang {
+        self.app.try_state::<AppState>().map_or(Lang::En, |s| s.lang())
+    }
+
+    /// A pill with a catalogue line.
+    fn pill_t(&mut self, icon: &str, key: &'static str) {
+        let text = tr(self.lang(), key, &[]);
+        self.pill(icon, &text);
+    }
+
     fn pill(&mut self, icon: &str, text: &str) {
         self.note(format!("pill {text:?}"));
         self.emit("pill", json!({ "icon": icon, "text": text }));
@@ -986,7 +998,7 @@ impl Stage {
                 platform().play_sound(&wav, 1.0);
             }
         } else if !s.sounds_on() {
-            self.pill("mark", "Sounds are off: pick a theme");
+            self.pill_t("mark", "pill.soundsOff");
         } else if id == "sound:tick" {
             platform().play_sound(&Clock::preview(), f64::from(s.tick_volume) / 100.0);
         } else if let Some((theme, slot)) = id.strip_prefix("sound:mine:").and_then(|r| r.split_once(':')) {
@@ -1029,9 +1041,11 @@ impl Stage {
     }
 
     /// The engine said no: shake the break screen's button and say why next to the cursor (NOT-5).
-    fn refused(&mut self, intent: &Intent, reason: &str, s: &Settings) {
+    fn refused(&mut self, intent: &Intent, reason: &Text, s: &Settings) {
+        let limit = matches!(intent, Intent::Snooze { .. })
+            && matches!(reason.key, "reason.noSnoozesToday" | "reason.noSnoozesSession");
+        let reason = reason.render(self.lang());
         self.emit("reject", json!({ "reason": reason, "intent": intent }));
-        let limit = matches!(intent, Intent::Snooze { .. }) && reason.starts_with("No snoozes");
         if limit && !s.not_snooze_limit {
             return;
         }
@@ -1040,7 +1054,7 @@ impl Stage {
             Intent::Skip => "lock",
             _ => "mark",
         };
-        self.pill(icon, reason);
+        self.pill(icon, &reason);
     }
 
     // ── previews (Settings → Preview, Run demo): the real surfaces, no engine ────────────────────────
@@ -1053,7 +1067,7 @@ impl Stage {
 
     pub fn preview(&mut self, t: Now, id: &str, s: &Settings) {
         if self.real_on_screen() {
-            return self.pill("mark", "A break is on its way; try the preview after it");
+            return self.pill_t("mark", "pill.previewLater");
         }
         self.end_preview();
         match id {
@@ -1091,7 +1105,7 @@ impl Stage {
             }
             "gallery:smart" => {
                 let h = Hold::Microphone(Some(AppRef::new("us.zoom.xos", "zoom.us")));
-                self.show_toast(t, ToastKind::Smart, true, smart_payload(&h, true), 0, 0, s);
+                self.show_toast(t, ToastKind::Smart, true, smart_payload(self.lang(), &h, true), 0, 0, s);
                 self.cue(Cue::HeadsUp, s);
             }
             "gallery:keepawake" => self.show_toast(
@@ -1121,8 +1135,11 @@ impl Stage {
                 let payload = json!({ "kind": "update", "version": "1.1.0", "preview": true });
                 self.show_toast(t, ToastKind::Update, true, payload, 0, 0, s);
             }
-            "gallery:snoozelimit" => self.pill("alarm", "No snoozes left today"),
-            "gallery:overtime" => self.pill("mark", "52 min without a break · shake to dismiss"),
+            "gallery:snoozelimit" => self.pill_t("alarm", "reason.noSnoozesToday"),
+            "gallery:overtime" => {
+                let text = Text::new("pill.overtime").arg("mins", 52).render(self.lang());
+                self.pill("mark", &text);
+            }
             "gallery:sound" => self.sound(Cue::Start, s),
             p if p.starts_with("gallery:sound") => self.preview_sound(&p["gallery:".len()..], s),
             other => self.note(format!("unknown preview {other:?}")),
@@ -1290,8 +1307,8 @@ impl Stage {
                 let Some(sc) = &self.script else { return };
                 let e = t.mono - sc.break_at;
                 let reason = match sc.hold {
-                    None => Some("Strict mode: breaks can't be skipped".to_string()),
-                    Some(h) if e < h => Some(format!("Skip unlocks in {}s", ceil_secs(h - e))),
+                    None => Some(Text::new("reason.strictNoSkip")),
+                    Some(h) if e < h => Some(Text::new("reason.skipUnlocksIn").arg("secs", ceil_secs(h - e))),
                     Some(_) => None,
                 };
                 match reason {
@@ -1307,12 +1324,12 @@ impl Stage {
                     self.end_preview();
                 } else if sc.kind == BreakKind::Long && sc.end_long_after > 0 {
                     let pct = sc.end_long_after;
-                    self.refused(intent, &format!("The break can end once {pct}% has passed"), s);
+                    self.refused(intent, &Text::new("reason.endOncePassed").arg("pct", pct), s);
                 } else {
-                    self.refused(intent, "Short breaks don't end early", s);
+                    self.refused(intent, &Text::new("reason.shortNoEnd"), s);
                 }
             }
-            (Intent::LockScreen, _) => self.pill("lock", "Lock screen works in real breaks"),
+            (Intent::LockScreen, _) => self.pill_t("lock", "pill.lockInRealBreaks"),
             // the welcome back's answers (SND-2)
             (Intent::UndoNaturalBreak | Intent::DismissToast | Intent::LabelAbsence { .. }, None)
                 if self.toast.as_ref().is_some_and(|x| x.kind == ToastKind::Welcome) =>
@@ -1341,8 +1358,9 @@ impl Stage {
 
 /// NOT-3: "Microphone in use · zoom.us" over "Breaks paused during your call", with the hold's kind for
 /// *Don't show again*.
-fn smart_payload(h: &Hold, preview: bool) -> Value {
-    json!({ "kind": "smart", "eyebrow": h.label(), "title": h.notice(), "hold": h.kind(), "preview": preview })
+fn smart_payload(lang: Lang, h: &Hold, preview: bool) -> Value {
+    json!({ "kind": "smart", "eyebrow": h.label().render(lang), "title": h.notice().render(lang), "hold": h.kind(),
+        "preview": preview })
 }
 
 /// NOT-4: "Amphetamine can hide when you step away".

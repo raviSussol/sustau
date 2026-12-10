@@ -710,7 +710,7 @@ impl Settings {
         crate::shortcut::in_use(&self.shortcuts)
     }
 
-    fn type_ids(&self) -> Vec<&str> {
+    pub fn type_ids(&self) -> Vec<&str> {
         self.break_types.iter().map(|t| t.id.as_str()).collect()
     }
 
@@ -776,7 +776,7 @@ impl Settings {
             return Err(format!("`endLongAfter` must be 50, 80 or 0 (never), got {}", self.end_long_after));
         }
         self.validate_types()?;
-        crate::shortcut::validate(&self.shortcuts, &self.type_ids())?;
+        crate::shortcut::validate(&self.shortcuts, &self.type_ids()).map_err(|e| e.to_string())?;
         self.validate_check_ins()?;
         self.validate_smart()?;
         self.validate_sounds()

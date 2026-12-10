@@ -1,5 +1,6 @@
 import { createContext, createSignal, createUniqueId, For, JSX, Show, useContext } from "solid-js";
 import { spoken } from "../lib/format";
+import { type Key, num, t } from "../lib/i18n";
 import { limits, setSetting, settings } from "../lib/settings";
 
 // Form controls (one design system for every OS), bound to a settings key `k`, or to any value with `bind`
@@ -71,20 +72,22 @@ export function Stepper(p: Named & { k: string; min?: number; max?: number; step
   const bump = (d: number) => set(v() + d * (p.step ?? 1));
   return (
     <div class="stepper" role="group" {...named(p)} classList={{ disabled: p.disabled }}>
-      <button disabled={p.disabled || v() <= lim()[0]} onClick={() => bump(-1)} aria-label="Less">−</button>
+      <button disabled={p.disabled || v() <= lim()[0]} onClick={() => bump(-1)} aria-label={t("controls.less")}>−</button>
       <span>
-        <NumField shown={String(v())} label={p.unit} hint={`Type a number from ${lim()[0]} to ${lim()[1]}`} disabled={p.disabled}
+        <NumField shown={String(v())} label={p.unit} hint={t("controls.typeNumber", { min: lim()[0], max: lim()[1] })} disabled={p.disabled}
                   width={Math.max(2, String(v()).length + 1)} apply={set} bump={bump}
                   parse={(t) => { const n = Math.round(Number(t)); return t === "" || !Number.isFinite(n) ? null : n; }} /> {p.unit}
       </span>
-      <button disabled={p.disabled || v() >= lim()[1]} onClick={() => bump(1)} aria-label="More">+</button>
+      <button disabled={p.disabled || v() >= lim()[1]} onClick={() => bump(1)} aria-label={t("controls.more")}>+</button>
     </div>
   );
 }
 
-const UNITS = [{ secs: 1, name: "sec", short: ["s", "sec", "secs", "second", "seconds"] },
-               { secs: 60, name: "min", short: ["m", "min", "mins", "minute", "minutes"] },
-               { secs: 3600, name: "hr", short: ["h", "hr", "hrs", "hour", "hours"] }];
+/** `name`: the unit as shown; `short`: what may be typed after the number (English, as the examples show). */
+const UNITS: { secs: number; name: Key; short: string[] }[] = [
+  { secs: 1, name: "controls.unit.sec", short: ["s", "sec", "secs", "second", "seconds"] },
+  { secs: 60, name: "controls.unit.min", short: ["m", "min", "mins", "minute", "minutes"] },
+  { secs: 3600, name: "controls.unit.hr", short: ["h", "hr", "hrs", "hour", "hours"] }];
 
 /**
  * A duration stored in seconds, shown as a number and a unit (sec / min / hr) that are both editable.
@@ -118,24 +121,25 @@ export function Duration(p: Bound & Named & { disabled?: boolean; units?: number
     if (u) setPicked(u.secs);
     return Number(m[1].replace(",", ".")) * (u?.secs ?? unit());
   };
+  const unitName = () => { const u = units().find((x) => x.secs === unit()); return u ? t(u.name) : ""; };
   // a value from before the units it has now (65 s in min) shows to a tenth
   const shown = () => String(Math.round((v() / unit()) * 10) / 10);
   const hint = () => {
     const eg = [[1, "90s"], [60, "20m"], [3600, "1.5h"]].filter(([s]) => units().some((u) => u.secs === s)).map(([, e]) => e);
-    return `Type a number, or a time such as ${eg.join(", ")} (${spoken(lim()[0])} to ${spoken(lim()[1])})`;
+    return t("controls.typeTime", { examples: eg.join(", "), from: spoken(lim()[0]), to: spoken(lim()[1]) });
   };
   return (
     <div class="stepper" role="group" {...named(p)} classList={{ disabled: p.disabled }}>
-      <button disabled={p.disabled || v() <= lim()[0]} onClick={() => step(-1)} aria-label="Less">−</button>
+      <button disabled={p.disabled || v() <= lim()[0]} onClick={() => step(-1)} aria-label={t("controls.less")}>−</button>
       <span>
-        <NumField shown={shown()} label={units().find((u) => u.secs === unit())?.name ?? ""} hint={hint()} disabled={p.disabled}
+        <NumField shown={shown()} label={unitName()} hint={hint()} disabled={p.disabled}
                   width={Math.max(2, shown().length + 1)} parse={parse} apply={set} bump={(d) => step(d)} />
-        <select class="unit" disabled={p.disabled} value={unit()} aria-label="Unit"
+        <select class="unit" disabled={p.disabled} value={unit()} aria-label={t("controls.unit")}
                 onChange={(e) => { const u = Number(e.currentTarget.value); const n = v() / unit(); setPicked(u); set(n * u); }}>
-          <For each={units()}>{(u) => <option value={u.secs} selected={u.secs === unit()}>{u.name}</option>}</For>
+          <For each={units()}>{(u) => <option value={u.secs} selected={u.secs === unit()}>{t(u.name)}</option>}</For>
         </select>
       </span>
-      <button disabled={p.disabled || v() >= lim()[1]} onClick={() => step(1)} aria-label="More">+</button>
+      <button disabled={p.disabled || v() >= lim()[1]} onClick={() => step(1)} aria-label={t("controls.more")}>+</button>
     </div>
   );
 }
@@ -153,10 +157,10 @@ export function Slider(p: Named & { k: string; min: number; max: number; unit: s
   return (
     <div class="slider" classList={{ disabled: p.disabled }}>
       <input type="range" min={p.min} max={p.max} value={settings()[p.k] ?? p.min} disabled={p.disabled} {...named(p)}
-             aria-valuetext={`${settings()[p.k] ?? p.min}${p.unit}`}
+             aria-valuetext={`${num(settings()[p.k] ?? p.min)}${p.unit}`}
              style={{ "--v": `${((Number(settings()[p.k] ?? p.min) - p.min) / (p.max - p.min)) * 100}%` }}
              onInput={(e) => setSetting(p.k, Number(e.currentTarget.value))} />
-      <span>{settings()[p.k]}{p.unit}</span>
+      <span>{num(settings()[p.k] ?? "")}{p.unit}</span>
     </div>
   );
 }

@@ -13,6 +13,11 @@ func smEmit(_ type: String, _ payload: [String: Any] = [:]) {
     json.withCString { cb($0) }
 }
 
+/// APP-11: words Rust put into the language in use, `{"title": …}`.
+func smWords(_ json: UnsafePointer<CChar>) -> [String: String] {
+    (try? JSONSerialization.jsonObject(with: Data(String(cString: json).utf8))) as? [String: String] ?? [:]
+}
+
 func onMain(_ work: @escaping () -> Void) {
     if Thread.isMainThread { work() } else { DispatchQueue.main.async(execute: work) }
 }

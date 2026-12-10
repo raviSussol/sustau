@@ -43,6 +43,8 @@ sustau/                         Tauri template layout + a Rust workspace (editio
   scripts/                      preview/ (offscreen renders with a mocked Tauri), trace.mjs (requirement tracing),
                                 version.mjs (one version everywhere), notices.mjs + licenses/ (third-party notices),
                                 release/ (release build, .dmg, verify)
+  locales/                      en.json, ne.json: every string, one catalogue per language, read by the UI and Rust
+                                (languages.md)
   specs/                        product/, design/, decisions/, roadmap, verification/
   docs/                         user guide, development guide, the README's screenshots
   design/                       icon concepts

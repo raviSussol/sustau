@@ -76,14 +76,18 @@ first, so its words go into the catalogues from the start. Fixes for 1.0 meanwhi
 
 ### M7 — English and नेपाली (APP-11)
 
-- [ ] Every string in one catalogue per language, shared by the UI and Rust (menu, tooltips, toasts and reasons
-  built in Rust); English stays the source
-- [ ] *Language*: follow macOS, English or नेपाली, applied at once; old settings files load in English
-- [ ] Numbers and dates: Devanagari digits as an option; times, durations and day names in Nepali; plurals per
-  language
-- [ ] Layout checked for fit in both languages (previews); the Devanagari face for UI text
-- [ ] Translation reviewed by a native speaker
-- [ ] *Decide:* Bikram Sambat dates on the Activity pages, or Gregorian only
+Specified ([languages](design/languages.md), [ADR 0009](decisions/0009-catalogues-rendered-where-built.md)). Three
+pull requests:
+
+- [x] **Catalogues**: `locales/en.json`, the helpers in TypeScript and Rust, every string moved there (the UI, the
+  menu, reasons and insights built in Rust, Swift's three), the test language and the catalogue checks. English is
+  unchanged: the previews look the same, and in the test language every word is marked (AC1, AC8)
+- [ ] **नेपाली**: `ne.json` (drafts), *Language* (follow macOS, English or नेपाली, applied at once; old settings files
+  keep English), Devanagari digits on by default, plurals, times, durations, day and month names, built-in content,
+  the Devanagari type (AC2–AC7, AC10, AC11)
+- [ ] **Fit and review**: every preview scenario in both languages, fixes for anything cut off; the maintainer's review
+  as a native speaker, and its fixes (AC9, AC12)
+- *Decided:* Gregorian dates only; Bikram Sambat moves to Later
 - **Done when:** switched to नेपाली, everything you can see is in Nepali and nothing is cut off
 
 ## Windows
@@ -105,5 +109,5 @@ first, so its words go into the catalogues from the start. Fixes for 1.0 meanwhi
 
 ## Later
 
-Linux (X11 first), calendar holds, screen-recording detection, telling reading from being away, schedules with
+Linux (X11 first), Bikram Sambat dates on the Activity pages, calendar holds, screen-recording detection, telling reading from being away, schedules with
 several breaks, animated backgrounds, skipping a break in advance.

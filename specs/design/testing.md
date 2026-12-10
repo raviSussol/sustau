@@ -31,7 +31,9 @@ tests (`npm run test:ui`) and the requirement trace.
   and timing a unit test can't reach.
 - **Previews** (`scripts/preview/`): offscreen renders of each surface with a mocked Tauri, for looking at the UI
   without the app. `?display=rt,ic,rm` forces the display options (`a11y-*` scenarios); in the app,
-  `SUSTAU_DISPLAY=rt,ic,rm` does the same natively, without changing System Settings.
+  `SUSTAU_DISPLAY=rt,ic,rm` does the same natively, without changing System Settings. `?lang=ne` shows a scenario
+  in नेपाली and `?lang=qps` in the test language, which marks and lengthens every catalogue string
+  ([languages](languages.md#checks)); `SUSTAU_LANG` does the same in the app.
 
 ## Tools
 

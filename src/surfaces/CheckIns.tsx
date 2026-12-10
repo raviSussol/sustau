@@ -4,6 +4,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { Icon, Mark, CHECK_IN_ICONS } from "../design/icons";
 import { type Bind, Card, Choice, Duration, Row, Slider, Toggle } from "../design/controls";
 import { spoken } from "../lib/format";
+import { type Key, t } from "../lib/i18n";
+import { checkInName } from "../lib/builtin";
 import { setSetting, settings } from "../lib/settings";
 import type { CheckInKind } from "./CheckIn";
 
@@ -19,6 +21,12 @@ export type CheckIn = {
 
 const MAX_OWN = 5;
 const MAX_NAME = 40;
+/** The icons' names, as their buttons' tooltips and VoiceOver say them. */
+const ICON_KEYS: Record<string, Key> = {
+  drop: "checkIns.icon.drop", eye: "checkIns.icon.eye", walk: "checkIns.icon.walk", leaf: "checkIns.icon.leaf",
+  sun: "checkIns.icon.sun", cup: "checkIns.icon.cup", book: "checkIns.icon.book", bell: "checkIns.icon.bell",
+  moon: "checkIns.icon.moon",
+};
 
 const list = (): CheckIn[] => settings().checkIns ?? [];
 const save = (l: CheckIn[]) => setSetting("checkIns", l);
@@ -40,8 +48,9 @@ function Badge(p: { r: CheckIn; big?: boolean }) {
 
 /** "Every 20 min · 6 s · sound" */
 export function checkInSummary(r: CheckIn): string {
-  const parts = [`Every ${spoken(r.everySecs)}`, r.held ? "waits for Done" : `${r.showSecs} s on screen`];
-  if (!r.sound) parts.push("silent");
+  const parts = [t("checkIns.summary.every", { time: spoken(r.everySecs) }),
+                 r.held ? t("checkIns.summary.held") : t("checkIns.summary.onScreen", { time: t("time.s", { n: r.showSecs }) })];
+  if (!r.sound) parts.push(t("checkIns.summary.silent"));
   return parts.join(" · ");
 }
 
@@ -52,68 +61,67 @@ export function CheckIns() {
     let n = 1;
     while (list().some((r) => r.id === `check-in-${n}`)) n++;
     const id = `check-in-${n}`;
-    save([...list(), { id, kind: "custom", name: "Drink some water", message: null, icon: "drop", everySecs: 2700, showSecs: 4,
+    save([...list(), { id, kind: "custom", name: t("checkIns.newName"), message: null, icon: "drop", everySecs: 2700, showSecs: 4,
                        held: false, sound: true, on: true }]);
     setEditing(id);
   };
   return (<>
     <Card>
-      <Row title="Check-ins" sub="A small glass orb between breaks where the chautari acts out a nudge; they never move a break">
+      <Row title={t("checkIns.title")} sub={t("checkIns.titleSub")}>
         <Toggle k="checkInsOn" />
       </Row>
     </Card>
-    <Card title="Your check-ins">
+    <Card title={t("checkIns.yours")}>
       <ul class="types" classList={{ dimmed: !on() }}>
         <For each={list()}>{(r) => (
           <li classList={{ off: !r.on }}>
-            <button class="trow" onClick={() => setEditing(r.id)} title="Edit">
+            <button class="trow" onClick={() => setEditing(r.id)} title={t("checkIns.edit")}>
               <Badge r={r} />
-              <span class="ttxt"><span class="t">{r.name}</span><span class="s">{checkInSummary(r)}</span></span>
+              <span class="ttxt"><span class="t">{checkInName(r)}</span><span class="s">{checkInSummary(r)}</span></span>
             </button>
-            <button class="link" onClick={() => preview(r.id)}>Preview</button>
-            <Toggle bind={field(r.id, "on")} label={r.name} />
+            <button class="link" onClick={() => preview(r.id)}>{t("checkIns.preview")}</button>
+            <Toggle bind={field(r.id, "on")} label={checkInName(r)} />
           </li>
         )}</For>
       </ul>
       <div class="addtype">
-        <button class="link" disabled={own() >= MAX_OWN} onClick={add}><Icon name="plus" />Add your own</button>
-        <Show when={own() >= MAX_OWN}><span class="s">{MAX_OWN} of your own at most</span></Show>
+        <button class="link" disabled={own() >= MAX_OWN} onClick={add}><Icon name="plus" />{t("checkIns.add")}</button>
+        <Show when={own() >= MAX_OWN}><span class="s">{t("checkIns.atMost", { n: MAX_OWN })}</span></Show>
       </div>
     </Card>
-    <Card title="How they look">
+    <Card title={t("checkIns.look")}>
       <div class="choices two">
-        <Choice k="checkInLook" v="glass" title="Glass" sub="The chautari in a glass orb"
+        <Choice k="checkInLook" v="glass" title={t("checkIns.look.glass")} sub={t("checkIns.look.glassSub")}
                 art={<div class="mini"><span class="orbdot"><Mark /></span></div>} />
-        <Choice k="checkInLook" v="skeleton" title="Skeleton" sub="Builds itself, acts, flies apart"
+        <Choice k="checkInLook" v="skeleton" title={t("checkIns.look.skeleton")} sub={t("checkIns.look.skeletonSub")}
                 art={<div class="mini"><span class="skel"><Mark /></span></div>} />
       </div>
     </Card>
-    <Card title="Where they appear">
+    <Card title={t("checkIns.where")}>
       <div class="choices four">
-        <Choice k="checkInPos" v="top-center" title="Top centre" sub="Under the menu bar" art={<div class="mini"><i class="rem tc" /></div>} />
-        <Choice k="checkInPos" v="center" title="Centre" sub="Hard to miss" art={<div class="mini"><i class="rem mc" /></div>} />
-        <Choice k="checkInPos" v="top-right" title="Top right" sub="Out of the way" art={<div class="mini"><i class="rem tr" /></div>} />
-        <Choice k="checkInPos" v="bottom-right" title="Bottom right" sub="Quietest" art={<div class="mini"><i class="rem br" /></div>} />
+        <Choice k="checkInPos" v="top-center" title={t("checkIns.pos.topCentre")} sub={t("checkIns.pos.topCentreSub")} art={<div class="mini"><i class="rem tc" /></div>} />
+        <Choice k="checkInPos" v="center" title={t("checkIns.pos.centre")} sub={t("checkIns.pos.centreSub")} art={<div class="mini"><i class="rem mc" /></div>} />
+        <Choice k="checkInPos" v="top-right" title={t("checkIns.pos.topRight")} sub={t("checkIns.pos.topRightSub")} art={<div class="mini"><i class="rem tr" /></div>} />
+        <Choice k="checkInPos" v="bottom-right" title={t("checkIns.pos.bottomRight")} sub={t("checkIns.pos.bottomRightSub")} art={<div class="mini"><i class="rem br" /></div>} />
       </div>
-      <Row title="Dim the screen" sub="The rest of the screen darkens a little while the orb is up"><Toggle k="checkInDim" /></Row>
-      <Row title="Ripple" sub="Rings spread out from the orb as it comes"><Toggle k="checkInRipple" /></Row>
-      <Row title="Hide from screen sharing" sub="Not seen in recordings, screenshots or shared screens"><Toggle k="checkInHidden" /></Row>
+      <Row title={t("checkIns.dim")} sub={t("checkIns.dimSub")}><Toggle k="checkInDim" /></Row>
+      <Row title={t("checkIns.ripple")} sub={t("checkIns.rippleSub")}><Toggle k="checkInRipple" /></Row>
+      <Row title={t("checkIns.hidden")} sub={t("checkIns.hiddenSub")}><Toggle k="checkInHidden" /></Row>
     </Card>
-    <Card title="When they come">
-      <Row title="Start over after each break" sub="A break is a rest for your eyes too, so every count begins again">
+    <Card title={t("checkIns.when")}>
+      <Row title={t("checkIns.restart")} sub={t("checkIns.restartSub")}>
         <Toggle k="checkInRestart" />
       </Row>
-      <Row title="Show several together" sub="Check-ins due within a minute of each other share one orb, a chautari each">
+      <Row title={t("checkIns.combine")} sub={t("checkIns.combineSub")}>
         <Toggle k="checkInCombine" />
       </Row>
-      <Row title="During Smart Pause" sub="Off: a call or a full-screen video holds check-ins back too">
+      <Row title={t("checkIns.smartPause")} sub={t("checkIns.smartPauseSub")}>
         <Toggle k="checkInSmartPause" />
       </Row>
-      <p class="cardnote">Only screen time counts. A check-in waits while a heads-up or countdown is up, and never comes
-        in the last minute before a break.</p>
+      <p class="cardnote">{t("checkIns.whenNote")}</p>
     </Card>
-    <Card title="Sound">
-      <Row title="Check-in volume" sub="Each check-in's sound can be turned off in its own settings">
+    <Card title={t("checkIns.sound")}>
+      <Row title={t("checkIns.volume")} sub={t("checkIns.volumeSub")}>
         <Slider k="checkInVolume" min={0} max={100} unit="%" />
       </Row>
     </Card>
@@ -139,39 +147,39 @@ function CheckInSheet(p: { r: CheckIn; close: () => void }) {
   onMount(() => { window.addEventListener("keydown", onKey); onCleanup(() => window.removeEventListener("keydown", onKey)); });
   return (
     <div class="sheetwrap" onClick={(e) => e.target === e.currentTarget && p.close()}>
-      <div class="sheet" role="dialog" aria-modal="true" tabindex="-1" ref={sheet} aria-label={`Edit ${p.r.name}`}>
+      <div class="sheet" role="dialog" aria-modal="true" tabindex="-1" ref={sheet} aria-label={t("checkIns.editNamed", { name: checkInName(p.r) })}>
         <div class="sheethead">
           <Badge r={p.r} big />
-          <input class="name" value={p.r.name} maxLength={MAX_NAME} aria-label="Name"
+          <input class="name" value={p.r.name} maxLength={MAX_NAME} aria-label={t("checkIns.name")}
                  onBlur={(e) => rename(e.currentTarget)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-          <button class="link" onClick={() => preview(id)}>Preview</button>
+          <button class="link" onClick={() => preview(id)}>{t("checkIns.preview")}</button>
         </div>
         <div class="sheetbody">
           <Show when={custom()}>
-            <Row title="Icon">
+            <Row title={t("checkIns.icon")}>
               <div class="icons">
                 <For each={CHECK_IN_ICONS}>{(ic) => (
-                  <button classList={{ on: p.r.icon === ic }} aria-pressed={p.r.icon === ic} title={ic} onClick={() => update(id, { icon: ic })}><Icon name={ic} /></button>
+                  <button classList={{ on: p.r.icon === ic }} aria-pressed={p.r.icon === ic} title={ICON_KEYS[ic] ? t(ICON_KEYS[ic]) : ic} onClick={() => update(id, { icon: ic })}><Icon name={ic} /></button>
                 )}</For>
               </div>
             </Row>
           </Show>
-          <Row title="Every" sub="Of screen time"><Duration bind={field(id, "everySecs", "checkInEverySecs")} units={[60, 3600]} /></Row>
-          <Row title="Wait for Done" sub="Stays, with a small check, until you click it (2 min at most)"><Toggle bind={field(id, "held")} /></Row>
-          <Row title="Stays for" dim={p.r.held}>
+          <Row title={t("checkIns.every")} sub={t("checkIns.everySub")}><Duration bind={field(id, "everySecs", "checkInEverySecs")} units={[60, 3600]} /></Row>
+          <Row title={t("checkIns.held")} sub={t("checkIns.heldSub", { min: t("time.min", { n: 2 }) })}><Toggle bind={field(id, "held")} /></Row>
+          <Row title={t("checkIns.staysFor")} dim={p.r.held}>
             <Duration bind={field(id, "showSecs", "checkInShowSecs")} units={[1]} disabled={p.r.held} />
           </Row>
-          <Row title="Sound"><Toggle bind={field(id, "sound")} /></Row>
+          <Row title={t("checkIns.sound")}><Toggle bind={field(id, "sound")} /></Row>
         </div>
         <div class="sheetfoot">
           <Show when={!confirm()} fallback={<>
-            <span class="s">Delete {p.r.name}?</span>
-            <button class="ghost" onClick={() => setConfirm(false)}>Keep</button>
-            <button class="danger" onClick={() => { p.close(); save(list().filter((r) => r.id !== id)); }}>Delete</button>
+            <span class="s">{t("checkIns.deleteConfirm", { name: checkInName(p.r) })}</span>
+            <button class="ghost" onClick={() => setConfirm(false)}>{t("checkIns.keep")}</button>
+            <button class="danger" onClick={() => { p.close(); save(list().filter((r) => r.id !== id)); }}>{t("checkIns.delete")}</button>
           </>}>
-            <Show when={custom()}><button class="ghost" onClick={() => setConfirm(true)}>Delete…</button></Show>
+            <Show when={custom()}><button class="ghost" onClick={() => setConfirm(true)}>{t("checkIns.deleteEllipsis")}</button></Show>
             <span class="grow" />
-            <button class="primary" onClick={p.close}>Done</button>
+            <button class="primary" onClick={p.close}>{t("checkIns.done")}</button>
           </Show>
         </div>
       </div>
