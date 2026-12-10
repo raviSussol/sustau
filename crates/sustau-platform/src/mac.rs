@@ -36,6 +36,7 @@ unsafe extern "C" {
     fn sm_open_url(url: *const c_char);
     safe fn sm_os_version() -> *mut c_char;
     fn sm_check_release(url: *const c_char, user_agent: *const c_char);
+    safe fn sm_watch_power(on: bool);
 }
 
 /// Take a string Swift made with `strdup`.
@@ -163,5 +164,8 @@ impl Platform for Mac {
         let (Ok(url), Ok(user_agent)) = (CString::new(url), CString::new(user_agent)) else { return };
         // SAFETY: Swift copies both strings before returning.
         unsafe { sm_check_release(url.as_ptr(), user_agent.as_ptr()) }
+    }
+    fn watch_power(&self, on: bool) {
+        sm_watch_power(on)
     }
 }

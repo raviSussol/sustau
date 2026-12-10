@@ -152,6 +152,15 @@ pub enum NativeEvent {
     Lock(Value),
     /// The display options, at start and whenever one changes (ACC-4 AC2).
     Display(DisplayOptions),
+    /// BRK-13: the power source, once when watching starts and whenever it changes after (only while watched).
+    Power {
+        /// The internal battery's charge, 0–100.
+        percent: u8,
+        charging: bool,
+        on_battery: bool,
+        /// There is an internal battery (a UPS doesn't count).
+        has_battery: bool,
+    },
     /// APP-14: the new-version check answered: the HTTP status (`None` when the request failed) and the answer's text.
     Release {
         status: Option<u16>,
@@ -195,6 +204,12 @@ impl NativeEvent {
             "release" => NativeEvent::Release {
                 status: v["status"].as_u64().and_then(|s| u16::try_from(s).ok()),
                 body: v["body"].as_str().unwrap_or_default().to_string(),
+            },
+            "power" => NativeEvent::Power {
+                percent: v["percent"].as_u64().unwrap_or(0).min(100) as u8,
+                charging: flag("charging"),
+                on_battery: flag("onBattery"),
+                has_battery: flag("hasBattery"),
             },
             "display-options" => NativeEvent::Display(DisplayOptions {
                 reduce_transparency: flag("reduceTransparency"),
@@ -271,6 +286,9 @@ pub trait Platform: Send + Sync {
     /// `user_agent` (no cookies, cache or credentials). Answers with a `Release` event. Only `https` URLs, or a `file:`
     /// or `http:` one on this Mac (the hand-test switch); anything else answers as a failed request.
     fn check_release(&self, url: &str, user_agent: &str);
+    /// BRK-13: watch the power source (`true`: report `Power` now and on every change) or stop watching. Only while
+    /// a break screen is up, so nothing runs otherwise (NFR-1).
+    fn watch_power(&self, on: bool);
 }
 
 /// The implementation for this OS.
@@ -341,6 +359,14 @@ mod tests {
         assert_eq!(
             NativeEvent::parse(r#"{"type":"release","error":"offline"}"#),
             Some(NativeEvent::Release { status: None, body: String::new() })
+        );
+        assert_eq!(
+            NativeEvent::parse(r#"{"type":"power","percent":64,"charging":false,"onBattery":true,"hasBattery":true}"#),
+            Some(NativeEvent::Power { percent: 64, charging: false, on_battery: true, has_battery: true })
+        );
+        assert_eq!(
+            NativeEvent::parse(r#"{"type":"power","percent":250}"#),
+            Some(NativeEvent::Power { percent: 100, charging: false, on_battery: false, has_battery: false })
         );
         assert_eq!(NativeEvent::parse("not json"), None);
         assert_eq!(NativeEvent::parse(r#"{"no":"type"}"#), None);

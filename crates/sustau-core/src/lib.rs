@@ -9,7 +9,9 @@
 //! - [`checkin`]: check-ins (blink, sit up tall, your own), small wordless nudges between breaks.
 //! - [`links`]: the Help menu's and About's links, built from the repository's address and the version.
 //! - [`update`]: hearing about new versions: when a check is due, what GitHub said, what's been told.
+//! - [`battery`]: what the break screen shows of the battery (BRK-13).
 
+pub mod battery;
 pub mod checkin;
 pub mod engine;
 pub mod history;

@@ -69,10 +69,10 @@ first, so its words go into the catalogues from the start. Fixes for 1.0 meanwhi
 
 ### Battery on the break screen
 
-- [ ] Battery on the break screen, which hides the menu bar: the level beside the clock while on battery, a charging
+- [x] Battery on the break screen, which hides the menu bar: the level beside the clock while on battery, a charging
   mark while charging, the warning colour when low; nothing when plugged in and full, or on a Mac without a battery. A
-  *Show battery* setting. macOS's power-source notifications, no permission, only while a break shows (NFR-1, NFR-3).
-  Specified when it's next.
+  *Show battery* setting. macOS's power-source notifications, no permission, only while a break shows (NFR-1, NFR-3)
+  (BRK-13).
 
 ### M7 — English and नेपाली (APP-11)
 

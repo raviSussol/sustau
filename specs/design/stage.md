@@ -19,8 +19,9 @@ The icon is set only when its state changes, so away redraws at most 12 times.
 | `toast` | `{kind: heads-up \| welcome \| ready \| smart \| keepawake \| history, preview, …}`; `ready` = `{id, name, icon}`; `welcome` may carry `maybe: {id, name, icon}` ("was that Lunch?"); `history` = `{problem}`, as `data_info` has it (HIS-9); `update` = `{version}` (APP-14) | Toast (its words and buttons are built in `Toast.tsx`) |
 | `toast-tick` | `{secs, total}` | Toast countdown |
 | `countdown` | `{secs, total, run}` | Orb, cursor countdown |
-| `break` | `{view, progress}` at the start (also from `get_break`, for break screens made mid-break), `null` at the end. `view.kind` is short, long or own; own runs add `own: {id, name, icon, open}` and `messages` | Break screen |
+| `break` | `{view, progress, battery}` at the start (also from `get_break`, for break screens made mid-break), `null` at the end. `view.kind` is short, long or own; own runs add `own: {id, name, icon, open}` and `messages` | Break screen |
 | `break-tick` | the engine's `Progress` (`elapsed, secs, skipIn, canEnd, overtime, canCancel`) | Break screen (skip-hold ring, End break, Cancel, overtime) |
+| `battery` | `{percent, charging, low}` or `null` (nothing to show), as `sustau_core::battery` decides; only while a break screen is up, and only when it changes (BRK-13) | Break screen |
 | `panel-open` | `{custom, quit}` (true when the menu's *Custom…* or *Quit* opened it) | Panel |
 | `ask-quit` | none: the app menu's *Quit sustau* (⌘Q) asks; sent again while the question shows, it quits (APP-12) | Window |
 | `status` | the runner's `Status` (phase, next, held or holding, counts…), only when it changes, and only to the panel while it's open and the window while it's visible; each also gets the latest as it shows | Panel, Breaks page |
@@ -53,6 +54,13 @@ that opens doesn't animate its catch-up.
   without repeats.
 - Esc Esc (BRK-10) does nothing in Strict and, in Balanced, nothing until the engine's `skipIn` reaches 0.
 - A break type set to lock: the stage locks once the break screen has faded in.
+- **Battery** (BRK-13). The stage watches the power source only while a break screen is up, a preview's too:
+  `Platform::watch_power(true)` as it presents the break, `false` as it dismisses it. The native layer reports
+  `NativeEvent::Power` at once and on each change; the stage keeps the raw values, asks `battery::shown` (which
+  takes `showBattery` into account) and sends `battery` only when the answer changes. A settings change mid-break
+  asks again, so *Show battery* applies at once. The answer also goes into the `break` payload and `get_break`, for
+  break screens made after it. Battery isn't in `view` (fixed for the break; sending `break` again would restart
+  the page) or in `break-tick` (the engine's `Progress`; the engine knows nothing of power).
 - **Ticks.** The runner ticks every second, and every 50 ms from 6 s before a break and while a countdown is up, so
   countdown steps land on the second.
 

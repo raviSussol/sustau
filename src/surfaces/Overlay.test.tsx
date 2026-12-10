@@ -56,3 +56,61 @@ test("Esc closes the break screen's snooze menu without skipping", async () => {
   expect(snooze.getAttribute("aria-expanded")).toBe("false");
   expect(calls("engine_intent")).toEqual([]);
 });
+
+/// Proves BRK-13 AC3.
+test("the break screen shows the battery as told and follows a change", async () => {
+  answers.get_break = { view: view("dusk"), progress, battery: { percent: 64, charging: false, low: false } };
+  answers.get_settings = {};
+  const { container } = render(() => <Overlay />);
+  await screen.findByText("Rest your eyes");
+  await flush();
+  const shown = () => container.querySelector(".clock .battery");
+  const bolt = () => !!shown()?.querySelector("svg.icon path")?.getAttribute("d")?.includes("M12 9.2");
+  // on battery: the battery mark and the level, in the clock's colour
+  expect(shown()?.textContent).toBe("64%");
+  expect(shown()?.querySelector("svg.icon rect")).not.toBeNull();
+  expect(bolt()).toBe(false);
+  expect(shown()?.classList.contains("low")).toBe(false);
+  // low: the warning colour
+  emit("battery", { percent: 18, charging: false, low: true });
+  expect(shown()?.textContent).toBe("18%");
+  expect(shown()?.classList.contains("low")).toBe(true);
+  // plugged in and charging: the charging mark (the bolt), no warning
+  emit("battery", { percent: 19, charging: true, low: false });
+  expect(shown()?.textContent).toBe("19%");
+  expect(bolt()).toBe(true);
+  expect(shown()?.classList.contains("low")).toBe(false);
+  // full on the charger, no battery or the setting off: nothing
+  emit("battery", null);
+  expect(shown()).toBeNull();
+  // the clock is still there
+  expect(container.querySelector(".clock")?.textContent).toMatch(/\d/);
+});
+
+/// Proves BRK-13 AC4.
+test("the battery has a spoken label and isn't announced", async () => {
+  answers.get_break = { view: view("dusk"), progress, battery: { percent: 64, charging: false, low: false } };
+  answers.get_settings = {};
+  render(() => <Overlay />);
+  await screen.findByText("Rest your eyes");
+  await flush();
+  expect(screen.getByRole("img", { name: "Battery 64%" })).toBeTruthy();
+  emit("battery", { percent: 64, charging: true, low: false });
+  expect(screen.getByRole("img", { name: "Battery 64%, charging" })).toBeTruthy();
+  emit("battery", { percent: 18, charging: false, low: true });
+  expect(screen.getByRole("img", { name: "Battery 18%, low" })).toBeTruthy();
+  // the break says only its title and the time left (ACC-1 AC3)
+  expect(calls("announce")).toEqual([{ text: "Rest your eyes. 18 seconds left." }]);
+});
+
+/// Checks BRK-13: a break screen made before the first reading shows nothing, then the battery as it comes.
+test("the battery arrives after the break screen is made", async () => {
+  answers.get_break = { view: view("dusk"), progress, battery: null };
+  answers.get_settings = {};
+  const { container } = render(() => <Overlay />);
+  await screen.findByText("Rest your eyes");
+  await flush();
+  expect(container.querySelector(".clock .battery")).toBeNull();
+  emit("battery", { percent: 42, charging: false, low: false });
+  expect(container.querySelector(".clock .battery")?.textContent).toBe("42%");
+});

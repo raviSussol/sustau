@@ -31,7 +31,7 @@ Frosted glass over what's on screen, each display's own wallpaper blurred, or a 
 
 The sustau mark, its ring the progress, in the ticking clock (or your break type's icon); a title; a message from
 the break's list (BRK messages, rotating without repeats); the time left in large rolling digits; the current
-time.
+time, with the battery beside it (BRK-13).
 
 **Settings** `messagesShort`, `messagesLong`
 
@@ -131,6 +131,36 @@ A **Lock screen** button on the break screen. Locking doesn't end the break; the
 **Scope** later
 
 Animated backgrounds, themes, split-screen styles.
+
+### BRK-13 · Battery
+**Scope** v1 · **Default** on
+
+The break screen hides the menu bar, so beside the clock it shows the battery, in the clock's quiet style:
+
+| State | Shows |
+|---|---|
+| On battery | a battery mark and the level, e.g. 64% |
+| On battery, at 20% or less | the same, in the warning colour |
+| Charging | a charging mark and the level |
+| Plugged in and not charging (full, or held there by macOS), or a Mac without a battery | nothing |
+
+It's on every display's break screen, in Preview and *Run demo* too, and follows a change (plugging in, unplugging,
+the level) within a couple of seconds. Reduce Transparency, Increase Contrast and Reduce Motion apply to it as to the
+rest of the screen (ACC-3/4/5). VoiceOver reads it ("Battery 64%, charging") but doesn't announce it: a break says
+only its title and time left (ACC-1). macOS tells sustau when the power source changes, and sustau listens only
+while a break screen is up; no permission, no network (NFR-1, NFR-3).
+
+**Settings** `showBattery`
+
+**Acceptance**
+
+- **AC1** What shows follows the table: on battery, low at 20% and not at 21%, charging, plugged in and not charging, no battery; with the setting off, nothing. → test `crates/sustau-core/src/battery.rs::what_the_break_screen_shows`
+- **AC2** *Show battery* is on by default, also in a settings file from before it existed. → test `crates/sustau-core/src/settings.rs::show_battery_is_on_by_default_and_in_old_files`
+- **AC3** The break screen shows the level and the battery mark, the charging mark, the warning colour when low, or nothing, as Rust says, and follows a change mid-break. → test `src/surfaces/Overlay.test.tsx::the break screen shows the battery as told and follows a change`
+- **AC4** VoiceOver reads the battery as "Battery 64%", "Battery 64%, charging" or "Battery 18%, low", and the break's announcement doesn't mention it. → test `src/surfaces/Overlay.test.tsx::the battery has a spoken label and isn't announced`
+- **AC5** On a MacBook during a break, on every display: unplugging shows the level, plugging in shows the charging mark, both within a couple of seconds; turning *Show battery* off hides it at once. → manual
+- **AC6** A Mac without a battery shows nothing. → manual
+- **AC7** With no break screen up, nothing watches the power source and no battery event is sent. → manual
 
 ## Built-in messages
 Shown one per break, rotating without repeats until the list is used up. Per break type you can edit, add, disable or replace them. English for now; the Nepali lines are drafts for the Nepali release, to be checked by a native speaker.

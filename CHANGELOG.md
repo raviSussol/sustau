@@ -5,6 +5,12 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- **Battery on the break screen**: the break screen hides the menu bar, so the battery level now shows beside the
+  clock while on battery (in the warning colour at 20% or less) or charging. *Show battery* in Settings › Break screen
+  turns it off.
+
 ## [1.0.0] - 2026-12-09
 
 The first release, for Macs with Apple silicon.

@@ -57,6 +57,7 @@ with `get_settings` and changes one with `set_setting` ([ipc.md](ipc.md)).
 | `lockButton` | bool | true | | BRK-11 |
 | `keepAwake` | `never` \| `long` \| `always` | `long` | | BRK-8 |
 | `waitForDone` | bool | false | | BRK-6 |
+| `showBattery` | bool | true | | BRK-13 |
 | `messagesShort`, `messagesLong` | string list, or absent for the built-in ones | absent | | BRK-3 |
 
 ## Sounds

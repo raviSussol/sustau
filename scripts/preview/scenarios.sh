@@ -52,6 +52,13 @@ snap overlay-skip overlay "$(brk short 20 5 true frosted false 17 0 false false)
 snap overlay-overtime overlay "$(brk long 300 5 true frosted false 374 0 true true)" 1200 750 "$DESK"
 snap overlay-strict-dusk overlay "$(brk long 300 null true dusk true 40 null false false) setTimeout(() => document.querySelector('.snooze button').click(), 300);" 1200 750 "$DESK"
 snap overlay-long-end overlay "$(brk long 300 5 true frosted false 250 0 true false)" 1200 750 "$DESK"
+# the battery beside the clock (BRK-13): on battery, low, charging, and none (plugged in and full, or no battery)
+BAT() { echo "setTimeout(() => __emit('battery',$1), 200);"; }
+snap overlay-battery overlay "$(brk short 20 5 true frosted false 2 3 false false) $(BAT '{percent:64,charging:false,low:false}')" 1200 750 "$DESK"
+snap overlay-battery-low overlay "$(brk short 20 5 true frosted false 2 3 false false) $(BAT '{percent:18,charging:false,low:true}')" 1200 750 "$DESK"
+snap overlay-battery-charging overlay "$(brk short 20 5 true frosted false 2 3 false false) $(BAT '{percent:64,charging:true,low:false}')" 1200 750 "$DESK"
+snap overlay-battery-none overlay "$(brk short 20 5 true frosted false 2 3 false false) $(BAT null)" 1200 750 "$DESK"
+snap overlay-battery-preview-dusk overlay "$(brk long 300 5 true dusk true 40 0 false false) $(BAT '{percent:18,charging:false,low:true}')" 1200 750 "$DESK"
 # your break types (TYP-5/6): own(<id|null> <name> <icon> <secs> <open> <elapsed> <canCancel>)
 own() { echo "__emit('break',{view:{kind:'own',secs:$4,skipIn:null,canSnooze:false,own:{id:$1,name:'$2',icon:'$3',open:$5},messages:null,message:1,lockButton:true,escEsc:'skip',background:'dusk',preview:false},progress:{elapsed:$6,secs:$4,skipIn:null,canEnd:true,overtime:false,canCancel:$7}});"; }
 snap overlay-walk overlay "$(own "'walk'" Walk walk 900 false 34 true)" 1200 750 "$DESK"
@@ -145,6 +152,7 @@ for d in rt ic rt,ic; do
   snap "a11y-$n-toast" "toast&display=$d" "__emit('toast',$HU); __emit('toast-tick',{secs:42,total:60});" 420 116 "$B"
   snap "a11y-$n-panel" "panel&display=$d" "$STATUS" 340 452 "$B"
   snap "a11y-$n-panel-snooze" "panel&display=$d" "$STATUS $(CLICK '[data-nav=snooze]')" 340 452 "$B"
+  snap "a11y-$n-overlay-battery" "overlay&display=$d" "$(brk short 20 5 true frosted false 2 3 false false) $(BAT '{percent:18,charging:false,low:true}')" 1200 750 "$DESK"
   snap "a11y-$n-overlay" "overlay&display=$d" "$(brk short 20 5 true frosted false 2 3 false false) setTimeout(() => document.querySelector('.snooze button').click(), 300);" 1200 750 "$DESK"
   snap "a11y-$n-main" "main&page=breaks&display=$d" "" 940 660 "$WIN"
   snap "a11y-$n-sheet" "main&page=breaks&display=$d" "$(CLICK '.types .trow')" 940 660 "$WIN"

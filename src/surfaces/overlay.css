@@ -9,6 +9,9 @@ html[data-bg="dusk"] .overlay { background:
 .overlay > .card { text-align: center; width: min(640px, 90vw); }
 .overlay .clock { position: absolute; top: 28px; left: 0; right: 0; text-align: center; font-family: var(--clock); font-size: 15px;
                   color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.overlay .clock .battery { display: inline-flex; align-items: center; gap: 5px; margin-left: 16px; vertical-align: top; }
+.overlay .clock .battery .icon { width: 19px; height: 19px; }
+.overlay .clock .battery.low { color: var(--rose); }
 .overlay .clock .tag { margin-left: 10px; font-family: var(--ui); font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
                        padding: 3px 8px; border-radius: 999px; background: var(--btn); color: var(--ink); }
 .overlay .wordmark { position: absolute; bottom: 34px; left: 0; right: 0; text-align: center; font-size: 22px; color: var(--ink-3); }

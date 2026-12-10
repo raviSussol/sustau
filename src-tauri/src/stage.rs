@@ -11,6 +11,7 @@
 //! | `countdown`  | `{secs, total, run}`: last seconds (orb or cursor)          | Orb, Countdown      |
 //! | `break`      | `{view, progress}` at start, `null` at the end              | Overlay             |
 //! | `break-tick` | engine `Progress` (elapsed, secs, skipIn, canEnd, overtime) | Overlay             |
+//! | `battery`    | `{percent, charging, low}` or `null`, while a break is up    | Overlay             |
 //! | `pill`       | `{icon, text}`: cursor pill (refusals, NOT-5)               | Hugger              |
 //! | `reject`     | `{reason}`: the engine refused an intent                    | Overlay (shake)     |
 //! | `check-in`   | `CheckInView` (items, held, secs, …) or `null`             | CheckIn             |
@@ -24,6 +25,7 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::{Value, json};
 use sustau_core::Settings;
+use sustau_core::battery::{self, Power, Shown};
 use sustau_core::checkin;
 use sustau_core::engine::{
     BreakModel, CANCEL_FOR, Effect, Hold, Input, Intent, Now, OwnView, Progress, READY_TOAST_FOR, SEC, UNDO_FOR,
@@ -153,6 +155,10 @@ pub struct Stage {
     told_hover: bool,
     countdown: Option<CountdownUp>,
     brk: Option<BreakUp>,
+    /// BRK-13: the power source as last reported (watched only while a break screen is up), and what the break
+    /// screen was last told to show of it.
+    power: Option<Power>,
+    battery: Option<Shown>,
     script: Option<Script>,
     /// Overlay web views are made per break; each set gets a new generation (label `overlay-{gen}-{i}`).
     generation: i32,
@@ -238,6 +244,8 @@ impl Stage {
             told_hover: false,
             countdown: None,
             brk: None,
+            power: None,
+            battery: None,
             script: None,
             generation: 0,
             message: (sustau_core::time::now_ms() / 1000 % 97) as u32,
@@ -528,6 +536,18 @@ impl Stage {
             NativeEvent::PanelOpened => self.panel_open = true,
             NativeEvent::PanelClosed => (self.panel_open, self.panel_count) = (false, None),
             NativeEvent::OverlayNeed { count } => self.make_overlays(*count),
+            &NativeEvent::Power { percent, charging, on_battery, has_battery } => {
+                self.note(format!(
+                    "power {percent}%{}{}{}",
+                    if charging { " charging" } else { "" },
+                    if on_battery { " on battery" } else { " on AC" },
+                    if has_battery { "" } else { " (no battery)" }
+                ));
+                if self.brk.is_some() {
+                    self.power = Some(Power { percent, charging, on_battery, has_battery });
+                    self.show_battery(s);
+                }
+            }
             NativeEvent::OverlayShown => {
                 if self.lock_pending.is_some() {
                     self.lock_now("faded in");
@@ -546,6 +566,7 @@ impl Stage {
                 match surface {
                     Surface::Overlay => {
                         if let Some(b) = self.brk.take() {
+                            self.stop_power();
                             self.publish_break(Value::Null);
                             if b.preview {
                                 self.script = None;
@@ -733,8 +754,12 @@ impl Stage {
     fn present_break(&mut self, t: Now, view: Value, progress: Value, max: i64, s: &Settings) {
         let preview = view["preview"] == json!(true);
         self.note(format!("break {} {}s{}", view["kind"], view["secs"], if preview { " (preview)" } else { "" }));
+        if self.brk.is_none() {
+            // BRK-13: watched only while a break screen is up; the native layer reports at once
+            platform().watch_power(true);
+        }
         self.brk = Some(BreakUp { preview, progress: progress.clone(), extended: t.mono });
-        self.publish_break(json!({ "view": view, "progress": progress }));
+        self.publish_break(json!({ "view": view, "progress": progress, "battery": self.battery }));
         // starts the overlay session; Swift answers with OverlayNeed (one web view per screen)
         platform().show(Surface::Overlay, &json!({ "background": s.background, "max": max }));
     }
@@ -764,9 +789,38 @@ impl Stage {
 
     fn dismiss_break(&mut self) {
         if self.brk.take().is_some() {
+            self.stop_power();
             platform().hide(Surface::Overlay);
             self.publish_break(Value::Null);
         }
+    }
+
+    /// BRK-13: tell the break screens what to show of the battery, if that changed (`battery::shown` decides).
+    fn show_battery(&mut self, s: &Settings) {
+        let now = battery::shown(self.power, s.show_battery);
+        if now == self.battery {
+            return;
+        }
+        self.battery = now;
+        let value = json!(now);
+        self.note(format!("battery {value}"));
+        if let Some(st) = self.app.try_state::<AppState>() {
+            st.set_break_battery(value.clone());
+        }
+        self.emit("battery", value);
+    }
+
+    /// BRK-13: *Show battery* applies at once to a break screen that's up.
+    pub fn settings_changed(&mut self, s: &Settings) {
+        if self.brk.is_some() {
+            self.show_battery(s);
+        }
+    }
+
+    /// The break screen is gone: stop watching the power source, and forget it (the next break reads it afresh).
+    fn stop_power(&mut self) {
+        platform().watch_power(false);
+        (self.power, self.battery) = (None, None);
     }
 
     fn publish_break(&self, v: Value) {

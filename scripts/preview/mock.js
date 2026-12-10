@@ -19,7 +19,7 @@
   // Defaults; fixtures.js (generated) replaces the stats ones with real output from db.rs.
   window.__MOCK__ = {
     get_settings: { shortEverySecs: 1200, shortForSecs: 20, longOn: true, longEvery: 3, longForSecs: 300, headsUp: true, headsUpLead: 60,
-                    toastPos: "center", finalStyle: "orb", finalSecs: 3, strictness: "balanced", skipHold: 5, lockButton: true, sound: "bowl",
+                    toastPos: "center", finalStyle: "orb", finalSecs: 3, strictness: "balanced", skipHold: 5, lockButton: true, showBattery: true, sound: "bowl",
                     volume: 60, alertVolume: 45, soundHeadsUp: true, soundCountdown: true, soundStart: true, soundEnd: true,
                     soundReady: true, soundWelcome: true, soundOvertime: true, tickVolume: 35, tickHeadsUp: true, tickCountdown: true, tickBreak: false, tickPanel: false, 
                     myTheme: "rain", soundThemes: [

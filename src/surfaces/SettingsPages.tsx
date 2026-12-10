@@ -225,6 +225,7 @@ export function Screen() {
     </Card>
     <Card>
       <Row title="Lock screen button" sub="Lock your Mac from the break screen; the break keeps counting"><Toggle k="lockButton" /></Row>
+      <Row title="Show battery" sub="Beside the clock on the break screen, while on battery or charging"><Toggle k="showBattery" /></Row>
       <Row title="Wait for Done" sub="When time is up, keep the break open and count overtime until you press Done"><Toggle k="waitForDone" /></Row>
       <Row title="Keep Mac awake"><Seg k="keepAwake" options={[["never", "Never"], ["long", "Long breaks"], ["always", "Always"]]} /></Row>
     </Card>
