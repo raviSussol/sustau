@@ -41,7 +41,7 @@ history is never made, so a major version means a big change in behaviour, not a
 - **The `.dmg` comes from `hdiutil`,** not Tauri's dmg bundler: that one lays out the window by scripting Finder,
   which needs a permission on a Mac and is skipped on CI. The image is the same wherever it's built.
 - **A tag `v<version>`** runs the release workflow (*CI*): check, build, verify, then a **draft** GitHub Release
-  named *sustau \<version\>* with the `.dmg`, its `.sha256`, and the version's `CHANGELOG.md` section as its notes.
+  named for its tag (`v1.0.0`) with the `.dmg`, its `.sha256`, and the version's `CHANGELOG.md` section as its notes.
   A pre-release is marked as one, and takes the `[Unreleased]` section when it has none of its own. A person reads
   the draft and publishes it; nothing reaches people before that.
 - People get new versions from the Releases page. Once one is published, sustau's daily check tells them (APP-14,
@@ -51,6 +51,11 @@ history is never made, so a major version means a big change in behaviour, not a
   how to install and update.
 - When the updater comes (APP-10, v1.x), CI also signs an update archive and publishes the feed file; the update
   key's private half stays out of the repository.
+
+## Fixes while the next version is under way
+
+`main` may hold work for the next minor version that isn't ready. A fix for the released version then ships as a
+patch (`1.0.1`) from a branch off its tag, `release/1.0`, without that work; the fix also goes into `main`.
 
 ## Releasing
 

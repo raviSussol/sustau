@@ -64,5 +64,5 @@ jobs:
           node scripts/version.mjs --notes "$version" >"$RUNNER_TEMP/notes.md"
           prerelease=
           case $version in *-*) prerelease=--prerelease ;; esac
-          gh release create "$GITHUB_REF_NAME" --draft $prerelease --verify-tag --title "sustau $version" \
+          gh release create "$GITHUB_REF_NAME" --draft $prerelease --verify-tag --title "$GITHUB_REF_NAME" \
             --notes-file "$RUNNER_TEMP/notes.md" "$dmg" "$dmg.sha256"

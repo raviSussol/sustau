@@ -123,6 +123,19 @@ A failed run: fix it on `main`, delete the tag (`git push --delete origin v<vers
 any draft it left, and tag again. To try the release build on CI without releasing, tag a pre-release version
 (`1.0.0-rc.1`, set with `npm run versions -- --set`); its draft is marked as a pre-release. Delete it afterwards.
 
+**A fix release while `main` holds unreleased work** (e.g. `1.0.1` while `main` is on its way to 1.1):
+
+1. The first time, make the release branch from the tag and push it: `git switch -c release/1.0 v1.0.0`,
+   `git push -u origin release/1.0`.
+2. Fix on a branch off `release/1.0`, with its issue, and open the pull request **into `release/1.0`** (*Check*
+   runs on it as on any pull request). In the same pull request: the `CHANGELOG.md` section `## [1.0.1] - <date>`
+   and `npm run versions -- --set 1.0.1`.
+3. Merged, tag the tip of `release/1.0`: `git tag v1.0.1` and `git push origin v1.0.1`. The release workflow runs as
+   for any tag. The fix only touched what it fixed, so the record names the criteria it could affect and notes the
+   rest as unchanged since the last release.
+4. Bring the fix into `main` by its own pull request (`git cherry-pick`), with the same `[1.0.1]` section in
+   `main`'s changelog below `[Unreleased]`.
+
 ## Layout
 
 | Path | What |
