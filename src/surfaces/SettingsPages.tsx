@@ -159,8 +159,12 @@ export function Breaks() {
            sub={settings().workStart === settings().workEnd ? t("settings.breaks.allDay")
              : settings().workEnd < settings().workStart ? t("settings.breaks.overnight") : undefined}>
         <span class="times">
-          <TimeField k="workStart" label={t("settings.breaks.from")} disabled={!settings().workHours} /> {t("settings.breaks.between")}
-          <TimeField k="workEnd" label={t("settings.breaks.to")} disabled={!settings().workHours} />
+          {(() => {
+            // the two fields sit where the language puts them ("{from} देखि {to} सम्म")
+            const [a, b, c = ""] = t("settings.breaks.range", { from: "\u0000", to: "\u0001" }).split(/\u0000|\u0001/);
+            return <>{a}<TimeField k="workStart" label={t("settings.breaks.from")} disabled={!settings().workHours} />{b}
+              <TimeField k="workEnd" label={t("settings.breaks.to")} disabled={!settings().workHours} />{c}</>;
+          })()}
         </span>
       </Row>
     </Card>

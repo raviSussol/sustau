@@ -92,13 +92,18 @@ checked by the native speaker (APP-11 AC10).
 - **Rust in the test language** (`tray.rs`, `history/tests.rs`): the menu, its tooltip, the hold's reason and every
   word of Activity's stats come out marked.
 - **Previews in both languages**: `?lang=ne` for every scenario (`PREVIEW_LANG=ne scripts/preview/scenarios.sh
-  <dir>`, `&digits=latin` for 0–9), checked for fit; each view also lists the text it shows with English words or
-  0–9 in it. The stats fixtures are rendered by Rust in each language (`make-fixtures.sh`), so Activity previews in
-  नेपाली too.
+  <dir>`, `&digits=latin` for 0–9); each view also lists the text it shows with English words or 0–9 in it. The
+  stats fixtures are rendered by Rust in each language (`make-fixtures.sh`), so Activity previews in नेपाली too.
+- **Fit** (APP-11 AC9): `PREVIEW_FIT=1` (with or without `PREVIEW_LANG`) has each view list the text cut off by its
+  box (or by a box around it), out past the surface's sides, or drawn over other text. Hidden text doesn't count:
+  faded out, behind `aria-hidden`, inside a closed drawer, or under a popover. Read the list, then look at the
+  picture: two lines that touch by a descender can be fine, a word cut in half never is.
 
 ## Limits
 
 - What macOS draws (a file chooser's buttons, the system's own menu items) follows macOS's language.
+- The time fields (work hours, a break's set time) are macOS's own, so they write a time as macOS does: its 12/24-hour
+  setting and its digits. A number you type into a field stays as typed (0–9); the text around it follows the language.
 - Some text stays English on purpose: the Debug page (for developers), the refusals of settings the pages never
   send (the guards in `Settings::validate`), the issue template behind *Report an Issue…*, the copyright notice in About, the console and log, and
   errors from SQLite or macOS shown as they come. A language's own name in the Language list is written in that

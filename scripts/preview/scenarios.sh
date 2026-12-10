@@ -4,6 +4,7 @@
 #   PREVIEW_LANG=qps scripts/preview/scenarios.sh <out-dir>   in the test language: each view also lists the text it
 #   shows unmarked, which the catalogues left out (APP-11 AC8). Text from fixtures (names, apps) is English on purpose.
 #   PREVIEW_LANG=ne: in नेपाली, each view also lists the text it shows with English words or 0–9 in it.
+#   PREVIEW_FIT=1: each view also lists text cut off by its box, out past its sides, or over other text (APP-11 AC9).
 # Each view loads in an offscreen WKWebView with a mocked Tauri runtime (mock.js + fixtures.js).
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; DIST="$HERE/../../dist"; OUT="${1:-$HERE/out}"; ONLY="$2"; mkdir -p "$OUT"
@@ -14,7 +15,7 @@ GLASS="radial-gradient(120% 120% at 20% 0%, #3b4a6b, #2a2633 70%)"
 DESK="linear-gradient(135deg, #5d6f8c, #8b7d74 60%, #4b5466)"
 WIN="linear-gradient(#14182c,#14182c)"
 # (a scenario that clicks by its words matches English, which the test language keeps, and नेपाली)
-snap() { [ -n "$ONLY" ] && [ "$ONLY" != "$1" ] && return 0; echo "$3" > "$OUT/$1.js"; swift "$HERE/snap.swift" "http://localhost:$PORT/?view=$2${PREVIEW_LANG:+&lang=$PREVIEW_LANG}" "$4" "$5" "$OUT/$1.png" "$OUT/$1.js" "$6"; }
+snap() { [ -n "$ONLY" ] && [ "$ONLY" != "$1" ] && return 0; echo "$3" > "$OUT/$1.js"; swift "$HERE/snap.swift" "http://localhost:$PORT/?view=$2${PREVIEW_LANG:+&lang=$PREVIEW_LANG}${PREVIEW_FIT:+&fit=1}" "$4" "$5" "$OUT/$1.png" "$OUT/$1.js" "$6"; }
 STATUS='__emit("status",{phase:"working",next:278,nextLong:false,held:null,paused:0,breakLeft:null,snoozesLeft:2,worked:2820,breaks:3,interval:1200,breakFor:20,longFor:300});'
 snap panel panel "$STATUS" 340 452 "$GLASS"
 # your breaks (TYP-2/3/9): Break now ▸ open, Custom…, the ready row, one of your breaks running
@@ -114,7 +115,8 @@ snap main-breaks-types "main&page=breaks" "setTimeout(() => document.querySelect
 snap main-breaks-delete "main&page=breaks" "setTimeout(() => { document.querySelector('.types').scrollIntoView(); document.querySelector('.types li:nth-child(3) .tdel').click(); }, 300);" 940 660 "$WIN"
 snap main-breaks-sheet "main&page=breaks" "$(CLICK '.types .trow')" 940 660 "$WIN"
 snap main-breaks-sheet-back "main&page=breaks" "$(CLICK '.types li:nth-child(4) .trow')" 940 660 "$WIN"
-snap main-sounds-narrow "main&page=sounds" "" 760 "${TALL:-900}" "$WIN"
+# the narrowest the window goes (its min_inner_size)
+snap main-sounds-narrow "main&page=sounds" "" 820 "${TALL:-900}" "$WIN"
 # PRE-1: a 60 s interval caps the 60 s heads-up at half of it, and the row says so
 snap main-alerts-cap "main&page=alerts" "setTimeout(() => __emit('settings', { ...window.__MOCK__.get_settings, shortEverySecs: 60, headsUpLead: 60, headsUp: true }), 300);" 940 660 "$WIN"
 snap main-alerts-back "main&page=alerts" "setTimeout(() => [...document.querySelectorAll('.card h3')].find((h) => /come back|तपाईं फर्केपछि/.test(h.textContent)).scrollIntoView(), 300);" 940 660 "$WIN"

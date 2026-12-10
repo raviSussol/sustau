@@ -183,7 +183,7 @@ What macOS draws itself (the buttons of a file chooser) is in macOS's language.
 - **AC6** Plurals, times, durations and day and month names follow the language; dates are Gregorian. → test `src/lib/i18n.test.ts::plurals, durations, times of day and day names follow the language; dates are Gregorian`
 - **AC7** Built-in break types, check-ins, sound themes and messages show in the chosen language until changed; your own text shows as typed. → test `src/lib/i18n.test.ts::built-in names and messages show in the language until changed; your own text shows as typed`
 - **AC8** In the test language (every catalogue string marked and lengthened), every preview scenario shows only marked text: nothing was left out of the catalogues. → manual
-- **AC9** Every preview scenario, and the real surfaces, show nothing cut off or overlapping in English and in नेपाली. → todo
+- **AC9** Every preview scenario, and the real surfaces, show nothing cut off or overlapping in English and in नेपाली. → manual
 - **AC10** नेपाली UI text is in macOS's Devanagari face and headlines in Tiro Devanagari, with the glyph forms Nepali uses. → manual
 - **AC11** VoiceOver gets नेपाली labels and announcements. → manual
 - **AC12** A native speaker has reviewed every नेपाली string in context. → todo
