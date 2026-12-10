@@ -1,6 +1,9 @@
 import { expect, test } from "vitest";
 import { answers, emit } from "../test/tauri";
-import { CATALOGUES, followLanguage, language, t, tl } from "./i18n";
+import { checkInName, typeName } from "./builtin";
+import { dayName, fmt, spoken, timeOfDay } from "./format";
+import { CATALOGUES, followLanguage, language, setLanguage, t, tl } from "./i18n";
+import { MESSAGES } from "./messages";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -96,4 +99,48 @@ test("the language in use reaches the page now and on every change", async () =>
   expect(t("time.minutes", { n: 5 })).toBe("5 minutes");
   expect(document.documentElement.lang).toBe("en");
   un();
+});
+
+const NE = { lang: "ne", digits: "deva" } as const;
+
+/// Proves APP-11 AC5.
+test("नेपाली writes Devanagari digits unless they're turned off; English always writes 0–9", () => {
+  setLanguage(NE);
+  expect(fmt(754)).toBe("१२:३४"); // the countdowns, rolling digits included
+  expect(t("sound.notSound")).toContain("MP3"); // a name keeps its figures, and so does a typed example
+  expect(t("controls.typeTime", { examples: "20m, 1.5h", from: "1", to: "2" })).toContain("1.5h");
+  expect(t("break.percent", { percent: 64 })).toBe(`${CATALOGUES.ne["break.percent"]}`.replace("{percent}", "६४"));
+  expect(t("menu.typeItem", { name: "Break 2", length: spoken(300) })).toContain("Break 2"); // what you typed, as typed
+  setLanguage({ lang: "ne", digits: "latin" });
+  expect(fmt(754)).toBe("12:34");
+  expect(t("reason.skipUnlocksIn", { secs: 15 })).toContain("15");
+  setLanguage({ lang: "en", digits: "latin" });
+  expect(fmt(754)).toBe("12:34");
+});
+
+/// Proves APP-11 AC6.
+test("plurals, durations, times of day and day names follow the language; dates are Gregorian", () => {
+  setLanguage(NE);
+  expect(t("time.minutes", { n: 1 })).toBe("१ मिनेट");
+  expect(t("time.minutes", { n: 5 })).toBe("५ मिनेट");
+  expect(spoken(90)).not.toMatch(/[A-Za-z0-9]/);
+  expect(dayName("Mon")).toBe("सोमबार");
+  const at = timeOfDay(new Date(2026, 11, 3, 13, 51));
+  expect(at).toMatch(/[०-९]+:५१/); // नेपाली's own clock (CLDR's), in Devanagari digits
+  expect(at).not.toMatch(/[A-Za-z0-9]/);
+  setLanguage({ lang: "en", digits: "latin" });
+  expect(t("time.minutes", { n: 1 })).toBe("1 minute");
+  expect(dayName("Mon")).toBe("Monday");
+});
+
+/// Proves APP-11 AC7.
+test("built-in names and messages show in the language until changed; your own text shows as typed", () => {
+  setLanguage(NE);
+  expect(typeName({ id: "lunch", name: "Lunch" })).toBe(CATALOGUES.ne["builtin.type.lunch"]);
+  expect(typeName({ id: "lunch", name: "Lunch with Sita" })).toBe("Lunch with Sita"); // renamed: as typed
+  expect(typeName({ id: "my-yoga", name: "Yoga" })).toBe("Yoga");
+  expect(checkInName({ id: "blink", name: "Blink" })).toBe(CATALOGUES.ne["builtin.checkIn.blink"]);
+  expect(MESSAGES.short()).toEqual(CATALOGUES.ne["builtin.messages.short"]);
+  setLanguage({ lang: "en", digits: "latin" });
+  expect(typeName({ id: "lunch", name: "Lunch" })).toBe("Lunch");
 });

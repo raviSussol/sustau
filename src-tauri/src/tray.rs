@@ -461,6 +461,11 @@ mod tests {
         assert!(tooltip(QPS, &held).contains("⟦Break waiting"), "{}", tooltip(QPS, &held));
         assert!(reason(QPS, &held).unwrap().starts_with("⟦Break waiting"));
         assert!(spoken(QPS, 300).starts_with('⟦'));
+        // and in नेपाली, in Devanagari digits
+        let ne = Lang::ne(true);
+        let m = MenuModel::of(ne, &Settings::default(), &Status::default());
+        assert!(m.types.iter().all(|(_, l)| !l.chars().any(|c| c.is_ascii_alphanumeric())), "{:?}", m.types);
+        assert_eq!(title(ne, &st("working", 754), MenuBar::IconTime).chars().filter(char::is_ascii_digit).count(), 0);
     }
 
     /// Proves SMP-9 AC2.

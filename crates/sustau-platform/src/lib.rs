@@ -282,6 +282,8 @@ pub trait Platform: Send + Sync {
     fn open_url(&self, url: &str);
     /// APP-13: the OS version as the system words it (macOS: "Version 26.1 (Build 25B78)"), or `None`.
     fn os_version(&self) -> Option<String>;
+    /// APP-11: the first of the system's preferred languages, as a BCP 47 tag (`"ne-NP"`, `"en-GB"`), or `None`.
+    fn preferred_language(&self) -> Option<String>;
     /// APP-14: fetch `url` once, in the background, sending only `Accept: application/vnd.github+json` and
     /// `user_agent` (no cookies, cache or credentials). Answers with a `Release` event. Only `https` URLs, or a `file:`
     /// or `http:` one on this Mac (the hand-test switch); anything else answers as a failed request.

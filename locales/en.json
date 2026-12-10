@@ -244,7 +244,10 @@
   "settings.general.menuBarIcon": "Icon",
   "settings.general.menuBarTime": "Time",
   "settings.general.language": "Language",
-  "settings.general.languageSub": "Nepali messages are coming later",
+  "settings.general.languageSub": "Follow macOS uses नेपाली when it's your Mac's first language",
+  "settings.general.languageSystem": "Follow macOS",
+  "settings.general.devanagariDigits": "Devanagari digits",
+  "settings.general.devanagariDigitsSub": "Numbers as {deva} rather than {latin}",
   "settings.breaks.ordinal.one": "{n}st",
   "settings.breaks.ordinal.two": "{n}nd",
   "settings.breaks.ordinal.few": "{n}rd",
@@ -418,7 +421,7 @@
   "settings.about.quote": "\"Take a breather.\" Named after the chautari, the stone resting place under a pipal tree where travellers put down their load.",
   "settings.about.version": "Version {version}",
   "settings.about.help": "Help",
-  "settings.about.credits": "Tauri 2 · SolidJS · Swift · Fonts: SF Pro (system), Instrument Serif, Tiro Devanagari (SIL OFL)",
+  "settings.about.credits": "{tauri} · SolidJS · Swift · Fonts: SF Pro (system), Instrument Serif, Tiro Devanagari (SIL OFL)",
   "settings.about.checking": "Checking…",
   "settings.about.upToDate": "You're up to date",
   "settings.about.newer": "sustau {version} is out · {link}",
@@ -655,6 +658,7 @@
 
   "cursor.timeForBreak": "Time for a break",
   "checkIn.named": "{name}: {message}",
+  "checkIn.between": ". ",
 
   "controls.less": "Less",
   "controls.more": "More",

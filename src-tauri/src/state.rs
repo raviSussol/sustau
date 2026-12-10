@@ -37,13 +37,19 @@ pub struct AppState {
     language: Mutex<Lang>,
 }
 
-/// APP-11: the language in use at launch. English; `SUSTAU_LANG=qps` gives the test language in debug builds and
-/// `SUSTAU_FAST` hand tests (specs/design/languages.md#checks).
-pub fn initial_language() -> Lang {
+/// APP-11: the language the settings ask for: *Language*, and for *Follow macOS* the first of macOS's preferred
+/// languages as it was at launch. `SUSTAU_LANG` (`en`, `ne`, `qps`) overrides it in debug builds and `SUSTAU_FAST`
+/// hand tests (specs/design/languages.md#checks).
+pub fn language_for(s: &Settings) -> Lang {
+    static PREFERRED: OnceLock<Option<String>> = OnceLock::new();
     let testing = cfg!(debug_assertions) || crate::runner::fast();
     match std::env::var("SUSTAU_LANG").ok().as_deref().and_then(Lang::parse) {
+        Some(Lang::Ne(_)) if testing => Lang::ne(s.devanagari_digits),
         Some(l) if testing => l,
-        _ => Lang::En,
+        _ => {
+            let preferred = PREFERRED.get_or_init(|| sustau_platform::platform().preferred_language());
+            sustau_core::i18n::resolve(s.language, s.devanagari_digits, preferred.as_deref())
+        }
     }
 }
 
@@ -61,6 +67,7 @@ impl AppState {
         AppState {
             history,
             problem,
+            language: Mutex::new(language_for(&settings)),
             settings: Mutex::new(settings),
             engine,
             status: Mutex::new(Status::default()),
@@ -69,7 +76,6 @@ impl AppState {
             break_now: Mutex::new(Value::Null),
             display: Mutex::new(DisplayOptions::default()),
             update: Mutex::new((serde_json::json!({ "state": "idle" }), None)),
-            language: Mutex::new(initial_language()),
         }
     }
 
@@ -108,7 +114,14 @@ impl AppState {
 
     /// APP-11: as the pages get it (`get_language`, `language`): `{lang, digits}`.
     pub fn language_value(&self) -> Value {
-        serde_json::json!({ "lang": self.lang().code(), "digits": "latin" })
+        let lang = self.lang();
+        serde_json::json!({ "lang": lang.code(), "digits": lang.digits().code() })
+    }
+
+    /// APP-11: resolve the language again after *Language* or *Devanagari digits* changed. True if it's another.
+    pub fn refresh_language(&self) -> bool {
+        let next = language_for(&self.settings());
+        std::mem::replace(&mut *lock(&self.language), next) != next
     }
 
     /// APP-14: `{state, version?}`, as `get_update` answers.

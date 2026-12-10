@@ -4,8 +4,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { Dial } from "../design/Dial";
 import { Icon, Mark } from "../design/icons";
 import { Roll } from "../design/Roll";
-import { fmt, words } from "../lib/format";
-import { num, t } from "../lib/i18n";
+import { fmt, timeOfDay, words } from "../lib/format";
+import { t } from "../lib/i18n";
 import { typeName } from "../lib/builtin";
 import { announce } from "../lib/announce";
 import { useKeys } from "../lib/keys";
@@ -16,7 +16,7 @@ import "./overlay.css";
 
 const HOLD_R = 6;
 const HOLD_C = 2 * Math.PI * HOLD_R;
-const now = () => num(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+const now = () => timeOfDay(new Date());
 /** BRK-13: the battery as VoiceOver reads it ("Battery 64%, charging"). */
 const batteryWords = (b: NonNullable<BatteryShown>) =>
   t(b.charging ? "break.batteryCharging" : b.low ? "break.batteryLow" : "break.battery", { percent: b.percent });

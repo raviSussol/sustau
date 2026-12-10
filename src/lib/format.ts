@@ -1,9 +1,21 @@
-import { type Key, num, t } from "./i18n";
+import { intl, type Key, num, t } from "./i18n";
 
 // Numbers and durations as sustau writes them, in the language in use (APP-11): the words come from the catalogue,
 // the digits from `num`.
 
 const pad = (n: number) => String(n).padStart(2, "0");
+
+/** A time of day as the language writes it: "1:51 PM" (or 13:51, as macOS has it) in English, "अपराह्न १:५१" in
+ *  नेपाली (APP-11). */
+export const timeOfDay = (d: Date) => {
+  const { locales, numberingSystem } = intl();
+  return d.toLocaleTimeString(locales, { hour: "numeric", minute: "2-digit", numberingSystem });
+};
+/** A date as the language writes it (Gregorian): `{ day: "numeric", month: "long" }` → "3 December", "३ डिसेम्बर". */
+export const dateIn = (d: Date, parts: Intl.DateTimeFormatOptions) => {
+  const { locales, numberingSystem } = intl();
+  return d.toLocaleDateString(locales, { ...parts, numberingSystem });
+};
 /** 754 → "12:34" (countdowns). */
 export const fmt = (s: number) => num(`${Math.floor(Math.max(0, s) / 60)}:${pad(Math.max(0, s) % 60)}`);
 /** 278 → "04:38" (the panel clock, zero-padded). */

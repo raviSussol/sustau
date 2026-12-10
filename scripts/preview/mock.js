@@ -35,7 +35,7 @@
                     smartMicExclude: ["com.apple.SpeechRecognitionCore", "com.superwhisper.app"], smartVideoExclude: [],
                     smartApps: [{ id: "com.apple.Keynote", name: "Keynote", mode: "fullscreen" }, { id: "com.figma.Desktop", name: "Figma", mode: "frontmost" }],
                     workDays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
-                    workStart: "09:00", workEnd: "18:00", maxHoldSecs: 0, endLongAfter: 80, launchAtLogin: true, askBeforeQuit: true, checkUpdates: true, keepHistory: "forever",
+                    workStart: "09:00", workEnd: "18:00", maxHoldSecs: 0, endLongAfter: 80, launchAtLogin: true, askBeforeQuit: true, checkUpdates: true, keepHistory: "forever", language: "system", devanagariDigits: true,
                     shortcuts: { snooze5: "", panel: "cmd+shift+KeyM", "type:lunch": "ctrl+alt+KeyL", "type:walk": "cmd+shift+F5" },
                     checkInsOn: true, checkInPos: "top-center", checkInDim: false, checkInRipple: false, checkInLook: "glass", checkInHidden: true,
                     checkInVolume: 50, checkInRestart: true, checkInSmartPause: false, checkInCombine: true,
@@ -71,7 +71,7 @@
     get_limits: { shortEverySecs: [60, 86400], shortForSecs: [5, 3600], longForSecs: [5, 14400], longEvery: [2, 100],
                   maxHoldSecs: [0, 86400], headsUpLead: [5, 3600], snoozePerDay: [0, 100], snoozePerSession: [0, 100],
                   breakTypeSecs: [60, 14400], volume: [0, 100], alertVolume: [0, 100], tickVolume: [0, 100], freshAfterSecs: [120, 3600],
-                  checkInEverySecs: [60, 14400], checkInShowSecs: [3, 60], checkInVolume: [0, 100] },
+                  checkInEverySecs: [60, 14400], checkInShowSecs: [3, 60], checkInVolume: [0, 100], smartCooldownSecs: [0, 300] },
     ...(window.__MOCK__ || {}),
   };
   window.__emit = (event, payload) => (listeners[event] || []).forEach((id) => cbs.get(id)?.({ event, id, payload }));

@@ -35,6 +35,7 @@ unsafe extern "C" {
     fn sm_announce(text: *const c_char);
     fn sm_open_url(url: *const c_char);
     safe fn sm_os_version() -> *mut c_char;
+    safe fn sm_preferred_language() -> *mut c_char;
     fn sm_check_release(url: *const c_char, user_agent: *const c_char);
     safe fn sm_watch_power(on: bool);
 }
@@ -163,6 +164,9 @@ impl Platform for Mac {
     }
     fn os_version(&self) -> Option<String> {
         take(sm_os_version())
+    }
+    fn preferred_language(&self) -> Option<String> {
+        take(sm_preferred_language())
     }
     fn check_release(&self, url: &str, user_agent: &str) {
         let (Ok(url), Ok(user_agent)) = (CString::new(url), CString::new(user_agent)) else { return };

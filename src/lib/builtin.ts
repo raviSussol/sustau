@@ -21,5 +21,12 @@ function shown(keys: Record<string, Key>, id: string | null | undefined, name: s
 export const typeName = (x: { id: string | null; name: string }) =>
   x.id === null ? t("builtin.custom") : shown(TYPE_NAMES, x.id, x.name);
 
+/** A break's name as Activity recorded it (`typeId`, `label`): a built-in's, or *Custom break*, in the language in
+ *  use while it's the English one; what you typed as typed. */
+export const recordedName = (typeId: string | null | undefined, label: string | null | undefined): string | null =>
+  label == null ? null
+  : typeId ? shown(TYPE_NAMES, typeId, label)
+  : label === CATALOGUES.en["builtin.custom"] ? t("builtin.custom") : label;
+
 /** A check-in's name as shown. */
 export const checkInName = (x: { id: string; name: string }) => shown(CHECK_IN_NAMES, x.id, x.name);

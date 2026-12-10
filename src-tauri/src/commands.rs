@@ -75,6 +75,9 @@ pub fn store_setting(app: &AppHandle, key: &str, value: Value) -> Result<(), Str
     {
         state.engine.send(Msg::HistoryChanged);
     }
+    // APP-11: another language is resolved before the engine hears of the change, so the status it publishes (the
+    // menu-bar menu, tooltip and title) is already in it
+    let relang = (key == "language" || key == "devanagariDigits") && state.refresh_language();
     state.engine.settings_changed(snapshot);
     if key == "soundThemes" {
         crate::sounds::tidy(app); // a theme or a file gone: its files go too
@@ -82,6 +85,16 @@ pub fn store_setting(app: &AppHandle, key: &str, value: Value) -> Result<(), Str
     if key == "shortcuts" || key == "breakTypes" {
         let s = state.settings().clone(); // (not held while Swift registers on the main thread)
         crate::shortcuts::register(app, &s);
+    }
+    // APP-11: every page redraws in it at once, and the app menu is built again
+    if relang {
+        let _ = app.emit("language", state.language_value());
+        let h = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if let Err(e) = crate::surfaces::app_menu(&h) {
+                eprintln!("[menu] app menu in the new language: {e}");
+            }
+        });
     }
     Ok(())
 }

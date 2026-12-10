@@ -138,7 +138,8 @@ impl History {
             .iter()
             .filter(|x| x.kind == "break" && !x.away_own())
             .map(|x| {
-                json!({ "at": x.s, "kind": x.bk, "outcome": x.outcome, "secs": (x.e - x.s) / 1000, "label": x.label })
+                json!({ "at": x.s, "kind": x.bk, "outcome": x.outcome, "secs": (x.e - x.s) / 1000, "label": x.label,
+                    "typeId": x.type_id })
             })
             .collect();
         breaks.extend(

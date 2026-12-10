@@ -3,8 +3,8 @@ import { useSheetFocus } from "../lib/keys";
 import { invoke } from "@tauri-apps/api/core";
 import { Icon, TYPE_ICONS } from "../design/icons";
 import { type Bind, Card, Duration, Row, Seg, TimeField, Toggle } from "../design/controls";
-import { dayName, dayShort, spoken } from "../lib/format";
-import { type Key, num, t } from "../lib/i18n";
+import { dayName, dayShort, spoken, timeOfDay } from "../lib/format";
+import { type Key, t } from "../lib/i18n";
 import { typeName } from "../lib/builtin";
 import { builtIn } from "../lib/messages";
 import { setSetting, settings } from "../lib/settings";
@@ -35,7 +35,7 @@ const field = (id: string, k: keyof BreakType, limits?: string): Bind => ({
 
 const clockTime = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
-  return num(new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+  return timeOfDay(new Date(2000, 0, 1, h, m));
 };
 const dayList = (days: string[]) => {
   const on = DAYS.filter((d) => days.includes(d));

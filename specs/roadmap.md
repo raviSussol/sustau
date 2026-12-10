@@ -82,7 +82,7 @@ pull requests:
 - [x] **Catalogues**: `locales/en.json`, the helpers in TypeScript and Rust, every string moved there (the UI, the
   menu, reasons and insights built in Rust, Swift's three), the test language and the catalogue checks. English is
   unchanged: the previews look the same, and in the test language every word is marked (AC1, AC8)
-- [ ] **नेपाली**: `ne.json` (drafts), *Language* (follow macOS, English or नेपाली, applied at once; old settings files
+- [x] **नेपाली**: `ne.json` (drafts), *Language* (follow macOS, English or नेपाली, applied at once; old settings files
   keep English), Devanagari digits on by default, plurals, times, durations, day and month names, built-in content,
   the Devanagari type (AC2–AC7, AC10, AC11)
 - [ ] **Fit and review**: every preview scenario in both languages, fixes for anything cut off; the maintainer's review
