@@ -116,8 +116,8 @@ DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
             for (const el of document.querySelectorAll('[aria-label],[title],[placeholder]'))
               for (const a of ['aria-label', 'title', 'placeholder']) { const v = el.getAttribute(a);
                 if (v && /[A-Za-z]{2}|[0-9]/.test(v)) out.push(a + '=' + v); }
-            all.remove(); return JSON.stringify([...new Set(out)]); })()
-          """) { r, _ in if let r = r as? String, r != "[]" { print("latin:", r) } }
+            return JSON.stringify([...new Set(out)]); })()
+          """) { r, err in if let err { print("latin check error:", err) }; if let r = r as? String, r != "[]" { print("latin:", r) } }
       }
       // APP-11 AC8: in the test language every catalogue string is marked ⟦…⟧, so visible text without a mark
       // nearby, or a label without one, was left out of the catalogues
@@ -134,8 +134,8 @@ DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
             for (const el of document.querySelectorAll('[aria-label],[title],[placeholder]'))
               for (const a of ['aria-label', 'title', 'placeholder']) { const v = el.getAttribute(a);
                 if (v && letters.test(v) && !v.includes('⟦')) out.push(a + '=' + v); }
-            all.remove(); return JSON.stringify([...new Set(out)]); })()
-          """) { r, _ in if let r = r as? String, r != "[]" { print("unmarked:", r) } }
+            return JSON.stringify([...new Set(out)]); })()
+          """) { r, err in if let err { print("unmarked check error:", err) }; if let r = r as? String, r != "[]" { print("unmarked:", r) } }
       }
       // scripts run in order, so this one answers after every check above has printed
       wv.evaluateJavaScript("0") { _, _ in
