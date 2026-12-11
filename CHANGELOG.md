@@ -10,6 +10,10 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 - **Battery on the break screen**: the break screen hides the menu bar, so the battery level now shows beside the
   clock while on battery (in the warning colour at 20% or less) or charging. *Show battery* in Settings › Break screen
   turns it off.
+- **नेपाली**: sustau in Nepali as well as English: every window, the panel, the menu-bar menu, the break screen and
+  Activity. *Language* in Settings › General follows macOS (नेपाली when it's your Mac's first language), or picks
+  English or नेपाली, and changes at once. Numbers show in Devanagari digits (१२:४५) unless you turn *Devanagari
+  digits* off. Dates stay Gregorian.
 
 ## [1.0.0] - 2026-12-09
 

@@ -186,7 +186,7 @@ What macOS draws itself (the buttons of a file chooser) is in macOS's language.
 - **AC9** Every preview scenario, and the real surfaces, show nothing cut off or overlapping in English and in नेपाली. → manual
 - **AC10** नेपाली UI text is in macOS's Devanagari face and headlines in Tiro Devanagari, with the glyph forms Nepali uses. → manual
 - **AC11** VoiceOver gets नेपाली labels and announcements. → manual
-- **AC12** A native speaker has reviewed every नेपाली string in context. → todo
+- **AC12** A native speaker has reviewed every नेपाली string in context. → manual
 
 ### APP-12 · Asking before quitting
 **Scope** v1 · **Default** on

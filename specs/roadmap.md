@@ -85,7 +85,7 @@ pull requests:
 - [x] **नेपाली**: `ne.json` (drafts), *Language* (follow macOS, English or नेपाली, applied at once; old settings files
   keep English), Devanagari digits on by default, plurals, times, durations, day and month names, built-in content,
   the Devanagari type (AC2–AC7, AC10, AC11)
-- [ ] **Fit and review**: every preview scenario in both languages, fixes for anything cut off; the maintainer's review
+- [x] **Fit and review**: every preview scenario in both languages, fixes for anything cut off; the maintainer's review
   as a native speaker, and its fixes (AC9, AC12)
 - *Decided:* Gregorian dates only; Bikram Sambat moves to Later
 - **Done when:** switched to नेपाली, everything you can see is in Nepali and nothing is cut off
