@@ -1,5 +1,6 @@
 import AppKit
 import QuartzCore
+import WebKit
 
 enum SurfaceKind: Int32 { case toast = 1, countdown = 2, overlay = 3, orb = 4, quick = 5, hugger = 6, checkIn = 7 }
 
@@ -121,7 +122,29 @@ final class Surfaces {
         panels[kind, default: [:]][index] = panel
         webviews[kind, default: [:]][index] = webview
         smEmit("adopted", ["kind": Int(kind.rawValue), "index": index])
-        if kind == .overlay { presentOverlay(index) }
+        if kind == .overlay {
+            if let wv = webview as? WKWebView, let screen = overlay.screen(for: index) {
+                wv.configuration.userContentController.addUserScript(
+                    WKUserScript(source: Self.topInsetScript(screen), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            }
+            presentOverlay(index)
+        }
+    }
+
+    /// BRK-13: the camera housing (notch) at the top of a built-in display covers the middle of the screen's top
+    /// edge, where the break screen has its clock and battery. The page keeps them below `--top-inset`, the screen's
+    /// safe-area inset (0 on a display without a notch). Set as the page starts, and again if it has already loaded.
+    private static func topInsetScript(_ screen: NSScreen) -> String {
+        let px = Int(screen.safeAreaInsets.top.rounded(.up))
+        return """
+            (() => { const set = () => document.documentElement.style.setProperty('--top-inset', '\(px)px');
+              if (document.documentElement) set(); else document.addEventListener('readystatechange', set, { once: true }); })();
+            """
+    }
+
+    private func setTopInset(_ index: Int) {
+        guard let wv = webviews[.overlay]?[index] as? WKWebView, let screen = overlay.screen(for: index) else { return }
+        wv.evaluateJavaScript(Self.topInsetScript(screen))
     }
 
     /// The web view goes inside the glass on macOS 26 (its content view), on top of anything else.
@@ -634,6 +657,7 @@ final class Surfaces {
             return closeOverlays([index: p], fade: 0) // arrived after the break ended, or one screen too many
         }
         p.setFrame(screen.frame, display: false)
+        setTopInset(index)
         p.orderFrontRegardless()
         // key panel = the one under the mouse, so Esc reaches the web content without activating the app
         if screen == Self.mouseScreen() || (panels[.overlay]?.count ?? 0) == 1 {
@@ -695,7 +719,7 @@ final class Surfaces {
         overlay.frames = frames
         if sameCount {
             for (i, p) in panels[.overlay] ?? [:] {
-                if let s = overlay.screen(for: i) { p.setFrame(s.frame, display: true) }
+                if let s = overlay.screen(for: i) { p.setFrame(s.frame, display: true); setTopInset(i) }
             }
             return
         }

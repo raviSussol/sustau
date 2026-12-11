@@ -15,6 +15,11 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
   English or नेपाली, and changes at once. Numbers show in Devanagari digits (१२:४५) unless you turn *Devanagari
   digits* off. Dates stay Gregorian.
 
+### Fixed
+
+- On a MacBook with a camera housing (notch), the break screen's clock and battery now sit below it instead of
+  partly behind it.
+
 ## [1.0.0] - 2026-12-09
 
 The first release, for Macs with Apple silicon.

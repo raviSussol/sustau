@@ -31,7 +31,7 @@ Frosted glass over what's on screen, each display's own wallpaper blurred, or a 
 
 The sustau mark, its ring the progress, in the ticking clock (or your break type's icon); a title; a message from
 the break's list (BRK messages, rotating without repeats); the time left in large rolling digits; the current
-time, with the battery beside it (BRK-13).
+time, with the battery beside it (BRK-13), at the top: below the camera housing on a display that has one.
 
 **Settings** `messagesShort`, `messagesLong`
 
