@@ -7,7 +7,7 @@ html[data-bg="dusk"] .overlay { background:
   radial-gradient(70% 60% at 85% 90%, rgba(240,138,143,.16), transparent 65%),
   linear-gradient(160deg, var(--dusk-1), #121633 70%); }
 .overlay > .card { text-align: center; width: min(640px, 90vw); }
-.overlay .clock { position: absolute; top: 28px; left: 0; right: 0; text-align: center; font-family: var(--clock); font-size: 15px;
+.overlay .clock { position: absolute; top: max(28px, calc(var(--top-inset, 0px) + 14px)); left: 0; right: 0; text-align: center; font-family: var(--clock); font-size: 15px;
                   color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .overlay .clock .battery { display: inline-flex; align-items: center; gap: 5px; margin-left: 16px; vertical-align: top; }
 .overlay .clock .battery .icon { width: 19px; height: 19px; }
