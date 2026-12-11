@@ -5,6 +5,10 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
+Battery on the break screen, sustau in नेपाली, and a fix for MacBooks with a notch.
+
 ### Added
 
 - **Battery on the break screen**: the break screen hides the menu bar, so the battery level now shows beside the
