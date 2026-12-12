@@ -38,6 +38,16 @@ layer. Code names the requirement it implements (`// SMP-1: …`), and a test sa
 **Your own work only:** don't copy code, text, artwork or sounds from other apps, even ones you admire. Describe
 what you want sustau to do, and build that.
 
+## Working with an AI assistant
+
+Welcome, on the same terms as any other help: you're the author. Understand and stand behind every line you send,
+run `npm run check`, and do the manual checks on a build yourself; an assistant can't tick them for you. If an
+assistant wrote a substantial part of a change, say so in the pull request, with what you checked by hand.
+
+[AGENTS.md](AGENTS.md) tells any coding agent how sustau is built, and `.agents/skills/` has step-by-step guides
+for a change, trying it, a review and a release. Claude Code also has [CLAUDE.md](CLAUDE.md) and `.claude/`: hooks
+and allowed commands that automate the same checks.
+
 ## Commits and pull requests
 
 - **Commits:** a short subject (with the requirement ID when there is one: `HIS-9: when the history file can't be

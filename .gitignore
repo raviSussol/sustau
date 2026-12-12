@@ -1,6 +1,6 @@
 # Allow-list: only the sustau project is versioned. Everything else at the top level stays local
 # (reverse-engineering toolchain and outputs: tools/, notes/, work/, samples/, ghidra-projects/;
-# the architecture spike in spikes/; editor and agent config).
+# the architecture spike in spikes/; editor config and personal agent config).
 /*
 !/.gitignore
 !/.gitattributes
@@ -12,6 +12,10 @@
 !/THIRD_PARTY_NOTICES.md
 !/CONTRIBUTING.md
 !/SECURITY.md
+!/AGENTS.md
+!/.agents/
+!/CLAUDE.md
+!/.claude/
 !/Cargo.toml
 !/Cargo.lock
 !/rustfmt.toml
@@ -29,6 +33,11 @@
 !/specs/
 !/docs/
 !/design/
+
+# Personal agent settings and notes stay local; the shared ones in .agents/ and .claude/ are versioned
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
 
 # Build output and dependencies inside the project
 target/
