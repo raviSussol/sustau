@@ -13,6 +13,7 @@
 !/CONTRIBUTING.md
 !/SECURITY.md
 !/AGENTS.md
+!/.agents/
 !/CLAUDE.md
 !/.claude/
 !/Cargo.toml
@@ -33,7 +34,7 @@
 !/docs/
 !/design/
 
-# Personal agent settings and notes stay local; the shared ones in .claude/ are versioned
+# Personal agent settings and notes stay local; the shared ones in .agents/ and .claude/ are versioned
 .claude/settings.local.json
 .claude/worktrees/
 CLAUDE.local.md

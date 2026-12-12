@@ -44,8 +44,9 @@ Welcome, on the same terms as any other help: you're the author. Understand and 
 run `npm run check`, and do the manual checks on a build yourself; an assistant can't tick them for you. If an
 assistant wrote a substantial part of a change, say so in the pull request, with what you checked by hand.
 
-[AGENTS.md](AGENTS.md) tells coding agents how sustau is built, and Claude Code also reads [CLAUDE.md](CLAUDE.md)
-and the shared skills, subagent and hooks in `.claude/`.
+[AGENTS.md](AGENTS.md) tells any coding agent how sustau is built, and `.agents/skills/` has step-by-step guides
+for a change, trying it, a review and a release. Claude Code also has [CLAUDE.md](CLAUDE.md) and `.claude/`: hooks
+and allowed commands that automate the same checks.
 
 ## Commits and pull requests
 

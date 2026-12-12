@@ -150,6 +150,7 @@ any draft it left, and tag again. To try the release build on CI without releasi
 | `docs/` | This guide, the [user guide](user-guide.md), and the README's screenshots (`images/`) |
 | `design/` | Icon concepts (the Chautari mark and alternatives) and `icons/app-icon.svg`, the source of the app icon: regenerate `src-tauri/icons` with `npx tauri icon design/icons/app-icon.svg -o <tmp>` and copy `32x32.png`, `128x128*.png`, `icon.png`, `icon.icns` |
 | `.github` | `workflows/`: `check.yml` (every push and pull request) and `release.yml` (a tag); `ISSUE_TEMPLATE/` (bug report, idea, change) and the pull request template |
-| `AGENTS.md`, `CLAUDE.md`, `.claude/` | For coding agents: how sustau is built and changed; Claude Code's shared skills, `spec-reviewer` subagent, hooks and allowed commands. Personal settings go in `.claude/settings.local.json` |
+| `AGENTS.md`, `.agents/skills/` | For any coding agent: how sustau is built and changed, and skills (Agent Skills format) for a change, trying it, a review and a release |
+| `CLAUDE.md`, `.claude/` | Claude Code only: imports `AGENTS.md`; hooks, allowed commands, the `spec-reviewer` subagent, and `skills`, a link to `.agents/skills`. Personal settings go in `.claude/settings.local.json` |
 | `CHANGELOG.md` | What changed for the person using it, per release |
 | `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` | sustau's licence, its notice, and everyone else's (generated); the app carries all three |

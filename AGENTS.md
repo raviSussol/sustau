@@ -106,6 +106,19 @@ Tests first; then, for what tests can't reach, on a Mac ([DEVELOPMENT.md](docs/D
   ([steps](docs/DEVELOPMENT.md#autotest-steps)).
 - `npm run preview` renders surfaces offscreen, also with `?display=rt,ic,rm`, `?lang=ne` and `?lang=qps`.
 
+## Skills
+
+Step-by-step guides in `.agents/skills/`, in the [Agent Skills](https://agentskills.io) format; read the one that
+fits before you start:
+
+- `spec-change`: new or changed behaviour, spec first.
+- `try-it`: see a change work (sim, previews, the app driven on a test profile).
+- `review`: review a change before its pull request, or a pull request.
+- `release`: a maintainer's release checklist, only when the person asks for one.
+
+Claude Code also has `CLAUDE.md` and `.claude/` (hooks, allowed commands, a reviewer subagent, and `.claude/skills`
+linking to these skills). They automate checks; they add no rules. Every rule is in this file and the skills.
+
 ## Commits and pull requests
 
 - One change per pull request, against `main`, from a branch, with an issue first: the description starts
