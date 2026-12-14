@@ -51,7 +51,7 @@ snap toast-keepawake toast '__emit("toast",{kind:"keepawake",tools:["Amphetamine
 snap toast-update toast '__emit("toast",{kind:"update",version:"1.1.0",preview:false});' 420 116 "$GLASS"
 snap toast-was toast '__emit("toast",{kind:"welcome",awaySecs:2820,long:true,undoSecs:20,maybe:{id:"lunch",name:"Lunch",icon:"fork"},preview:false});' 420 116 "$GLASS"
 # break screen: view + progress as the stage sends them (BreakView / Progress)
-brk() { echo "__emit('break',{view:{kind:'$1',secs:$2,skipIn:$3,canSnooze:$4,own:null,messages:null,message:2,lockButton:true,escEsc:'skip',background:'$5',preview:${6:-false}},progress:{elapsed:$7,secs:$2,skipIn:$8,canEnd:$9,overtime:${10}}});"; }
+brk() { echo "__emit('break',{view:{kind:'$1',secs:$2,skipIn:$3,canSnooze:$4,own:null,messages:null,message:2,seed:0,lockButton:true,escEsc:'skip',background:'$5',preview:${6:-false}},progress:{elapsed:$7,secs:$2,skipIn:$8,canEnd:$9,overtime:${10}}});"; }
 snap overlay overlay "$(brk short 20 5 true frosted false 2 3 false false)" 1200 750 "$DESK"
 snap overlay-skip overlay "$(brk short 20 5 true frosted false 17 0 false false)" 1200 750 "$DESK"
 snap overlay-overtime overlay "$(brk long 300 5 true frosted false 374 0 true true)" 1200 750 "$DESK"
@@ -65,7 +65,7 @@ snap overlay-battery-charging overlay "$(brk short 20 5 true frosted false 2 3 f
 snap overlay-battery-none overlay "$(brk short 20 5 true frosted false 2 3 false false) $(BAT null)" 1200 750 "$DESK"
 snap overlay-battery-preview-dusk overlay "$(brk long 300 5 true dusk true 40 0 false false) $(BAT '{percent:18,charging:false,low:true}')" 1200 750 "$DESK"
 # your break types (TYP-5/6): own(<id|null> <name> <icon> <secs> <open> <elapsed> <canCancel>)
-own() { echo "__emit('break',{view:{kind:'own',secs:$4,skipIn:null,canSnooze:false,own:{id:$1,name:'$2',icon:'$3',open:$5},messages:null,message:1,lockButton:true,escEsc:'skip',background:'dusk',preview:false},progress:{elapsed:$6,secs:$4,skipIn:null,canEnd:true,overtime:false,canCancel:$7}});"; }
+own() { echo "__emit('break',{view:{kind:'own',secs:$4,skipIn:null,canSnooze:false,own:{id:$1,name:'$2',icon:'$3',open:$5},messages:null,message:1,seed:0,lockButton:true,escEsc:'skip',background:'dusk',preview:false},progress:{elapsed:$6,secs:$4,skipIn:null,canEnd:true,overtime:false,canCancel:$7}});"; }
 snap overlay-walk overlay "$(own "'walk'" Walk walk 900 false 34 true)" 1200 750 "$DESK"
 snap overlay-back overlay "$(own "'stepping-out'" 'Stepping out' door 0 true 1325 false)" 1200 750 "$DESK"
 snap overlay-custom overlay "$(own null 'Custom break' mark 1200 false 300 false)" 1200 750 "$DESK"

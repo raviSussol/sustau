@@ -5,6 +5,12 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- Break messages now go through your whole list. Before, short breaks, long breaks and your break types shared one
+  place, so a list of 3, 6 or 9 messages could show only some of them, or the same one every break. Each list now
+  keeps its own place and shows in a shuffled order, every message once before any repeats.
+
 ## [1.1.0] - 2026-12-11
 
 Battery on the break screen, sustau in नेपाली, and a fix for MacBooks with a notch.

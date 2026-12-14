@@ -9,7 +9,7 @@ import { t } from "../lib/i18n";
 import { typeName } from "../lib/builtin";
 import { announce } from "../lib/announce";
 import { useKeys } from "../lib/keys";
-import { messagesFor } from "../lib/messages";
+import { messagesFor, pick } from "../lib/messages";
 import { shownBackground } from "../lib/display";
 import { type BatteryShown, type BreakProgress, type BreakView, type Intent, send } from "../lib/intent";
 import "./overlay.css";
@@ -43,7 +43,7 @@ export function Overlay() {
     if (b !== undefined) setBattery(b);
     const st = await invoke<Record<string, any>>("get_settings").catch(() => null);
     const list = messagesFor(v, st);
-    setMessage(list.length ? list[v.message % list.length] : ""); // same index on every display
+    setMessage(list.length ? pick(list, v.message, v.seed) : ""); // the same on every display
     // ACC-1 AC3: a break that's just starting says its title and the time left (once, whatever the displays:
     // Rust says the same words only once)
     if (p().elapsed <= 2) announce(t("break.announce", { title: title(), time: timeWords() }));

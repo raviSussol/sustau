@@ -31,11 +31,12 @@ export type OwnView = { id: string | null; name: string; icon: string; open: boo
 /** A scheduled break waiting to be started (`ReadyView`). */
 export type ReadyView = { id: string; name: string; icon: string };
 
-/** What the break screen shows (`stage.rs`, `view`). `own` and `messages` for your break types. */
+/** What the break screen shows (`stage.rs`, `view`). `own` and `messages` for your break types; `message` is this
+ *  break's turn of its list and `seed` the order they're shuffled in (BRK-3, `pick`). */
 export type BreakView = {
   kind: "short" | "long" | "own"; secs: number; skipIn: number | null; canSnooze: boolean;
   own: OwnView | null; messages: string[] | null;
-  message: number; lockButton: boolean; escEsc: "skip" | "snooze" | "nothing";
+  message: number; seed: number; lockButton: boolean; escEsc: "skip" | "snooze" | "nothing";
   background: "frosted" | "wallpaper" | "dusk"; preview: boolean;
 };
 

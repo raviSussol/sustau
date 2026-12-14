@@ -6,7 +6,7 @@ import { Overlay } from "./Overlay";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const view = (background: string) => ({
-  kind: "short", secs: 20, skipIn: 5, canSnooze: true, own: null, messages: null, message: 0, lockButton: false,
+  kind: "short", secs: 20, skipIn: 5, canSnooze: true, own: null, messages: null, message: 0, seed: 0, lockButton: false,
   escEsc: "skip", background, preview: false,
 });
 const progress = { elapsed: 2, secs: 20, skipIn: 3, canEnd: false, overtime: false };
