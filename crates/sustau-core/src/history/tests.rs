@@ -15,6 +15,16 @@ fn temp(name: &str) -> (History, Temp) {
     let h = History::open(dir.join("sustau.db")).unwrap();
     (h, Temp(dir))
 }
+/// The offset of the latest past weekday. The demo week has no Sundays and only a short Saturday, so "yesterday"
+/// has no insights on a Monday (or a Sunday).
+fn last_weekday() -> i64 {
+    use chrono::{Datelike, Duration, Weekday};
+    let today = crate::time::day_of(crate::time::now_ms());
+    (1..=3)
+        .map(|n| -n)
+        .find(|&o| !matches!((today + Duration::days(o)).weekday(), Weekday::Sat | Weekday::Sun))
+        .unwrap()
+}
 fn count(h: &History, k: &str) -> i64 {
     h.info()[k].as_i64().unwrap()
 }
@@ -176,7 +186,7 @@ fn activity_words_come_in_the_language_asked_for() {
     words(&h.week_stats(Lang::Qps, 0), &mut week);
     assert!(week.len() > 10);
     assert!(week.iter().all(|s| s.starts_with('⟦')), "{week:?}");
-    let day = h.day_stats(Lang::Qps, -1);
+    let day = h.day_stats(Lang::Qps, last_weekday());
     let insights = day["insights"].as_array().unwrap();
     assert!(!insights.is_empty() && insights.iter().all(|s| s.as_str().unwrap().starts_with('⟦')), "{insights:?}");
     assert!(day["label"].as_str().unwrap().starts_with('⟦'));
@@ -193,7 +203,7 @@ fn activity_words_come_in_the_language_asked_for() {
     let mut texts = vec![];
     shown(&h.week_stats(ne, 0)["insights"], &mut texts);
     shown(&h.week_stats(ne, 0)["days"], &mut texts);
-    shown(&h.day_stats(ne, -1)["insights"], &mut texts);
+    shown(&h.day_stats(ne, last_weekday())["insights"], &mut texts);
     assert!(texts.len() > 10);
     let english: Vec<_> = texts.iter().filter(|s| s.chars().any(|c| c.is_ascii_alphanumeric())).collect();
     assert!(english.is_empty(), "{english:?}");
