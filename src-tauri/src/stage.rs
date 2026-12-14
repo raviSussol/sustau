@@ -33,6 +33,7 @@ use sustau_core::engine::{
 };
 use sustau_core::history::BreakKind;
 use sustau_core::i18n::{Lang, Text, t as tr};
+use sustau_core::messages::{self, Turns};
 use sustau_core::settings::{FinalStyle, Sound, SoundTheme, Strictness};
 use sustau_core::smart::AppRef;
 use sustau_core::sound::{self, Clock, Cue};
@@ -163,8 +164,9 @@ pub struct Stage {
     script: Option<Script>,
     /// Overlay web views are made per break; each set gets a new generation (label `overlay-{gen}-{i}`).
     generation: i32,
-    /// Which message the next break shows (specs/product/break-screen.md: rotate through the list, no repeats until it's used up).
-    message: u32,
+    /// BRK-3: how far each list of messages has got, and the order the break screen shuffles them in (per launch).
+    turns: Turns,
+    seed: u32,
     /// Bumped per countdown, so the orb replays its animation.
     run: u32,
     last_tick: Option<i64>,
@@ -249,7 +251,8 @@ impl Stage {
             battery: None,
             script: None,
             generation: 0,
-            message: (sustau_core::time::now_ms() / 1000 % 97) as u32,
+            turns: Turns::default(),
+            seed: sustau_core::time::now_ms() as u32,
             run: 0,
             last_tick: None,
             notes: vec![],
@@ -722,7 +725,8 @@ impl Stage {
     /// What every overlay of this break shows (same message on every display). `own`: your break type's
     /// name, icon and messages (TYP-5).
     fn view(&mut self, b: &BreakModel, s: &Settings, preview: bool) -> Value {
-        self.message = self.message.wrapping_add(1);
+        // BRK-3: the next message of this break's own list
+        let message = self.turns.take(&messages::list_of(b));
         let messages = b
             .own
             .as_ref()
@@ -731,7 +735,7 @@ impl Stage {
             .and_then(|t| t.messages.clone());
         json!({
             "kind": b.kind, "secs": b.secs, "skipIn": b.skip_in, "canSnooze": b.can_snooze, "own": b.own,
-            "messages": messages, "message": self.message, "lockButton": s.lock_button, "escEsc": s.esc_esc,
+            "messages": messages, "message": message, "seed": self.seed, "lockButton": s.lock_button, "escEsc": s.esc_esc,
             "background": s.background, "preview": preview,
         })
     }

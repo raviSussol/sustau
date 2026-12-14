@@ -56,7 +56,7 @@ test("every control in the panel, the toasts and the break screen has a spoken n
   (window as any).__MOCK__ = undefined;
   emit("break", null);
   render(() => <Overlay />);
-  emit("break", { view: { kind: "short", secs: 20, skipIn: 5, canSnooze: true, own: null, messages: null, message: 0, lockButton: true,
+  emit("break", { view: { kind: "short", secs: 20, skipIn: 5, canSnooze: true, own: null, messages: null, message: 0, seed: 0, lockButton: true,
                           escEsc: "skip", background: "frosted", preview: false },
                   progress: { elapsed: 2, secs: 20, skipIn: 3, canEnd: false, overtime: false } });
   await flush();

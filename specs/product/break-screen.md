@@ -30,7 +30,7 @@ Frosted glass over what's on screen, each display's own wallpaper blurred, or a 
 **Scope** v1
 
 The sustau mark, its ring the progress, in the ticking clock (or your break type's icon); a title; a message from
-the break's list (BRK messages, rotating without repeats); the time left in large rolling digits; the current
+the break's list (see *Built-in messages*); the time left in large rolling digits; the current
 time, with the battery beside it (BRK-13), at the top: below the camera housing on a display that has one.
 
 **Settings** `messagesShort`, `messagesLong`
@@ -38,6 +38,8 @@ time, with the battery beside it (BRK-13), at the top: below the camera housing 
 **Acceptance**
 
 - **AC1** A short and a long break each show their title, a message from their list, the time left counting down and the clock. → manual
+- **AC2** Each list (short breaks, long breaks, each break type, custom breaks) keeps its own place: a break takes the next turn of its own list, whatever the breaks in between. → test `crates/sustau-core/src/messages.rs::each_list_keeps_its_own_place`
+- **AC3** A list shows in a shuffled order, a new one each round: every message once before any repeats, and never the same one twice in a row, also where one round meets the next; every display shows the same. → test `src/lib/messages.test.ts::a list shows in a shuffled order, every message once per round, never twice in a row`
 
 ### BRK-4 · Fade
 **Scope** v1 · **Default** 0.5 s
@@ -163,7 +165,7 @@ while a break screen is up; no permission, no network (NFR-1, NFR-3).
 - **AC7** With no break screen up, nothing watches the power source and no battery event is sent. → manual
 
 ## Built-in messages
-Shown one per break, rotating without repeats until the list is used up. Per break type you can edit, add, disable or replace them. English for now; the Nepali lines are drafts for the Nepali release, to be checked by a native speaker.
+Shown one per break. Each list (short breaks, long breaks, each break type, custom breaks) keeps its own place and shows in a shuffled order, a new one each round: every message once before any repeats, never the same one twice in a row. Per break type you can edit, add, disable or replace them. English for now; the Nepali lines are drafts for the Nepali release, to be checked by a native speaker.
 
 **Short break — title "Rest your eyes" / आँखालाई आराम**
 | English | नेपाली |

@@ -51,8 +51,9 @@ that opens doesn't animate its catch-up.
 - The new-version toast (APP-14) waits the same way: until nothing else is on screen, put back by a heads-up or
   another toast that takes its place. Once it's shown the version counts as told (`kv.updateTold`), whether it's
   read, dismissed or let go after 15 s; *What's new* opens `latest` and dismisses it.
-- All break screens of one break show the same message: `view.message` indexes the type's list, so messages rotate
-  without repeats.
+- Messages (BRK-3): the stage counts turns per list (short, long, `type:<id>`, custom; `sustau_core::messages`)
+  and sends this break's turn as `view.message`, with `view.seed` (per launch). The break screen shows
+  `pick(list, message, seed)`: the list shuffled per round, so every display of one break shows the same message.
 - Esc Esc (BRK-10) does nothing in Strict and, in Balanced, nothing until the engine's `skipIn` reaches 0.
 - A break type set to lock: the stage locks once the break screen has faded in.
 - **Battery** (BRK-13). The stage watches the power source only while a break screen is up, a preview's too:
