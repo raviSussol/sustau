@@ -69,6 +69,8 @@ own() { echo "__emit('break',{view:{kind:'own',secs:$4,skipIn:null,canSnooze:fal
 snap overlay-walk overlay "$(own "'walk'" Walk walk 900 false 34 true)" 1200 750 "$DESK"
 snap overlay-back overlay "$(own "'stepping-out'" 'Stepping out' door 0 true 1325 false)" 1200 750 "$DESK"
 snap overlay-custom overlay "$(own null 'Custom break' mark 1200 false 300 false)" 1200 750 "$DESK"
+# a long message of your own: it wraps, balanced, within the card
+snap overlay-long-message overlay "$(own "'walk'" Walk walk 900 false 34 true | sed "s/messages:null/messages:['Stand up, roll your shoulders back, look at something far away and take three slow breaths before you sit down again']/")" 1200 750 "$DESK"
 snap orb orb '__emit("countdown",{secs:2,total:3,run:1});' 176 176 "$DESK"
 snap orb-last orb '__emit("countdown",{secs:3,total:3,run:1}); setTimeout(() => __emit("countdown",{secs:2,total:3,run:1}), 700); setTimeout(() => __emit("countdown",{secs:1,total:3,run:1}), 1400);' 176 176 "$DESK"
 snap orb-ten orb '__emit("countdown",{secs:7,total:10,run:1});' 176 176 "$DESK"

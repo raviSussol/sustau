@@ -5,6 +5,14 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-16
+
+Break messages that go through your whole list, and stand out more.
+
+### Changed
+
+- The break screen's message is bigger and brighter, so you notice it change from one break to the next.
+
 ### Fixed
 
 - Break messages now go through your whole list. Before, short breaks, long breaks and your break types shared one
