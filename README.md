@@ -59,8 +59,9 @@ the Releases page.
 Once a new version is published, sustau tells you, once, with a small notice: **What's new** opens its page here.
 *Check for Updates…* in its Help menu (or Settings › About) checks by hand. To hear about it on GitHub instead, click
 **Watch › Custom › Releases** at the top of this page (you need a GitHub account). Nothing installs by itself: to
-update, quit sustau (its menu-bar menu or the panel's power button), then install the new `.dmg` as above, replacing
-the old app; your settings and history stay. Changes in each version: [CHANGELOG.md](CHANGELOG.md).
+update, quit sustau (its menu-bar menu or the panel's power button), then install the new `.dmg` as above. Finder
+asks whether to replace the older "sustau" in Applications: click **Replace**, not *Keep Both* (which leaves two
+copies). Your settings and history stay. Changes in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Using sustau
 
