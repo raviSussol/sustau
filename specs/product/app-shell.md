@@ -137,19 +137,44 @@ Interval, length, launch at login, on the first run.
 ### APP-10 · Updates
 **Scope** v1.x · **Default** on
 
-Updates that install themselves, built on APP-14's check and its setting. v1.0 only tells
-([ADR 0006](../decisions/0006-no-updater-in-v1.md), [ADR 0008](../decisions/0008-new-version-check-in-v1.md)). When
-built: when the daily check finds a newer version, the toast offers *Install and restart* and *Later*; *Later* asks
-again the next day. Nothing installs or restarts until you choose it, and never during a break. Every update is
-signed, and one whose signature doesn't match is refused. The download comes from the release itself.
+sustau installs a new version itself when you choose to, built on APP-14's check
+([ADR 0010](../decisions/0010-in-app-updates.md)). No dragging, no Finder dialog, and no *Open Anyway*.
+
+- **Offered:** when a check finds a newer published release that carries an update archive (`sustau-<version>.zip`
+  and its signature, `sustau-<version>.zip.sig`), the new-version toast offers **Install and restart** beside
+  *Later* and *What's new*, and About offers it beside *What's new*. The toast tells each version once, as APP-14
+  says; About offers it for as long as that version is newer, also after a restart. A release without an archive is
+  told as before, with nothing to install.
+- **Only when you choose:** nothing downloads until you choose *Install and restart*; choosing it again while it
+  downloads does nothing. Both files come from the release on `github.com`, at addresses sustau builds itself from
+  the version, with nothing but sustau's version in the `User-Agent` (NFR-3). About says *Downloading…*.
+- **Signed and checked:** the archive must carry a valid signature by the key built into sustau. Once unpacked, the
+  app inside must be sustau, at the version offered, and its code signature must check. If anything doesn't, nothing
+  is replaced, the running version carries on, and About says *Couldn't update* with **Download**, which opens the
+  release's page.
+- **Never during a break:** while anything of a break is on screen (the heads-up, the break, a check-in), the restart
+  waits, and About says *Restarts after this break*. Then sustau quits without asking (APP-12).
+- **The restart:** sustau saves its state as on any quit, the new version takes the old one's place, and it opens
+  again by itself. Settings, history and *Launch at login* stay. If the swap itself fails, sustau doesn't quit: About
+  says *Couldn't update* with **Download**.
+- **When it can't:** if sustau can't replace itself (a standard account, an app installed by another user, or one
+  running from the disk image or from where it was downloaded), it asks for no password: About says *Update by hand*
+  with **Download**.
 
 **Settings** `checkUpdates` (APP-14)
 
 **Acceptance**
 
-- **AC1** A newer version shows one toast with its version, *Install and restart* and *Later*; *Later* asks again the next day. → todo
-- **AC2** An update installs only when you choose it, and never while a break is on screen. → todo
-- **AC3** A download whose signature doesn't match the app's key is refused, and the running version carries on. → todo
+- **AC1** A release is installable only when GitHub's answer lists both `sustau-<version>.zip` and `sustau-<version>.zip.sig`; the addresses are built from the repository and the version, never taken from the answer. → todo
+- **AC2** Once the update is ready, the restart waits while anything of a break is on screen, and comes when nothing is. → todo
+- **AC3** Whether the newer version is installable is kept across a restart, so About offers *Install and restart* before the next check. → todo
+- **AC4** The new-version toast offers *Install and restart* with *Later* and *What's new* when the version is installable, and only *Later* and *What's new* when it isn't; *Install and restart* sends `install_update`. → todo
+- **AC5** When the version is installable, About offers *Install and restart* beside *What's new*, and says *Downloading…*, *Restarts after this break*, *Restarting…*, *Couldn't update* with *Download*, or *Update by hand* with *Download*. → todo
+- **AC6** On a build: a copy of the previous version outside Applications (moved there by Finder), on the test profile with a faked newer release, updates with *Install and restart*: it opens again as the new version without macOS's warning for downloaded apps, with its settings and history. → todo
+- **AC7** On a build: an archive with one byte changed, or signed by another key, is refused: nothing is replaced and the running version carries on. → todo
+- **AC8** On a build: a copy that can't be replaced says *Update by hand* and asks for no password. → todo
+- **AC9** Choosing *Install and restart* shows, in the network monitor, only the downloads of that release's archive and signature from `github.com` (and the GitHub host it redirects to); without that choice, none. → todo
+- **AC10** On the maintainer's Mac, after updating the copy in Applications from a published release, *Launch at login* is still on and opens the new version. → todo
 
 ### APP-11 · Languages
 **Scope** v1 · **Default** follow macOS
@@ -198,7 +223,8 @@ sustau running. ⌘Q again or Quit quits; Esc, Cancel or clicking away doesn't. 
 - the right-click menu: it opens the panel on the question;
 - the app window (⌘Q, or *sustau › Quit sustau*): in a sheet over the window.
 
-*Ask before quitting* (Settings › General) turns the question off. Logging out or shutting down never asks.
+*Ask before quitting* (Settings › General) turns the question off. Logging out or shutting down never asks, nor
+does the restart after you choose *Install and restart* (APP-10).
 
 **Settings** `askBeforeQuit`
 
@@ -241,7 +267,7 @@ the app's version; a page can ask for a link only by its name.
 
 Once a day sustau asks GitHub which version is the latest published release, and if it's newer than the one running,
 a toast says so: *sustau 1.1.0 is out*, with **Later** and **What's new**, which opens that release's page in your
-browser. Nothing downloads or installs (that's APP-10).
+browser. When the release can be installed, the toast and About also offer *Install and restart* (APP-10).
 
 - **When:** about a minute after launch, unless the last check was less than 24 h ago, then every 24 h; a restart
   doesn't check again sooner. Nothing polls in between (NFR-1).

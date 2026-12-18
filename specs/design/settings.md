@@ -21,7 +21,7 @@ with `get_settings` and changes one with `set_setting` ([ipc.md](ipc.md)).
 |---|---|---|---|---|
 | `launchAtLogin` | bool | true | | APP-6 |
 | `askBeforeQuit` | bool | true | | APP-12 |
-| `checkUpdates` | bool | true | | APP-14 (and APP-10's updater, v1.x) |
+| `checkUpdates` | bool | true | | APP-14 (and APP-10's offer to install) |
 | `menuBar` | `icon-time` \| `icon` \| `time` | `icon-time` | | APP-2 |
 | `language` | `system` \| `en` \| `ne` | `system` (a file from before languages: `en`) | | APP-11 |
 | `devanagariDigits` | bool | true (applies in `ne` only) | | APP-11 |

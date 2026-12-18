@@ -16,7 +16,7 @@ The icon is set only when its state changes, so away redraws at most 12 times.
 
 | Event | Payload | Surface |
 |---|---|---|
-| `toast` | `{kind: heads-up \| welcome \| ready \| smart \| keepawake \| history, preview, …}`; `ready` = `{id, name, icon}`; `welcome` may carry `maybe: {id, name, icon}` ("was that Lunch?"); `history` = `{problem}`, as `data_info` has it (HIS-9); `update` = `{version}` (APP-14) | Toast (its words and buttons are built in `Toast.tsx`) |
+| `toast` | `{kind: heads-up \| welcome \| ready \| smart \| keepawake \| history, preview, …}`; `ready` = `{id, name, icon}`; `welcome` may carry `maybe: {id, name, icon}` ("was that Lunch?"); `history` = `{problem}`, as `data_info` has it (HIS-9); `update` = `{version, installable}` (APP-14, APP-10) | Toast (its words and buttons are built in `Toast.tsx`) |
 | `toast-tick` | `{secs, total}` | Toast countdown |
 | `countdown` | `{secs, total, run}` | Orb, cursor countdown |
 | `break` | `{view, progress, battery}` at the start (also from `get_break`, for break screens made mid-break), `null` at the end. `view.kind` is short, long or own; own runs add `own: {id, name, icon, open}` and `messages` | Break screen |
@@ -29,7 +29,7 @@ The icon is set only when its state changes, so away redraws at most 12 times.
 | `check-in` | the view, or `null` ([check-ins.md](check-ins.md)) | Check-in |
 | `pill` | `{icon, text}` | Cursor pill |
 | `reject` | `{reason, intent}` | Break screen (the button shakes) |
-| `update` | `{state, version?}` as `get_update` answers, when a check starts and ends (APP-14) | About |
+| `update` | `{state, version?, installable?}` as `get_update` answers, when a check or an install moves on (APP-14, APP-10) | About |
 | `display` | `{reduceTransparency, increaseContrast, reduceMotion}` when one changes (also `get_display`) | Every surface (`html.rt`, `html.ic`; ACC-3/4/5) |
 | `language` | `{lang: en \| ne, digits: latin \| deva}` when the language in use changes (also `get_language`) | Every surface (`html[lang]`, words and digits; APP-11) |
 
@@ -50,7 +50,11 @@ that opens doesn't animate its catch-up.
   ends it.
 - The new-version toast (APP-14) waits the same way: until nothing else is on screen, put back by a heads-up or
   another toast that takes its place. Once it's shown the version counts as told (`kv.updateTold`), whether it's
-  read, dismissed or let go after 15 s; *What's new* opens `latest` and dismisses it.
+  read, dismissed or let go after 15 s; *What's new* opens `latest` and dismisses it. *Install and restart*
+  (APP-10) sends `install_update` and dismisses it. Once the update is `ready`, `sustau_core::update` holds the
+  restart while anything of a break is on screen (the heads-up, the break, a check-in), as it holds the toast; then
+  the runner saves as on any quit, calls `sm_relaunch()`, and quits without asking (APP-12). If that answers
+  `{error: swap}`, it carries on and About says *Couldn't update*.
 - Messages (BRK-3): the stage counts turns per list (short, long, `type:<id>`, custom; `sustau_core::messages`)
   and sends this break's turn as `view.message`, with `view.seed` (per launch). The break screen shows
   `pick(list, message, seed)`: the list shuffled per round, so every display of one break shows the same message.

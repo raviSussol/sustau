@@ -23,6 +23,7 @@ sm_preferred_language() → text                                                
 sm_announce(text)                                                                          // ACC-1
 sm_open_url(url)  sm_os_version() → text                                                   // APP-13
 sm_check_release(url, user_agent)                                                          // APP-14
+sm_install_update(json)  sm_relaunch() → json                                             // APP-10
 sm_watch_power(bool)                                                                       // BRK-13
 
 callback events: session(sleep|wake|lock|unlock|screensaver|display|switch), mic, camera, front, apps, assertions,
@@ -32,7 +33,8 @@ callback events: session(sleep|wake|lock|unlock|screensaver|display|switch), mic
                  focus-check, launch-focus, shortcut{action},
                  display-options{reduceTransparency, increaseContrast, reduceMotion},
                  power{percent, charging, onBattery, hasBattery},
-                 release{status, body} | release{error}
+                 release{status, body} | release{error},
+                 install{stage: downloading | ready} | install{error: unwritable | download | signature | bundle}
 ```
 
 ## Surfaces
@@ -79,6 +81,7 @@ asks again; a rearrangement only re-frames it.
 | Launch at login (APP-6) | `SMAppService.mainApp` (`LoginItem.swift`), [persistence.md](persistence.md#launch-at-login) |
 | Open a link (APP-13) | `NSWorkspace.shared.open(url)`: the default browser opens it; sustau itself connects to nothing (NFR-3). Only `https` URLs are opened |
 | The new-version check (APP-14) | `URLSession(configuration: .ephemeral)`: no cookies, cache or credentials kept; one `GET` with `Accept: application/vnd.github+json` and `User-Agent: sustau/<version>`, 30 s timeout. It answers `release {status, body}` (the HTTP status and the answer's text) or `release {error}`, and `sustau_core::update` reads it. Only `https` is fetched, except the hand-test switch's `file:` or local `http:` URL |
+| Updates (APP-10) | `Update.swift`. `sm_install_update({archive, signature, version, user_agent, public_key})`: Rust builds both addresses (`https://github.com/<repo>/releases/download/v<version>/sustau-<version>.zip` and `.zip.sig`, `sustau_core::update`; with the hand-test switch, beside its `file:` or local `http:` URL) and gives the version offered and the update key's public half (raw 32 bytes, base64). First sustau must be able to replace itself: the running bundle and its folder are writable by this user and the bundle isn't translocated, else `install{error: unwritable}` before any download. Both files download with the ephemeral `URLSession` and the same `User-Agent` as the check, into a folder on the app's own volume (`FileManager` `.itemReplacementDirectory`). The `.sig` is the raw 64-byte Ed25519 signature over the archive's bytes, checked with CryptoKit (`Curve25519.Signing.PublicKey(rawRepresentation:)`); `ditto -x -k` unpacks it; the bundle inside must have sustau's identifier and the offered version, and `codesign --verify --deep --strict` must pass. Any failure deletes the folder and answers `install{error}`; otherwise `install{stage: ready}`, and Swift keeps the unpacked app. `sm_relaunch()` is Rust's last call before it quits: it replaces the running bundle with the unpacked one (`FileManager.replaceItemAt`, one step on one volume), starts a detached `/bin/sh` that waits up to 30 s for this process to end and then runs `open` on the app, and answers `{ok}`, or `{error: swap}` with the old bundle left in place, and then sustau doesn't quit. Nothing is loaded from the bundle between the swap and the exit. Shows no words |
 | Battery (BRK-13) | `Power.swift`. `sm_watch_power(true)` adds an `IOPSNotificationCreateRunLoopSource` to the main run loop and reports `power` once; `false` removes it. Each notification reads `IOPSCopyPowerSourcesInfo` and reports `power` only if it differs from the last: from the `InternalBattery` source, `percent` = current ÷ max capacity × 100 (rounded), `charging` = `kIOPSIsChargingKey`; `onBattery` = `IOPSGetProvidingPowerSourceType` is `Battery Power`; `hasBattery` = there is an internal battery (a UPS doesn't count). No permission, no polling: macOS calls only when something changed, and only while a break screen is up. For testing, `SUSTAU_POWER=64,battery` (or `charging`, `ac`, `none`) reports fixed values instead |
 | The preferred language (APP-11) | `Locale.preferredLanguages.first` at launch, for *Follow macOS*. Swift shows no words of its own: the file choosers' titles come from Rust, and `sm_probe_sound` answers an error code (`no-sound`, `unreadable`) that Rust puts into words ([languages](languages.md)) |
 | The macOS version (APP-13) | `ProcessInfo.operatingSystemVersionString` ("Version 26.1 (Build 25B78)"), for the issue's body |
