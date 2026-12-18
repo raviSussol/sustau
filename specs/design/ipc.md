@@ -43,8 +43,9 @@ error when there is none (HIS-9).
 |---|---|---|---|
 | `about` | — | `{version, copyright, links: [{name, label}]}`: the running app's version, `bundle.copyright` from `tauri.conf.json` (compiled in by `build.rs`: Tauri leaves `bundle` out of its runtime config), and the Help menu's links in its order | the About page |
 | `open_link` | `name`: `guide` \| `notes` \| `issue` \| `repo` \| `latest` (the newer release a check found, APP-14) | — (an unknown name, or `latest` with no newer version known, opens nothing) | the About page's links and the new-version toast's *What's new*; the Help menu's items are the same names, as `link:<name>` menu IDs |
-| `get_update` | — | `{state: idle \| checking \| current \| newer \| failed, version?}` (`version`: the newer one) | About, as it opens (APP-14) |
+| `get_update` | — | `{state: idle \| checking \| current \| newer \| failed \| downloading \| ready \| restarting \| install-failed \| by-hand, version?, installable?}` (`version`: the newer one; `installable`: its release has an update archive; `ready`: downloaded and checked, waiting for a break to end; APP-10) | About, as it opens (APP-14) |
 | `check_updates` | — | — (the result comes as the `update` event, with the same shape as `get_update`) | About's *Check for updates*; the Help menu's *Check for Updates…* is `check-updates`, which opens About first |
+| `install_update` | — | — (progress comes as the `update` event) | the toast's and About's *Install and restart* (APP-10). It installs the newer version Rust already knows, at addresses Rust builds; with nothing installable, or an install already under way, it does nothing. *Download* after a failed install opens `latest` |
 
 The web side never sees or builds a URL (`latest` too: Rust builds it from the version the check read, never from
 an address in GitHub's answer): Rust builds each one from the repository's address and the app's version

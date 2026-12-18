@@ -1,7 +1,7 @@
 # 0008 · A new-version check in v1.0
 
 **Status** Accepted · 2026-12-09 · **Applies to** NFR-3, APP-14, APP-10 · **Partly supersedes**
-[0006](0006-no-updater-in-v1.md): there's still no updater in v1.0
+[0006](0006-no-updater-in-v1.md): there's still no updater in v1.0 · The updater: [0010](0010-in-app-updates.md)
 
 ## Context
 

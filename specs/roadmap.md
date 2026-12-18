@@ -90,6 +90,19 @@ pull requests:
 - *Decided:* Gregorian dates only; Bikram Sambat moves to Later
 - **Done when:** switched to नेपाली, everything you can see is in Nepali and nothing is cut off
 
+## v1.2
+
+### Updates that install themselves
+
+Built on APP-14's check ([ADR 0010](decisions/0010-in-app-updates.md)). 1.2.0 is the last version installed by hand;
+from it on, *Install and restart* brings the next.
+
+- [x] **Spec**: ADR 0010, APP-10, NFR-3, the release design
+- [ ] **Updates** (APP-10): the engine's rules, the native download, check and swap, the toast and About, the release
+  workflow signing the update archive with the update key
+- **Done when:** a copy of 1.2.0 updates itself to a test version with *Install and restart*, with no Finder dialog
+  and no *Open Anyway*
+
 ## Windows
 
 ### M8 — Windows platform layer
@@ -100,12 +113,11 @@ pull requests:
 
 ## Then in v1.x (rough priority)
 
-1. In-app updates (APP-10), when the triggers in [ADR 0006](decisions/0006-no-updater-in-v1.md) are met
-2. Automations: a shell command, AppleScript or Shortcut at a break's start and end; a `sustau://` URL scheme
-3. Overtime nudge (PRE-4); label breaks afterwards and time per break type (TYP-10/11)
-4. Export, month view, trends (HIS-7/8)
-5. macOS Focus filter and App Intents
-6. Strict-mode app blocking (DSC-4), onboarding (APP-9)
+1. Automations: a shell command, AppleScript or Shortcut at a break's start and end; a `sustau://` URL scheme
+2. Overtime nudge (PRE-4); label breaks afterwards and time per break type (TYP-10/11)
+3. Export, month view, trends (HIS-7/8)
+4. macOS Focus filter and App Intents
+5. Strict-mode app blocking (DSC-4), onboarding (APP-9)
 
 ## Later
 

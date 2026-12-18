@@ -31,7 +31,8 @@ Look and feel: [look-and-feel.md](look-and-feel.md). The words used throughout: 
 ## Principles
 
 - **Nothing leaves the Mac.** History and settings live in one local file. The only network use is a daily check
-  for a new version, which sends nothing but sustau's version and can be turned off (NFR-3).
+  for a new version, which sends nothing but sustau's version and can be turned off, and the download of a new
+  version when you choose to install it (NFR-3).
 - **No permission prompts.** Every signal uses an API that needs none
   ([ADR 0001](../decisions/0001-permission-free-signals.md)).
 - **Its own pop-ups, never macOS notifications**, so they can be glanced at, swiped away and never pile up.
@@ -80,8 +81,10 @@ crashes, macOS takes its windows away. Quitting hides the break screen and lets 
 sustau's only network use is the daily check for a new version (APP-14,
 [ADR 0008](../decisions/0008-new-version-check-in-v1.md)): one HTTPS request to `api.github.com` that sends nothing but
 sustau's version, in its `User-Agent`, with no IDs, cookies or account. *Check for updates* (Settings › General)
-turns it off, and then sustau connects to nothing. No accounts, analytics, crash reports or automatic updates
-([ADR 0006](../decisions/0006-no-updater-in-v1.md)).
+turns it off, and then sustau connects to nothing unless you check by hand. The only other requests are ones you
+start: choosing *Install and restart* downloads that release's update archive and its signature from `github.com`,
+again with nothing but sustau's version (APP-10, [ADR 0010](../decisions/0010-in-app-updates.md)). Nothing downloads
+or installs on its own. No accounts, analytics or crash reports.
 
 The Help menu's and About's links (APP-13) hand a fixed address to your browser, which opens it; sustau itself
 doesn't connect, and a report you start there is sent only if you submit it in the browser.

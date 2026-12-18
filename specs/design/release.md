@@ -1,7 +1,8 @@
 # Release
 
-How a version is numbered, built, checked and delivered. No updater in v1.0
-([ADR 0006](../decisions/0006-no-updater-in-v1.md)), only a check that tells ([ADR 0008](../decisions/0008-new-version-check-in-v1.md)).
+How a version is numbered, built, checked and delivered. A daily check tells of a new version
+([ADR 0008](../decisions/0008-new-version-check-in-v1.md)), and the app installs it when you choose
+([ADR 0010](../decisions/0010-in-app-updates.md)).
 
 ## Versions
 
@@ -46,11 +47,20 @@ history is never made, so a major version means a big change in behaviour, not a
   the draft and publishes it; nothing reaches people before that.
 - People get new versions from the Releases page. Once one is published, sustau's daily check tells them (APP-14,
   [ADR 0008](../decisions/0008-new-version-check-in-v1.md)); *Watch → Releases* on GitHub does too. Only a published
-  release counts: a draft or a pre-release is never told. Each
-  new download is opened past macOS's warning for downloaded apps once (ADR 0006). The README and the user guide say
-  how to install and update.
-- When the updater comes (APP-10, v1.x), CI also signs an update archive and publishes the feed file; the update
-  key's private half stays out of the repository.
+  release counts: a draft or a pre-release is never told. From a version with the updater on, *Install and
+  restart* installs the next one (APP-10); a copy downloaded from the page is opened past macOS's warning for
+  downloaded apps once (ADR 0006). The README and the user guide say how to install and update.
+- **The update archive** (APP-10, [ADR 0010](../decisions/0010-in-app-updates.md)): the release workflow also packs
+  the verified app as `sustau-<version>.zip` (`ditto -c -k --keepParent`) and signs it, Ed25519 over the zip's
+  bytes, as `sustau-<version>.zip.sig`; both go on the draft beside the `.dmg`. The private key is the repository
+  secret `SUSTAU_UPDATE_KEY`, with one offline backup kept by the maintainer; it's never in the repository or on a
+  build machine's disk. The public half is in `sustau_core::update`, and the workflow checks the signature against
+  it before making the draft. Losing the key means every installed copy needs one more install by hand, onto a
+  build with a new key. A local `npm run release:build` makes no archive.
+- **The key's form:** an Ed25519 pair made with Node's `crypto` (`scripts/release/update-key.mjs`). The secret holds
+  the private half as PKCS#8 PEM; the app holds the public half as its raw 32 bytes in base64; a `.sig` is the raw
+  64-byte signature. No build ever accepts another key, so a hand test of an update (APP-10) uses a pre-release made
+  by the workflow (`v1.2.0-rc.2`): its archive is downloaded from the draft and served with the hand-test switch.
 
 ## Fixes while the next version is under way
 
@@ -69,8 +79,9 @@ Two workflows on GitHub Actions, on the same runner and toolchain:
 - **Check** (`.github/workflows/check.yml`) runs `npm run check` on every push to `main`, on every pull request, and
   by hand. A newer push to the same branch or pull request cancels the run in progress.
 - **Release** (`.github/workflows/release.yml`) runs on a tag `v*`: the version against the tag, `npm run check`,
-  `npm run trace -- --release`, `npm run release:build`, then the draft release. It needs no secrets: the app is
-  ad-hoc signed and has no updater; the workflow's own token makes the draft.
+  `npm run trace -- --release`, `npm run release:build`, the signed update archive, then the draft release. Its one
+  secret is the update key, `SUSTAU_UPDATE_KEY`; the app is ad-hoc signed, and the workflow's own token makes the
+  draft.
 
 Both:
 
