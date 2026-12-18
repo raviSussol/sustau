@@ -243,7 +243,8 @@ The rules: [accessibility](../specs/product/accessibility.md).
 
 - **Updating**: sustau tells you when a new version is out ([above](#the-menu-bar-the-panel-and-the-window)), and
   so does **Watch › Custom › Releases** on the project's GitHub page. Nothing installs by itself: quit sustau,
-  install the new `.dmg` as in the [README](../README.md#install) (replace the old app), and confirm *Open Anyway*
-  again, once. Your settings and history stay.
+  install the new `.dmg` as in the [README](../README.md#install), and confirm *Open Anyway* again, once. When Finder
+  asks whether to replace the older "sustau", click **Replace**, not *Keep Both* (which leaves two copies). Your
+  settings and history stay.
 - **Removing**: turn off *Launch at login* (Settings › General), quit sustau, and move it from Applications to the
   Bin. To remove your history and settings too, delete the folder `~/Library/Application Support/local.sustau`.
