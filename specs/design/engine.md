@@ -67,7 +67,7 @@ struct UiModel { phase /* working | held | paused | off-hours | break | away */,
 
 | From | Input or condition | To | Effects |
 |---|---|---|---|
-| any | outside work hours (SCH-3) | OffHours | Ui |
+| any | outside work hours (SCH-3: inside no active day's hours, the shared ones or, with `workSameHours` off, its own) | OffHours | Ui |
 | any | `Pause`, or a pause still running | Paused | Record, Ui |
 | Paused | the pause ends, or `Resume` | Working | Record; at least the heads-up lead before a due break |
 | Working | tick, present, not held | Working | active time += Δ (Δ ≤ 2 s) |
