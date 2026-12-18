@@ -32,7 +32,9 @@ with `get_settings` and changes one with `set_setting` ([ipc.md](ipc.md)).
 | `longForSecs` | seconds | 300 | 5 s–4 h | SCH-2 |
 | `workHours` | bool | false | | SCH-3 |
 | `workDays` | `Mon`…`Sun` list | Mon–Fri | | SCH-3 |
-| `workStart`, `workEnd` | `HH:MM` | `09:00`, `18:00` | | SCH-3 |
+| `workStart`, `workEnd` | `HH:MM` | `09:00`, `18:00` | | SCH-3: the shared hours |
+| `workSameHours` | bool | true (also in a file from before it) | | SCH-3 |
+| `workByDay` | `{Mon…Sun: {start, end}}`, each `HH:MM` | `{}`: a missing day uses `workStart`–`workEnd` | | SCH-3: each day's own hours, used when `workSameHours` is off; a day is set as a whole |
 | `freshAfterSecs` | seconds | 180 | 2 min–1 h | ADB-3 |
 
 ## Before a break and notifications

@@ -41,14 +41,26 @@ Every *k*-th break is a long one instead of a short one. Can be turned off.
 ### SCH-3 · Work hours
 **Scope** v1 · **Default** off (always on)
 
-Active days and a start and end time; the end can be after midnight. Outside work hours sustau rests ("Off
+Active days, each with a start and end time; the end can be after midnight. Outside work hours sustau rests ("Off
 hours"): no breaks, no reminders. An overnight stretch belongs to the day it started.
 
-**Settings** `workHours`, `workDays`, `workStart`, `workEnd`
+- **Same hours every day** (on by default): one From–To for every active day, picked in the Days row.
+- **Off:** a row for each day, Monday first, with its own switch and its own From–To, so weekdays can be 09:00–18:00
+  and Saturday 10:00–13:00. A day starts with the shared hours; turning *Same hours every day* back on uses the
+  shared hours again and keeps each day's own for next time. The active days are the same in both.
+- A start equal to its end means all day. Being inside any active day's hours counts, so Friday 22:00–02:00 covers
+  early Saturday even when Saturday is off.
+- A settings file from before hours per day keeps the same hours every day, unchanged.
+
+**Settings** `workHours`, `workDays`, `workStart`, `workEnd`, `workSameHours`, `workByDay`
 
 **Acceptance**
 
 - **AC1** No breaks outside work hours, including across midnight; an overnight stretch belongs to the day it started. → test `crates/sustau-core/src/engine/tests.rs::work_hours_across_midnight`
+- **AC2** With hours per day, an active day is in work hours only within its own hours, and an overnight range still covers the next morning when the next day is off. → todo
+- **AC3** *Same hours every day* is on by default, also in a settings file from before it, and then every active day uses the shared hours, whatever its own say. → todo
+- **AC4** A day without its own hours uses the shared ones; a day's own hours must be `HH:MM`, and are kept while *Same hours every day* is on. → todo
+- **AC5** Settings › Breaks shows the Days and From–To rows with *Same hours every day* on, and a row for each day with it off, Monday first, with its switch and From–To; a day's switch changes the active days, and its times change only that day. → todo
 
 ### SCH-4 · Scheduled break types
 **Scope** v1 · **Default** none scheduled
