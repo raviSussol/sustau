@@ -29,9 +29,10 @@ in your browser.
 - The archive, `sustau-<version>.zip`, must carry a valid Ed25519 signature (`.zip.sig`) by the update key, whose
   public half is built into the app; no build accepts another key. Once unpacked, the app must be sustau, at the
   version offered, and pass `codesign --verify --deep --strict`. Anything else is deleted and nothing is replaced.
-- The private half of the update key is a secret of this repository, used only by the release workflow's signing job
-  (which runs none of the build's code or dependencies), with one offline backup; it is never in the repository. A
-  leaked key alone can't push an update: the release still has to be published here.
+- The private half of the update key is a secret of this repository's `release` environment, open only to release tags
+  and used only by the release workflow's signing job (which runs none of the build's code or dependencies), with one
+  offline backup; it is never in the repository. A leaked key alone can't push an update: the release still has to be
+  published here.
 - It replaces itself only where you can write without a password, and never asks for one.
 
 **It never:**

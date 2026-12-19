@@ -163,13 +163,14 @@ The steps:
    job of its own), and makes a draft release. When it's green, read the draft on the Releases page (notes, the `.dmg` and its `.sha256`,
    `sustau-<version>.zip` and its `.zip.sig`), and publish it.
 
-**The update key** (APP-10): the repository secret `SUSTAU_UPDATE_KEY` holds its private half, for the workflow's
-signing job (`scripts/release/update-archive.mjs sign`); its public half is `UPDATE_KEY` in
+**The update key** (APP-10): the secret `SUSTAU_UPDATE_KEY` of the `release` environment (open only to `v*` tags, with
+the maintainer as required reviewer: approve the *sign* job when a release runs) holds its private half, for the
+workflow's signing job (`scripts/release/update-archive.mjs sign`); its public half is `UPDATE_KEY` in
 `crates/sustau-core/src/update.rs`. It's made once, with `node scripts/release/update-key.mjs <file outside the
-repository>`, which prints only the public half; then `gh secret set SUSTAU_UPDATE_KEY < <file>`, one copy in a password
-manager, and the file deleted. Never lose it, and never make a new one lightly: installed copies accept only this key,
-so a new one means everyone updates by hand once more ([release](../specs/design/release.md)). A release with a changed
-update path gets the hand test above.
+repository>`, which prints only the public half; then `gh secret set SUSTAU_UPDATE_KEY --env release < <file>`, one copy
+in a password manager, and the file deleted. Never lose it, and never make a new one lightly: installed copies accept
+only this key, so a new one means everyone updates by hand once more ([release](../specs/design/release.md)). A release
+with a changed update path gets the hand test above.
 
 A failed run: fix it on `main`, delete the tag (`git push --delete origin v<version>`, `git tag -d v<version>`) and
 any draft it left, and tag again. To try the release build on CI without releasing, tag a pre-release version

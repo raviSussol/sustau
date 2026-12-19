@@ -3,7 +3,8 @@
 # notes; a person publishes it (specs/design/release.md). Three jobs, so the one secret, the update key
 # (SUSTAU_UPDATE_KEY), never shares a runner with the build and its dependencies:
 # - build (macOS, no secret): the check, the app, the .dmg and the unsigned sustau-<version>.zip;
-# - sign (Linux, the secret): only GitHub's own actions and Node's built-ins, signing the zip it's handed;
+# - sign (Linux, the secret, in the `release` environment, open only to v* tags): only GitHub's own actions and Node's
+#   built-ins, signing the zip it's handed;
 # - draft (Linux, no secret): the draft release with all five files.
 # The app itself is ad-hoc signed. macOS minutes count ten times against a private repository's allowance, so this
 # runs only on a tag, and the build runs on check.yml's runner, restoring check.yml's caches without saving its own (a
@@ -82,6 +83,9 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The update key is a secret of this environment, which only a v* tag may use (and, with a required reviewer, only
+    # once the maintainer approves the run).
+    environment: release
     permissions:
       contents: read
     steps:
