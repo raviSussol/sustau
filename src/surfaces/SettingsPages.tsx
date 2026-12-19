@@ -2,7 +2,7 @@ import { createSignal, For, type JSX, Match, onCleanup, onMount, Show, Switch } 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Icon, Mark } from "../design/icons";
-import { Card, Choice, Duration, Row, Seg, Slider, Stepper, TimeField, Toggle } from "../design/controls";
+import { type Bind, Card, Choice, Duration, Row, Seg, Slider, Stepper, TimeField, Toggle } from "../design/controls";
 import { dayName, spoken } from "../lib/format";
 import { type Key, language, num, t } from "../lib/i18n";
 import { MESSAGES } from "../lib/messages";
@@ -106,6 +106,73 @@ const DAY_LETTER_KEYS: Record<string, Key> = {
   Sun: "settings.breaks.dayLetter.sun",
 };
 
+const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** SCH-3: the line under a From–To: all day when start and end are the same time, overnight when the end comes first. */
+const hoursHint = (start: string, end: string, allDay: Key) =>
+  start === end ? t(allDay) : end < start ? t("settings.breaks.overnight") : undefined;
+
+/** SCH-3: a From and a To, placed as the language orders them ("{from} देखि {to} सम्म"). */
+function FromTo(p: { from: Bind; to: Bind; labels: [string, string]; disabled: boolean }) {
+  return (
+    <span class="times">
+      {(() => {
+        const [a, b, c = ""] = t("settings.breaks.range", { from: "\u0000", to: "\u0001" }).split(/\u0000|\u0001/);
+        return <>{a}<TimeField bind={p.from} label={p.labels[0]} disabled={p.disabled} />{b}
+          <TimeField bind={p.to} label={p.labels[1]} disabled={p.disabled} />{c}</>;
+      })()}
+    </span>
+  );
+}
+
+/** SCH-3: the Work hours card. With *Same hours every day* on, the Days and From–To rows; off, a row for each day,
+ *  Monday first, with its switch (the active days) and its own From–To (only that day, from the shared hours). */
+export function WorkHours() {
+  const off = () => !settings().workHours;
+  const days = (): string[] => settings().workDays ?? [];
+  const setDay = (d: string, on: boolean) => setSetting("workDays", on ? [...days(), d] : days().filter((x) => x !== d));
+  const shared = (k: string): Bind => ({ get: () => settings()[k], set: (v) => setSetting(k, v) });
+  return (
+    <Card title={t("settings.breaks.workHours")}>
+      <Row title={t("settings.breaks.workHoursOnly")} sub={t("settings.breaks.workHoursSub")}><Toggle k="workHours" /></Row>
+      <Row title={t("settings.breaks.sameHours")} dim={off()}
+           sub={settings().workSameHours !== false ? t("settings.breaks.sameHoursSub") : undefined}>
+        <Toggle bind={{ get: () => settings().workSameHours !== false, set: (v) => setSetting("workSameHours", v) }} disabled={off()} />
+      </Row>
+      <Show when={settings().workSameHours !== false} fallback={
+        <For each={WEEK}>{(d) => {
+          const own = () => settings().workByDay?.[d] as { start: string; end: string } | undefined;
+          const start = () => own()?.start ?? settings().workStart;
+          const end = () => own()?.end ?? settings().workEnd;
+          // SCH-3: a day's times change only that day; a day without its own starts from the shared hours
+          const setHours = (h: { start: string; end: string }) => setSetting("workByDay", { ...(settings().workByDay ?? {}), [d]: h });
+          const on = () => days().includes(d);
+          return (
+            <Row title={dayName(d)} dim={off()} sub={on() ? hoursHint(start(), end(), "settings.breaks.allDayOne") : undefined}>
+              <FromTo from={{ get: start, set: (v) => setHours({ start: v, end: end() }) }} to={{ get: end, set: (v) => setHours({ start: start(), end: v }) }}
+                      labels={[t("settings.breaks.dayFrom", { day: dayName(d) }), t("settings.breaks.dayTo", { day: dayName(d) })]} disabled={off() || !on()} />
+              <Toggle bind={{ get: on, set: (v) => setDay(d, v) }} disabled={off()} />
+            </Row>
+          );
+        }}</For>
+      }>
+        <Row title={t("settings.breaks.days")} dim={off()}>
+          <div class="days">
+            <For each={WEEK}>{(d) => {
+              const on = () => days().includes(d);
+              return <button classList={{ on: on() }} aria-pressed={on()} aria-label={dayName(d)} disabled={off()}
+                             onClick={() => setDay(d, !on())}>{t(DAY_LETTER_KEYS[d])}</button>;
+            }}</For>
+          </div>
+        </Row>
+        <Row title={t("settings.breaks.fromTo")} dim={off()} sub={hoursHint(settings().workStart, settings().workEnd, "settings.breaks.allDay")}>
+          <FromTo from={shared("workStart")} to={shared("workEnd")} labels={[t("settings.breaks.from"), t("settings.breaks.to")]} disabled={off()} />
+        </Row>
+      </Show>
+    </Card>
+  );
+}
+
 /** The running count, as the menu bar shows it (only what the Breaks page needs). */
 type Count = { phase: string; next: number; snoozed?: boolean };
 /** "Next break in 15 min · snoozed" while the coming break is snoozed: a snooze moves that one break, not the
@@ -144,30 +211,7 @@ export function Breaks() {
       <Row title={t("settings.breaks.lasts")} sub={settings().longOn ? undefined : t("settings.breaks.longLastsSub")}><Duration k="longForSecs" /></Row>
     </Card>
     <YourBreaks />
-    <Card title={t("settings.breaks.workHours")}>
-      <Row title={t("settings.breaks.workHoursOnly")} sub={t("settings.breaks.workHoursSub")}><Toggle k="workHours" /></Row>
-      <Row title={t("settings.breaks.days")} dim={!settings().workHours}>
-        <div class="days">
-          <For each={["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}>{(d) => {
-            const on = () => (settings().workDays ?? []).includes(d);
-            return <button classList={{ on: on() }} aria-pressed={on()} aria-label={dayName(d)} disabled={!settings().workHours}
-                           onClick={() => setSetting("workDays", on() ? settings().workDays.filter((x: string) => x !== d) : [...(settings().workDays ?? []), d])}>{t(DAY_LETTER_KEYS[d])}</button>;
-          }}</For>
-        </div>
-      </Row>
-      <Row title={t("settings.breaks.fromTo")} dim={!settings().workHours}
-           sub={settings().workStart === settings().workEnd ? t("settings.breaks.allDay")
-             : settings().workEnd < settings().workStart ? t("settings.breaks.overnight") : undefined}>
-        <span class="times">
-          {(() => {
-            // the two fields sit where the language puts them ("{from} देखि {to} सम्म")
-            const [a, b, c = ""] = t("settings.breaks.range", { from: "\u0000", to: "\u0001" }).split(/\u0000|\u0001/);
-            return <>{a}<TimeField k="workStart" label={t("settings.breaks.from")} disabled={!settings().workHours} />{b}
-              <TimeField k="workEnd" label={t("settings.breaks.to")} disabled={!settings().workHours} />{c}</>;
-          })()}
-        </span>
-      </Row>
-    </Card>
+    <WorkHours />
   </>);
 }
 
