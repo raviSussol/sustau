@@ -7,6 +7,9 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ### Added
 
+- **Work hours can differ by day**: turn off *Same hours every day* in Settings › Breaks › Work hours and give each
+  day its own hours, such as 09:00–18:00 on weekdays and 10:00–13:00 on Saturday. The hours you have now stay as
+  they are.
 - sustau installs new versions itself: when one is out, the notice and Settings › About offer **Install and
   restart**. sustau downloads it, checks that it was signed for sustau, and restarts as the new version once no break
   is on screen, with your settings, history and *Launch at login* as they were. No dragging, no Finder dialog and no

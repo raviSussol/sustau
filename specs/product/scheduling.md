@@ -57,10 +57,10 @@ hours"): no breaks, no reminders. An overnight stretch belongs to the day it sta
 **Acceptance**
 
 - **AC1** No breaks outside work hours, including across midnight; an overnight stretch belongs to the day it started. → test `crates/sustau-core/src/engine/tests.rs::work_hours_across_midnight`
-- **AC2** With hours per day, an active day is in work hours only within its own hours, and an overnight range still covers the next morning when the next day is off. → todo
-- **AC3** *Same hours every day* is on by default, also in a settings file from before it, and then every active day uses the shared hours, whatever its own say. → todo
-- **AC4** A day without its own hours uses the shared ones; a day's own hours must be `HH:MM`, and are kept while *Same hours every day* is on. → todo
-- **AC5** Settings › Breaks shows the Days and From–To rows with *Same hours every day* on, and a row for each day with it off, Monday first, with its switch and From–To; a day's switch changes the active days, and its times change only that day. → todo
+- **AC2** With hours per day, an active day is in work hours only within its own hours, and an overnight range still covers the next morning when the next day is off. → test `crates/sustau-core/src/engine/tests.rs::work_hours_per_day`
+- **AC3** *Same hours every day* is on by default, also in a settings file from before it, and then every active day uses the shared hours, whatever its own say. → test `crates/sustau-core/src/settings.rs::same_hours_every_day_is_on_by_default_and_in_old_files`
+- **AC4** A day without its own hours uses the shared ones; a day's own hours must be `HH:MM`, and are kept while *Same hours every day* is on. → test `crates/sustau-core/src/settings.rs::a_day_without_its_own_hours_uses_the_shared_ones`
+- **AC5** Settings › Breaks shows the Days and From–To rows with *Same hours every day* on, and a row for each day with it off, Monday first, with its switch and From–To; a day's switch changes the active days, and its times change only that day. → test `src/surfaces/SettingsPages.test.tsx::Work hours show the Days and From–To rows with the same hours every day, and a row for each day without`
 
 ### SCH-4 · Scheduled break types
 **Scope** v1 · **Default** none scheduled

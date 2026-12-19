@@ -32,11 +32,16 @@ pub struct Settings {
     /// How long a long break lasts.
     pub long_for_secs: u32,
 
-    // Work hours
+    // Work hours (SCH-3)
     pub work_hours: bool,
     pub work_days: Vec<String>,
+    /// The shared hours, `HH:MM`.
     pub work_start: String,
     pub work_end: String,
+    /// SCH-3: every active day uses the shared hours (on), or its own (off).
+    pub work_same_hours: bool,
+    /// SCH-3: a day's own hours, by `Mon`…`Sun`; a day without uses the shared ones. Kept while the same hours apply.
+    pub work_by_day: BTreeMap<String, DayHours>,
 
     // Before a break (PRE)
     pub heads_up: bool,
@@ -187,6 +192,8 @@ impl Default for Settings {
             work_days: ["Mon", "Tue", "Wed", "Thu", "Fri"].map(String::from).to_vec(),
             work_start: "09:00".into(),
             work_end: "18:00".into(),
+            work_same_hours: true,
+            work_by_day: BTreeMap::new(),
             heads_up: true,
             heads_up_lead: 60,
             toast_pos: ToastPos::Center,
@@ -330,6 +337,13 @@ pub struct BreakType {
     pub schedule: Option<Schedule>,
     /// Off = hidden from the menus and never reminded.
     pub on: bool,
+}
+
+/// SCH-3: one day's own work hours, `HH:MM`, set as a whole. The end can be after midnight.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DayHours {
+    pub start: String,
+    pub end: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -710,6 +724,13 @@ impl Settings {
             if !matches!(map.get("language").and_then(Value::as_str), Some("system" | "en" | "ne")) {
                 map.insert("language".into(), Value::from("en"));
             }
+            // SCH-3: a day's hours that don't read as a start and an end (a hand-edited file) are dropped, so the day
+            // uses the shared ones and the rest of the file still loads
+            if let Some(Value::Object(days)) = map.get_mut("workByDay") {
+                days.retain(|_, h| {
+                    h.get("start").is_some_and(Value::is_string) && h.get("end").is_some_and(Value::is_string)
+                });
+            }
             // Files from before the countdown had a length: the cursor countdown ran 5 s, the orb 3 s.
             if !map.contains_key("finalSecs") && map.get("finalStyle").and_then(Value::as_str) == Some("cursor") {
                 map.insert("finalSecs".into(), Value::from(5));
@@ -722,6 +743,15 @@ impl Settings {
             s.shortcuts.clear(); // back to the defaults (only a hand-edited file gets here)
         }
         s
+    }
+
+    /// SCH-3: a day's work hours (`Mon`…`Sun`), start and end: its own with *Same hours every day* off and some of
+    /// its own set, else the shared ones.
+    pub fn hours_on(&self, day: &str) -> (&str, &str) {
+        match self.work_by_day.get(day) {
+            Some(h) if !self.work_same_hours => (&h.start, &h.end),
+            _ => (&self.work_start, &self.work_end),
+        }
     }
 
     /// APP-7: the shortcuts in effect, action → keys: the defaults with your changes.
@@ -752,6 +782,15 @@ impl Settings {
         let known = map.contains_key(key) || matches!(key, "messagesShort" | "messagesLong");
         if !known {
             return Err(format!("unknown setting `{key}`"));
+        }
+        // SCH-3: a day's hours are set as a whole: a start and an end, nothing else
+        if key == "workByDay"
+            && let Some(days) = value.as_object()
+            && let Some((day, _)) = days.iter().find(|(_, h)| {
+                h.as_object().is_none_or(|h| h.len() != 2 || !h.contains_key("start") || !h.contains_key("end"))
+            })
+        {
+            return Err(format!("`workByDay` {day}: a day's hours are a start and an end"));
         }
         map.insert(key.to_string(), value);
         let mut next: Settings = serde_json::from_value(obj).map_err(|e| format!("bad value for `{key}`: {e}"))?;
@@ -787,6 +826,15 @@ impl Settings {
         range("snoozePerSession", self.snooze_per_session)?;
         for (name, v) in [("workStart", &self.work_start), ("workEnd", &self.work_end)] {
             parse_hm(v).ok_or_else(|| format!("`{name}` must be HH:MM, got {v:?}"))?;
+        }
+        // SCH-3: a day's own hours are under its name, each time HH:MM
+        for (day, h) in &self.work_by_day {
+            if !DAYS.contains(&day.as_str()) {
+                return Err(format!("`workByDay`: {day:?} isn't a day (Mon…Sun)"));
+            }
+            for v in [&h.start, &h.end] {
+                parse_hm(v).ok_or_else(|| format!("`workByDay` {day}: the time must be HH:MM, got {v:?}"))?;
+            }
         }
         if ![3, 5, 10].contains(&self.final_secs) {
             return Err(format!("`finalSecs` must be 3, 5 or 10, got {}", self.final_secs));
@@ -1126,6 +1174,73 @@ mod tests {
         assert!(s.set("workEnd", json!("25:00")).is_err());
         s.set("workEnd", json!("02:30")).unwrap();
         assert_eq!(s.skip_hold, 5, "a rejected change leaves settings untouched");
+    }
+
+    /// Proves SCH-3 AC3.
+    #[test]
+    fn same_hours_every_day_is_on_by_default_and_in_old_files() {
+        let d = Settings::default();
+        assert!(d.work_same_hours && d.work_by_day.is_empty());
+        let old = Settings::from_json(r#"{"workHours":true,"workStart":"08:00","workEnd":"16:00"}"#);
+        assert!(old.work_same_hours, "a file from before hours per day keeps the same hours every day");
+        assert!(old.work_by_day.is_empty());
+        assert_eq!((old.work_start.as_str(), old.work_end.as_str()), ("08:00", "16:00"));
+        assert_eq!(old.hours_on("Sat"), ("08:00", "16:00"));
+
+        // with it on, every day uses the shared hours, whatever its own say
+        let mut s = Settings::default();
+        s.set("workByDay", json!({"Sat": {"start": "10:00", "end": "13:00"}})).unwrap();
+        assert_eq!(s.hours_on("Sat"), ("09:00", "18:00"));
+        s.set("workSameHours", json!(false)).unwrap();
+        assert_eq!(s.hours_on("Sat"), ("10:00", "13:00"));
+        assert!(s.set("workSameHours", json!("no")).is_err());
+    }
+
+    /// Proves SCH-3 AC4.
+    #[test]
+    fn a_day_without_its_own_hours_uses_the_shared_ones() {
+        let mut s = Settings::default();
+        s.set("workSameHours", json!(false)).unwrap();
+        s.set(
+            "workByDay",
+            json!({"Sat": {"start": "10:00", "end": "13:00"}, "Fri": {"start": "22:00", "end": "02:00"}}),
+        )
+        .unwrap();
+        assert_eq!(s.hours_on("Mon"), ("09:00", "18:00"), "no hours of its own");
+        assert_eq!(s.hours_on("Fri"), ("22:00", "02:00"));
+        s.set("workStart", json!("08:30")).unwrap();
+        assert_eq!(s.hours_on("Mon"), ("08:30", "18:00"), "follows the shared hours");
+        assert_eq!(s.hours_on("Sat"), ("10:00", "13:00"), "keeps its own");
+
+        // a day's hours are HH:MM, set as a whole, under a day's name
+        let before = s.clone();
+        for bad in [
+            json!({"Sat": {"start": "25:00", "end": "13:00"}}),
+            json!({"Sat": {"start": "10:00", "end": "1pm"}}),
+            json!({"Sat": {"start": "10:00"}}),
+            json!({"Sat": {"start": "10:00", "end": "13:00", "lunch": "12:00"}}),
+            json!({"Saturday": {"start": "10:00", "end": "13:00"}}),
+            json!({"Sat": "10:00–13:00"}),
+        ] {
+            assert!(s.set("workByDay", bad.clone()).is_err(), "{bad}");
+        }
+        assert_eq!(s, before, "refused changes leave the settings as they were");
+
+        // a hand-edited file still loads: a day that doesn't read is dropped, an unknown key in a day is ignored
+        let file = r#"{"shortEverySecs":600,"workSameHours":false,"workByDay":{
+            "Sat":{"start":"10:00","end":"13:00","lunch":"12:00"},"Sun":{"start":"10:00"},"Mon":"all day"}}"#;
+        let f = Settings::from_json(file);
+        assert_eq!((f.short_every_secs, f.work_same_hours), (600, false));
+        assert_eq!(f.work_by_day.keys().collect::<Vec<_>>(), ["Sat"]);
+        assert_eq!((f.hours_on("Sat"), f.hours_on("Sun")), (("10:00", "13:00"), ("09:00", "18:00")));
+
+        // kept while Same hours every day is on, and in the file
+        s.set("workSameHours", json!(true)).unwrap();
+        let back = Settings::from_json(&s.to_json());
+        assert_eq!(back, s);
+        assert_eq!(back.work_by_day["Sat"], DayHours { start: "10:00".into(), end: "13:00".into() });
+        let v: Value = serde_json::from_str(&s.to_json()).unwrap();
+        assert_eq!(v["workByDay"]["Fri"], json!({"start": "22:00", "end": "02:00"}));
     }
 
     /// Proves TYP-1a AC1.

@@ -104,6 +104,14 @@ from it on, *Install and restart* brings the next.
 - **Done when:** a copy of 1.2.0 updates itself to a test version with *Install and restart*, with no Finder dialog
   and no *Open Anyway*
 
+### Work hours per day
+
+- [x] **Spec**: SCH-3's hours per day, `workSameHours` and `workByDay`, the engine's OffHours row
+- [x] **Hours per day** (SCH-3): the settings, the engine using each active day's own hours, and the Work hours card in
+  Settings › Breaks with *Same hours every day*
+- **Done when:** on a `SUSTAU_FAST=1` build with *Same hours every day* off, a day's own short hours show Off hours
+  in the menu bar outside them
+
 ## Windows
 
 ### M8 — Windows platform layer
