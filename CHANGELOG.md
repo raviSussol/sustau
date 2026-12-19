@@ -5,6 +5,14 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- sustau installs new versions itself: when one is out, the notice and Settings › About offer **Install and
+  restart**. sustau downloads it, checks that it was signed for sustau, and restarts as the new version once no break
+  is on screen, with your settings, history and *Launch at login* as they were. No dragging, no Finder dialog and no
+  *Open Anyway*. It never asks for a password: where it can't replace itself, About says *Update by hand*. This is
+  the last version you install by hand.
+
 ## [1.1.1] - 2026-12-16
 
 Break messages that go through your whole list, and stand out more.

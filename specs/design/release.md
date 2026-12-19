@@ -51,12 +51,12 @@ history is never made, so a major version means a big change in behaviour, not a
   restart* installs the next one (APP-10); a copy downloaded from the page is opened past macOS's warning for
   downloaded apps once (ADR 0006). The README and the user guide say how to install and update.
 - **The update archive** (APP-10, [ADR 0010](../decisions/0010-in-app-updates.md)): the release workflow also packs
-  the verified app as `sustau-<version>.zip` (`ditto -c -k --keepParent`) and signs it, Ed25519 over the zip's
-  bytes, as `sustau-<version>.zip.sig`; both go on the draft beside the `.dmg`. The private key is the repository
-  secret `SUSTAU_UPDATE_KEY`, with one offline backup kept by the maintainer; it's never in the repository or on a
-  build machine's disk. The public half is in `sustau_core::update`, and the workflow checks the signature against
-  it before making the draft. Losing the key means every installed copy needs one more install by hand, onto a
-  build with a new key. A local `npm run release:build` makes no archive.
+  (`scripts/release/update-archive.mjs`) the verified app as `sustau-<version>.zip` (`ditto -c -k --keepParent`) and
+  signs it, Ed25519 over the zip's bytes, as `sustau-<version>.zip.sig`; both go on the draft beside the `.dmg`. The
+  private key is the repository secret `SUSTAU_UPDATE_KEY`, with one offline backup kept by the maintainer; it's never
+  in the repository or on a build machine's disk. The public half is in `sustau_core::update`, and the workflow checks
+  the signature against it before making the draft. Losing the key means every installed copy needs one more install by
+  hand, onto a build with a new key. A local `npm run release:build` makes no archive.
 - **The key's form:** an Ed25519 pair made with Node's `crypto` (`scripts/release/update-key.mjs`). The secret holds
   the private half as PKCS#8 PEM; the app holds the public half as its raw 32 bytes in base64; a `.sig` is the raw
   64-byte signature. No build ever accepts another key, so a hand test of an update (APP-10) uses a pre-release made

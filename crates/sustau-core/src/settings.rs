@@ -13,7 +13,7 @@ pub struct Settings {
     pub launch_at_login: bool,
     /// APP-12: Quit asks first, in the panel.
     pub ask_before_quit: bool,
-    /// APP-14: check once a day for a new version (and APP-10's updater, v1.x).
+    /// APP-14: check once a day for a new version, and offer APP-10's *Install and restart* when it can be installed.
     pub check_updates: bool,
     pub menu_bar: MenuBar,
     /// APP-11: the language sustau speaks.

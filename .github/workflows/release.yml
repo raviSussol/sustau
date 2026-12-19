@@ -1,6 +1,7 @@
-# A tag v<version> checks, builds the app for Apple silicon (ADR 0007) and its .dmg, verifies them and makes a draft
-# GitHub Release with the version's CHANGELOG section as its notes; a person publishes it (specs/design/release.md).
-# No secrets: the app is ad-hoc signed and has no updater (ADR 0006). macOS minutes count ten times against a private
+# A tag v<version> checks, builds the app for Apple silicon (ADR 0007) and its .dmg, verifies them, packs and signs
+# the update archive (APP-10, ADR 0010) and makes a draft GitHub Release with the version's CHANGELOG section as its
+# notes; a person publishes it (specs/design/release.md). One secret, the update key (SUSTAU_UPDATE_KEY), used only by
+# the update archive's step; the app itself is ad-hoc signed. macOS minutes count ten times against a private
 # repository's allowance, so this runs only on a tag, on check.yml's runner, restoring check.yml's caches without
 # saving its own (a tag's cache is never read by another tag).
 name: release
@@ -55,14 +56,24 @@ jobs:
       # architecture, the minimum macOS and the signature of the app and of the app inside the .dmg.
       - run: npm run release:build
 
+      # APP-10: sustau-<version>.zip (the verified app, packed with ditto) and its Ed25519 signature, .zip.sig, made
+      # with the update key and checked against the key built into the app, then unpacked and verified again.
+      - name: Update archive
+        env:
+          SUSTAU_UPDATE_KEY: ${{ secrets.SUSTAU_UPDATE_KEY }}
+        run: |
+          bundle=target/aarch64-apple-darwin/release/bundle
+          node scripts/release/update-archive.mjs "$bundle/macos/sustau.app" "${GITHUB_REF_NAME#v}" "$bundle/dmg"
+
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=${GITHUB_REF_NAME#v}
           dmg=target/aarch64-apple-darwin/release/bundle/dmg/sustau-$version.dmg
+          zip=target/aarch64-apple-darwin/release/bundle/dmg/sustau-$version.zip
           node scripts/version.mjs --notes "$version" >"$RUNNER_TEMP/notes.md"
           prerelease=
           case $version in *-*) prerelease=--prerelease ;; esac
           gh release create "$GITHUB_REF_NAME" --draft $prerelease --verify-tag --title "$GITHUB_REF_NAME" \
-            --notes-file "$RUNNER_TEMP/notes.md" "$dmg" "$dmg.sha256"
+            --notes-file "$RUNNER_TEMP/notes.md" "$dmg" "$dmg.sha256" "$zip" "$zip.sig"

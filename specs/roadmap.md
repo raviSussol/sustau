@@ -98,8 +98,9 @@ Built on APP-14's check ([ADR 0010](decisions/0010-in-app-updates.md)). 1.2.0 is
 from it on, *Install and restart* brings the next.
 
 - [x] **Spec**: ADR 0010, APP-10, NFR-3, the release design
-- [ ] **Updates** (APP-10): the engine's rules, the native download, check and swap, the toast and About, the release
+- [x] **Updates** (APP-10): the engine's rules, the native download, check and swap, the toast and About, the release
   workflow signing the update archive with the update key
+- [ ] **Hand test** (APP-10 AC6–AC9) on two workflow-made pre-releases; AC10 on the first published update after 1.2.0
 - **Done when:** a copy of 1.2.0 updates itself to a test version with *Install and restart*, with no Finder dialog
   and no *Open Anyway*
 

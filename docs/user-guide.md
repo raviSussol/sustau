@@ -38,9 +38,10 @@ sustau lives in the menu bar and has no Dock icon, except while its window is op
   can change before you submit it) and *sustau on GitHub*. Each opens in your browser. Settings › About (also
   *sustau › About sustau*) shows your version, the licence and the same links.
 - **New versions.** Once a day sustau asks GitHub whether a newer version is out; if one is, a notice says so once:
-  **What's new** opens its page, **Later** keeps it quiet until the next one. *Check for Updates…* (Help menu) or
-  **Check for updates** on Settings › About checks by hand. The request sends only sustau's version; turn the daily
-  check off in Settings › General › *Check for updates*.
+  **Install and restart** installs it ([below](#updating-and-removing-sustau)), **What's new** opens its page,
+  **Later** keeps it quiet until the next one. *Check for Updates…* (Help menu) or **Check for updates** on
+  Settings › About checks by hand. The request sends only sustau's version; turn the daily check off in Settings ›
+  General › *Check for updates*.
 
 sustau turns on *Launch at login* the first time it runs; Settings › General switches it off and on.
 
@@ -242,9 +243,16 @@ The rules: [accessibility](../specs/product/accessibility.md).
 ## Updating and removing sustau
 
 - **Updating**: sustau tells you when a new version is out ([above](#the-menu-bar-the-panel-and-the-window)), and
-  so does **Watch › Custom › Releases** on the project's GitHub page. Nothing installs by itself: quit sustau,
-  install the new `.dmg` as in the [README](../README.md#install), and confirm *Open Anyway* again, once. When Finder
-  asks whether to replace the older "sustau", click **Replace**, not *Keep Both* (which leaves two copies). Your
-  settings and history stay.
+  so does **Watch › Custom › Releases** on the project's GitHub page. Nothing installs by itself: choose **Install
+  and restart** in the notice or on Settings › About. sustau downloads the new version (About says *Downloading…*),
+  checks that it was signed for sustau, and restarts as the new version. If a break, its heads-up or a check-in is
+  on screen, it waits until it's over (*Restarts after this break*). Your settings, history and *Launch at login*
+  stay. If the download or a check fails, nothing changes and About says *Couldn't update*, with **Download** for the
+  release's page. sustau never asks for a password: if it can't replace itself (a standard account, a copy another
+  user installed, or one running from the disk image), About says *Update by hand*.
+- **Updating by hand** (and to reach 1.2.0, the first version that installs updates itself): quit sustau, install the
+  new `.dmg` as in the [README](../README.md#install), and confirm *Open Anyway* again, once. When Finder asks whether
+  to replace the older "sustau", click **Replace**, not *Keep Both* (which leaves two copies). Your settings and
+  history stay.
 - **Removing**: turn off *Launch at login* (Settings › General), quit sustau, and move it from Applications to the
   Bin. To remove your history and settings too, delete the folder `~/Library/Application Support/local.sustau`.

@@ -19,11 +19,24 @@ signed, and each release's `.dmg` has a SHA-256 beside it on the Releases page.
 **It connects** only to ask GitHub, once a day, whether a newer version is out: one HTTPS request to
 `api.github.com` carrying nothing but sustau's version, which Settings › General › *Check for updates* turns off
 ([NFR-3](specs/product/overview.md#nfr-3--one-request-a-day), [ADR 0008](specs/decisions/0008-new-version-check-in-v1.md)).
-Links in its Help menu open in your browser.
+When you choose *Install and restart*, it also downloads that release's update archive and its signature from
+`github.com` (and the GitHub host it redirects to), again with nothing but its version. Links in its Help menu open
+in your browser.
+
+**Updates** ([APP-10](specs/product/app-shell.md#app-10--updates), [ADR 0010](specs/decisions/0010-in-app-updates.md)):
+
+- The addresses are built by sustau from this repository and the version, never taken from GitHub's answer.
+- The archive, `sustau-<version>.zip`, must carry a valid Ed25519 signature (`.zip.sig`) by the update key, whose
+  public half is built into the app; no build accepts another key. Once unpacked, the app must be sustau, at the
+  version offered, and pass `codesign --verify --deep --strict`. Anything else is deleted and nothing is replaced.
+- The private half of the update key is a secret of this repository, used only by the release workflow, with one
+  offline backup; it is never in the repository. A leaked key alone can't push an update: the release still has to
+  be published here.
+- It replaces itself only where you can write without a password, and never asks for one.
 
 **It never:**
 
-- downloads or installs anything, or sends accounts, analytics or crash reports;
+- downloads or installs anything you didn't choose, or sends accounts, analytics or crash reports;
 - asks for a permission: not the microphone, camera, screen recording, accessibility or input monitoring
   ([ADR 0001](specs/decisions/0001-permission-free-signals.md));
 - records or receives sound, images, keystrokes or what's on the screen; it doesn't read window titles.
@@ -42,6 +55,8 @@ Links in its Help menu open in your browser.
 - one folder, `~/Library/Application Support/local.sustau/`: its settings and history (`sustau.db`), a lock file,
   copies of sound files you add, and a damaged history file it has set aside;
 - its own login item, through macOS's login items ([launch at login](specs/design/persistence.md#launch-at-login));
+- its own app, when you choose *Install and restart*: the checked new version takes its place
+  ([native layer](specs/design/native-macos.md));
 - global keyboard shortcuts it registers for its own actions, and Esc only while one of its toasts is on screen;
 - windows above everything else on every display during a break, which can't outlive the break
   ([NFR-2](specs/product/overview.md#nfr-2--never-leave-a-screen-covered));
