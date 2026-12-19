@@ -60,5 +60,9 @@ impl Platform for Stub {
         None
     }
     fn check_release(&self, _url: &str, _user_agent: &str) {}
+    fn install_update(&self, _request: &Value) {}
+    fn relaunch(&self) -> Value {
+        serde_json::json!({ "error": "swap" })
+    }
     fn watch_power(&self, _on: bool) {}
 }

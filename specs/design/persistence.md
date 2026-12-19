@@ -22,7 +22,7 @@ Version 2 (`PRAGMA user_version = 2`).
 |---|---|---|
 | `segments` | `id, day, start_ms, end_ms, kind, break_kind, outcome, reason, demo, label, type_id, counts` | Intervals. `kind` ∈ work · break · away · held · paused. Breaks carry `break_kind` (short, long, own) and `outcome` (completed, skipped); held carries `reason` (call, video, fullscreen; a chosen app is fullscreen). Own breaks carry `label` (the type's name when recorded), `type_id` (`NULL` for a custom break) and `counts` (0 or 1, copied from the type). Index `(day, start_ms)` |
 | `events` | `id, day, ts_ms, kind, meta, demo` | Points: snoozed (minutes), paused, resumed, natural_break, app_start, skip_rejected… |
-| `kv` | `key, value` | `settings` (JSON, merged over the defaults so new settings get theirs), `engine` (saved engine state, [engine.md](engine.md#saved-state)), `open` (the crash checkpoint; an older `open_work` is still recovered), `deleted_at` (the last *Delete all history*), `login_item` (registered once), `demo_seeded`, `keepAwakeSeen` (NOT-4); APP-14's `updateCheckedAt` (the last check, epoch ms, whatever its answer), `updateLatest` (the newest published version seen), `updateTold` (the last version the toast told), and APP-10's `updateInstallable` (whether `updateLatest`'s release has an update archive) |
+| `kv` | `key, value` | `settings` (JSON, merged over the defaults so new settings get theirs), `engine` (saved engine state, [engine.md](engine.md#saved-state)), `open` (the crash checkpoint; an older `open_work` is still recovered), `deleted_at` (the last *Delete all history*), `login_item` (registered once), `demo_seeded`, `keepAwakeSeen` (NOT-4); APP-14's `updateCheckedAt` (the last check, epoch ms, whatever its answer), `updateLatest` (the newest published version seen), `updateTold` (the last version the toast told), and APP-10's `updateInstallable` (`1` when `updateLatest`'s release has an update archive) and `launchedVersion` (the version that last launched) |
 
 - Times are UTC epoch ms. `day` is the **local** date the row belongs to, the day starting at **04:00**, so a
   late-night session counts toward the evening it began. A segment that crosses 04:00 is split into two rows.
@@ -114,12 +114,13 @@ held.
 ### Launch at login
 
 APP-6. `SMAppService.mainApp` in Swift (`LoginItem.swift`), not a LaunchAgent. macOS keeps the truth (the item can be
-turned off in System Settings › General › Login Items), so `launchAtLogin` follows its status at launch and whenever
-the General page shows. sustau registers itself once, on its first launch from an `.app` (not with `SUSTAU_FAST`),
-and `kv.login_item` remembers that. *Needs approval* shows *Open Login Items*. A bare binary (debug build) has no
-login item: the toggle is disabled and the setting left alone. After an update (APP-10) the new copy may not be the
-registered one: on its first launch at a new version, if `launchAtLogin` is on and the status is *not registered*,
-sustau registers again. A status of *needs approval* or *off* is your choice and is left alone.
+turned off in System Settings › General › Login Items), so `launchAtLogin` follows its status at launch and whenever the
+General page shows. sustau registers itself once, on its first launch from an `.app` (not with `SUSTAU_FAST`), and
+`kv.login_item` remembers that. *Needs approval* shows *Open Login Items*. A bare binary (debug build) has no login
+item: the toggle is disabled and the setting left alone. After an update (APP-10) the new copy may not be the registered
+one: on its first launch at a new version, if `launchAtLogin` is on and macOS has no login item for this copy (its
+status is *off*, not registered, or *not found*), sustau registers again (`kv.launchedVersion`; a copy from before it
+was kept counts as a new version). A status of *needs approval*, or the setting off, is your choice and is left alone.
 
 ### Global shortcuts
 

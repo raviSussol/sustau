@@ -68,3 +68,45 @@ test("About shows a newer version an earlier check found", async () => {
   await flush();
   expect(container.querySelector(".update-state")?.textContent).toBe("sustau 1.2.0 is out · What's new");
 });
+
+/// Proves APP-10 AC5.
+test("About offers Install and restart for an installable version and says how the install goes", async () => {
+  answers.about = { version: "1.1.0", copyright: null, links: [] };
+  answers.get_update = { state: "newer", version: "1.2.0", installable: false };
+  const { container } = render(() => <About />);
+  await flush();
+  const state = () => container.querySelector(".update-state")?.textContent ?? "";
+  const button = (label: string) => [...container.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === label);
+  expect(state()).toBe("sustau 1.2.0 is out · What's new");
+  expect(button("Install and restart")).toBeUndefined();
+  expect(button("Check for updates")).toBeTruthy();
+
+  emit("update", { state: "newer", version: "1.2.0", installable: true });
+  await flush();
+  expect(state()).toBe("sustau 1.2.0 is out · What's new");
+  button("Install and restart")!.click();
+  expect(calls("install_update")).toEqual([{}]);
+
+  emit("update", { state: "downloading", version: "1.2.0" });
+  await flush();
+  expect(state()).toBe("Downloading…");
+  expect(button("Install and restart")).toBeUndefined();
+  expect(button("Check for updates")!.disabled).toBe(true);
+  emit("update", { state: "ready", version: "1.2.0" });
+  await flush();
+  expect(state()).toBe("Restarts after this break");
+  emit("update", { state: "restarting", version: "1.2.0" });
+  await flush();
+  expect(state()).toBe("Restarting…");
+
+  emit("update", { state: "install-failed", version: "1.2.0" });
+  await flush();
+  expect(state()).toBe("Couldn't update · Download");
+  expect(button("Check for updates")!.disabled).toBe(false);
+  button("Download")!.click();
+  emit("update", { state: "by-hand", version: "1.2.0" });
+  await flush();
+  expect(state()).toBe("Update by hand · Download");
+  button("Download")!.click();
+  expect(calls("open_link")).toEqual([{ name: "latest" }, { name: "latest" }]); // the release's page, by name
+});

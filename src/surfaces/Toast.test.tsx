@@ -63,3 +63,28 @@ test("the new-version toast names the version and opens What's new by name", asy
   screen.getByText("What's new").click();
   expect(calls("open_link")).toHaveLength(1);
 });
+
+/// Proves APP-10 AC4.
+test("the new-version toast offers Install and restart only when the version can be installed", async () => {
+  render(() => <Toast />);
+  await flush();
+  const buttons = () => [...document.querySelectorAll<HTMLButtonElement>(".foot button")];
+  const labels = () => buttons().map((b) => b.textContent);
+  emit("toast", { kind: "update", version: "1.2.0", installable: false, preview: false });
+  await flush();
+  expect(labels()).toEqual(["Later", "What's new"]);
+  expect(buttons()[1].classList.contains("primary")).toBe(true);
+  emit("toast", { kind: "update", version: "1.2.0", installable: true, preview: false });
+  await flush();
+  expect(labels()).toEqual(["Later", "What's new", "Install and restart"]);
+  expect(buttons().filter((b) => b.classList.contains("primary")).map((b) => b.textContent)).toEqual(["Install and restart"]);
+  screen.getByText("Install and restart").click();
+  expect(calls("install_update")).toEqual([{}]); // the version and the addresses are Rust's
+  expect(calls("open_link")).toHaveLength(0);
+  expect(calls("engine_intent").at(-1)).toEqual({ intent: { intent: "dismiss-toast" }, preview: false });
+  // a preview installs nothing
+  emit("toast", { kind: "update", version: "1.1.0", installable: true, preview: true });
+  await flush();
+  screen.getByText("Install and restart").click();
+  expect(calls("install_update")).toHaveLength(1);
+});

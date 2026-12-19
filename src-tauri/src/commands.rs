@@ -338,6 +338,13 @@ pub fn check_updates(state: State<AppState>) {
     state.engine.send(Msg::CheckUpdates);
 }
 
+/// APP-10: *Install and restart* (the toast, About): install the newer version the check found. With nothing
+/// installable, or an install under way, nothing happens; progress comes as the `update` event.
+#[tauri::command]
+pub fn install_update(state: State<AppState>) {
+    state.engine.send(Msg::InstallUpdate);
+}
+
 /// APP-11: the language in use, `{lang, digits}` (each surface asks as it loads, then follows `language`).
 #[tauri::command]
 pub fn get_language(state: State<AppState>) -> Value {

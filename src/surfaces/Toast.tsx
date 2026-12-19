@@ -14,8 +14,8 @@ import "./toast.css";
 
 // ── Toasts: one view, several variants (heads-up, welcome back, and previews of smart pause / keep-awake)
 /** `reveal`: show this in Finder first (`reveal_data`'s `what`), then send the intent. `link`: open this link by its
- *  name first (`open_link`), then send the intent. */
-type Action = { id: string; label: string; intent: Intent; primary?: boolean; reveal?: string; link?: string };
+ *  name first (`open_link`), then send the intent. `command`: invoke this command (no arguments) first. */
+type Action = { id: string; label: string; intent: Intent; primary?: boolean; reveal?: string; link?: string; command?: string };
 type ToastSpec = { variant: string; icon: string; eyebrow: string; title: string;
                    countdown?: boolean; animate?: boolean; undoSecs?: number; actions: Action[];
                    /** Snooze buttons, in minutes, as one group on the left; greyed out with the reason when out. */
@@ -102,7 +102,9 @@ export function toastSpec(m: ToastModel): ToastSpec {
         variant: "update", icon: "mark", eyebrow: t("toast.update.eyebrow"), title: t("toast.update.title", { version: m.version }),
         actions: [
           { id: "later", label: t("toast.update.later"), intent: DISMISS },
-          { id: "whats-new", label: t("link.latest"), primary: true, intent: DISMISS, link: "latest" },
+          { id: "whats-new", label: t("link.latest"), primary: !m.installable, intent: DISMISS, link: "latest" },
+          // APP-10: when its release carries an update archive; Rust installs the version it knows
+          ...(m.installable ? [{ id: "install", label: t("toast.update.install"), primary: true, intent: DISMISS, command: "install_update" }] : []),
         ],
       };
   }
@@ -137,6 +139,7 @@ export function Toast() {
     const preview = model()?.preview ?? false;
     if (a.reveal && !preview) invoke("reveal_data", { what: a.reveal });
     if (a.link && !preview) invoke("open_link", { name: a.link });
+    if (a.command && !preview) invoke(a.command);
     send(a.intent, preview);
   };
   const close = () => send(spec()?.close?.intent ?? DISMISS, model()?.preview ?? false);

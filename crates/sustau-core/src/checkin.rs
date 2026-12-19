@@ -95,6 +95,11 @@ impl CheckIns {
         Self::default()
     }
 
+    /// A check-in is on screen (APP-10: the update's restart waits for it).
+    pub fn showing(&self) -> bool {
+        self.showing.is_some()
+    }
+
     pub fn tick(&mut self, t: Now, m: Moment, s: &Settings) -> Vec<Out> {
         let dt = self.last_mono.map_or(0, |l| (t.mono - l).clamp(0, MAX_TICK_GAP));
         self.last_mono = Some(t.mono);

@@ -152,8 +152,8 @@ sustau installs a new version itself when you choose to, built on APP-14's check
   app inside must be sustau, at the version offered, and its code signature must check. If anything doesn't, nothing
   is replaced, the running version carries on, and About says *Couldn't update* with **Download**, which opens the
   release's page.
-- **Never during a break:** while anything of a break is on screen (the heads-up, the break, a check-in), the restart
-  waits, and About says *Restarts after this break*. Then sustau quits without asking (APP-12).
+- **Never during a break:** while anything of a break is on screen (the heads-up, the break, a check-in) or another
+  pop-up is, the restart waits, and About says *Restarts after this break*. Then sustau quits without asking (APP-12).
 - **The restart:** sustau saves its state as on any quit, the new version takes the old one's place, and it opens
   again by itself. Settings, history and *Launch at login* stay. If the swap itself fails, sustau doesn't quit: About
   says *Couldn't update* with **Download**.
@@ -165,11 +165,11 @@ sustau installs a new version itself when you choose to, built on APP-14's check
 
 **Acceptance**
 
-- **AC1** A release is installable only when GitHub's answer lists both `sustau-<version>.zip` and `sustau-<version>.zip.sig`; the addresses are built from the repository and the version, never taken from the answer. → todo
-- **AC2** Once the update is ready, the restart waits while anything of a break is on screen, and comes when nothing is. → todo
-- **AC3** Whether the newer version is installable is kept across a restart, so About offers *Install and restart* before the next check. → todo
-- **AC4** The new-version toast offers *Install and restart* with *Later* and *What's new* when the version is installable, and only *Later* and *What's new* when it isn't; *Install and restart* sends `install_update`. → todo
-- **AC5** When the version is installable, About offers *Install and restart* beside *What's new*, and says *Downloading…*, *Restarts after this break*, *Restarting…*, *Couldn't update* with *Download*, or *Update by hand* with *Download*. → todo
+- **AC1** A release is installable only when GitHub's answer lists both `sustau-<version>.zip` and `sustau-<version>.zip.sig`; the addresses are built from the repository and the version, never taken from the answer. → test `crates/sustau-core/src/update.rs::an_update_is_installable_only_with_both_files_at_addresses_built_here`
+- **AC2** Once the update is ready, the restart waits while anything of a break is on screen, and comes when nothing is. → test `crates/sustau-core/src/update.rs::the_restart_waits_until_nothing_of_a_break_is_on_screen`
+- **AC3** Whether the newer version is installable is kept across a restart, so About offers *Install and restart* before the next check. → test `crates/sustau-core/src/update.rs::whether_it_is_installable_is_kept_across_a_restart`
+- **AC4** The new-version toast offers *Install and restart* with *Later* and *What's new* when the version is installable, and only *Later* and *What's new* when it isn't; *Install and restart* sends `install_update`. → test `src/surfaces/Toast.test.tsx::the new-version toast offers Install and restart only when the version can be installed`
+- **AC5** When the version is installable, About offers *Install and restart* beside *What's new*, and says *Downloading…*, *Restarts after this break*, *Restarting…*, *Couldn't update* with *Download*, or *Update by hand* with *Download*. → test `src/surfaces/SettingsPages.test.tsx::About offers Install and restart for an installable version and says how the install goes`
 - **AC6** On a build: a copy of the previous version outside Applications (moved there by Finder), on the test profile with a faked newer release, updates with *Install and restart*: it opens again as the new version without macOS's warning for downloaded apps, with its settings and history. → todo
 - **AC7** On a build: an archive with one byte changed, or signed by another key, is refused: nothing is replaced and the running version carries on. → todo
 - **AC8** On a build: a copy that can't be replaced says *Update by hand* and asks for no password. → todo

@@ -28,7 +28,7 @@ public func sm_preferred_language() -> UnsafeMutablePointer<CChar>? {
 // Accept-Language is fixed so the Mac's languages aren't sent. Rust reads the answer (sustau_core::update).
 
 /// Only `https`, or a `file:` / local `http:` URL (the hand-test switch, which Rust passes only in hand tests).
-private func checkable(_ u: URL) -> Bool {
+func checkable(_ u: URL) -> Bool {
     switch u.scheme {
     case "https", "file": return true
     case "http": return u.host == "localhost" || u.host == "127.0.0.1"

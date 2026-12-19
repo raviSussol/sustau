@@ -166,6 +166,12 @@ pub enum NativeEvent {
         status: Option<u16>,
         body: String,
     },
+    /// APP-10: how an install is going: `stage` (`downloading`, `ready`) or `error` (`unwritable`, `download`,
+    /// `signature`, `bundle`).
+    Install {
+        stage: Option<String>,
+        error: Option<String>,
+    },
     /// Diagnostics (`adopted`, `focus-check`, `launch-focus`) and anything newer than this enum.
     Other(Value),
 }
@@ -204,6 +210,10 @@ impl NativeEvent {
             "release" => NativeEvent::Release {
                 status: v["status"].as_u64().and_then(|s| u16::try_from(s).ok()),
                 body: v["body"].as_str().unwrap_or_default().to_string(),
+            },
+            "install" => NativeEvent::Install {
+                stage: v["stage"].as_str().map(str::to_string),
+                error: v["error"].as_str().map(str::to_string),
             },
             "power" => NativeEvent::Power {
                 percent: v["percent"].as_u64().unwrap_or(0).min(100) as u8,
@@ -288,6 +298,14 @@ pub trait Platform: Send + Sync {
     /// `user_agent` (no cookies, cache or credentials). Answers with a `Release` event. Only `https` URLs, or a `file:`
     /// or `http:` one on this Mac (the hand-test switch); anything else answers as a failed request.
     fn check_release(&self, url: &str, user_agent: &str);
+    /// APP-10: download, check and unpack an update, in the background: `request` is
+    /// `{archive, signature, version, user_agent, public_key}` (`sustau_core::update::install_request`). First the
+    /// app must be able to replace itself. Answers with `Install` events; nothing is replaced yet.
+    fn install_update(&self, request: &Value);
+    /// APP-10: the last call before quitting: swap the running app for the update made ready by
+    /// [`Platform::install_update`] and have the new copy opened once this process has ended. `{"ok": true}`, or
+    /// `{"error": "swap"}` with the running app left as it was (then don't quit).
+    fn relaunch(&self) -> Value;
     /// BRK-13: watch the power source (`true`: report `Power` now and on every change) or stop watching. Only while
     /// a break screen is up, so nothing runs otherwise (NFR-1).
     fn watch_power(&self, on: bool);
@@ -329,6 +347,14 @@ mod tests {
         );
         assert_eq!(NativeEvent::parse(r#"{"type":"shortcut"}"#), None);
         assert_eq!(NativeEvent::parse(r#"{"type":"quick-close"}"#), Some(NativeEvent::PanelClosed));
+        assert_eq!(
+            NativeEvent::parse(r#"{"type":"install","stage":"ready"}"#),
+            Some(NativeEvent::Install { stage: Some("ready".into()), error: None })
+        );
+        assert_eq!(
+            NativeEvent::parse(r#"{"type":"install","error":"signature"}"#),
+            Some(NativeEvent::Install { stage: None, error: Some("signature".into()) })
+        );
         assert!(matches!(NativeEvent::parse(r#"{"type":"locked","method":"pmset"}"#), Some(NativeEvent::Lock(_))));
         assert!(matches!(NativeEvent::parse(r#"{"type":"something-new"}"#), Some(NativeEvent::Other(_))));
         assert_eq!(
