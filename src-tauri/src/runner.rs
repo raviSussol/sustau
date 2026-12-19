@@ -56,6 +56,13 @@ pub enum Msg {
         status: Option<u16>,
         body: String,
     },
+    /// APP-10: *Install and restart* (the toast, About).
+    InstallUpdate,
+    /// APP-10: how the install is going (`NativeEvent::Install`).
+    Install {
+        stage: Option<String>,
+        error: Option<String>,
+    },
     Shutdown(Sender<()>),
 }
 
@@ -99,8 +106,12 @@ pub fn fast() -> bool {
 fn updates(app: &AppHandle) -> Updates {
     let history = app.try_state::<AppState>();
     let kv = |k: &str| history.as_ref().and_then(|s| s.history.as_ref()).and_then(|h| h.kv_get(k));
-    let saved =
-        upd::Saved::read(kv("updateCheckedAt").as_deref(), kv("updateLatest").as_deref(), kv("updateTold").as_deref());
+    let saved = upd::Saved::read(
+        kv("updateCheckedAt").as_deref(),
+        kv("updateLatest").as_deref(),
+        kv("updateTold").as_deref(),
+        kv("updateInstallable").as_deref(),
+    );
     let running =
         upd::Version::parse(&app.package_info().version.to_string()).unwrap_or_else(|_| upd::Version::new(0, 0, 0));
     let timing = if fast() { upd::Timing::FAST } else { upd::Timing::DAILY };
@@ -110,11 +121,22 @@ fn updates(app: &AppHandle) -> Updates {
 /// APP-14: where the check asks. `SUSTAU_UPDATE_URL` (debug builds and `SUSTAU_FAST` hand tests only) points it at a
 /// local file or server, so a newer release can be faked.
 fn update_url() -> String {
+    hand_test_url().unwrap_or_else(upd::latest_url)
+}
+
+/// The hand-test switch, if it's set and allowed here. APP-10: the update archive and its signature sit beside it.
+fn hand_test_url() -> Option<String> {
     let seam = cfg!(debug_assertions) || fast();
-    match std::env::var("SUSTAU_UPDATE_URL") {
-        Ok(url) if seam && !url.is_empty() => url,
-        _ => upd::latest_url(),
-    }
+    std::env::var("SUSTAU_UPDATE_URL").ok().filter(|url| seam && !url.is_empty())
+}
+
+/// APP-10: the app bundle this copy runs from, if an update may replace it: not a bare binary (a debug build), and
+/// never, on the test profile (`SUSTAU_FAST`), a copy in an `Applications` folder.
+fn replaceable_bundle() -> Option<std::path::PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let exe = exe.canonicalize().unwrap_or(exe);
+    let bundle = upd::bundle_of(&exe)?;
+    upd::may_replace(bundle, fast()).then(|| bundle.to_path_buf())
 }
 
 pub fn channel() -> (EngineHandle, Receiver<Msg>) {
@@ -317,6 +339,16 @@ impl Runner {
                     self.release(t, status, &body);
                     vec![]
                 }
+                Ok(Msg::InstallUpdate) => {
+                    self.install_update(t);
+                    vec![]
+                }
+                Ok(Msg::Install { stage, error }) => {
+                    self.note(t, format!("update: install {}", error.as_deref().or(stage.as_deref()).unwrap_or("?")));
+                    self.updates.progress(stage.as_deref(), error.as_deref());
+                    self.publish_update();
+                    vec![]
+                }
                 Ok(Msg::PreviewIntent(intent)) => {
                     self.stage.preview_intent(t, &intent, self.engine.settings());
                     vec![]
@@ -357,6 +389,7 @@ impl Runner {
                 Err(RecvTimeoutError::Disconnected) => return,
             };
             self.apply(t, fx);
+            self.restart_if_due(t);
         }
     }
 
@@ -372,12 +405,62 @@ impl Runner {
             && self.update_queued.as_ref() != Some(&v)
         {
             self.note(t, format!("update: telling {v}"));
-            self.stage.tell_update(t, &v);
+            self.stage.tell_update(t, &v, self.updates.installable());
             self.update_queued = Some(v);
         }
         if let Some(v) = self.stage.take_update_shown().and_then(|v| upd::tag_version(&format!("v{v}"))) {
             self.updates.told(&v);
             self.save_updates();
+        }
+    }
+
+    /// APP-10: once the update is ready, the restart waits while anything of a break is on screen. Asked after the
+    /// effects of a tick have reached the stage, so a heads-up or break this tick starts holds it.
+    fn restart_if_due(&mut self, t: Now) {
+        if self.updates.restart_due(self.stage.on_screen() || self.check_ins.showing()) {
+            self.restart(t);
+        }
+    }
+
+    // ── APP-10: updates ─────────────────────────────────────────────────────────────────────────────────
+
+    /// *Install and restart*: download and check the newer version, at addresses built here. Nothing installable, or
+    /// an install already under way: nothing happens.
+    fn install_update(&mut self, t: Now) {
+        let Some(v) = self.updates.install() else {
+            self.note(t, "update: nothing to install now".into());
+            return self.publish_update();
+        };
+        if replaceable_bundle().is_none() {
+            self.note(t, "update: this copy can't be replaced; by hand".into());
+            self.updates.progress(None, Some("unwritable"));
+            return self.publish_update();
+        }
+        let running = self.app.package_info().version.to_string();
+        let request = upd::install_request(&v, hand_test_url().as_deref(), &running);
+        self.note(t, format!("update: installing {v} from {}", request["archive"]));
+        platform().install_update(&request);
+        self.publish_update();
+    }
+
+    /// The update is ready and nothing of a break is on screen: save, swap, and quit without asking (APP-12). If the
+    /// swap fails, carry on.
+    fn restart(&mut self, t: Now) {
+        self.updates.restarting();
+        self.publish_update();
+        self.note(t, "update: restarting".into());
+        // what a crash would keep, first; the quit below saves as any quit does
+        if let Some(h) = self.history() {
+            let _ = h.checkpoint(&self.engine.closing(t));
+        }
+        self.persist(t);
+        let answer = if replaceable_bundle().is_some() { platform().relaunch() } else { json!({ "error": "swap" }) };
+        if answer["ok"] == true {
+            self.app.exit(0);
+        } else {
+            self.note(t, format!("update: swap failed {answer}"));
+            self.updates.swap_failed();
+            self.publish_update();
         }
     }
 
@@ -405,7 +488,7 @@ impl Runner {
     }
 
     fn publish_update(&self) {
-        let state = self.updates.state().to_value();
+        let state = self.updates.to_value();
         let newer = self.updates.newer().map(|v| v.to_string());
         if let Some(s) = self.app.try_state::<AppState>() {
             s.set_update(state.clone(), newer);
@@ -420,6 +503,7 @@ impl Runner {
         let _ = h.kv_set("updateCheckedAt", &s.checked_at.map(|c| c.to_string()).unwrap_or_default());
         let _ = h.kv_set("updateLatest", &text(&s.latest));
         let _ = h.kv_set("updateTold", &text(&s.told));
+        let _ = h.kv_set("updateInstallable", s.installable_text());
     }
 
     fn history(&self) -> Option<&sustau_core::History> {

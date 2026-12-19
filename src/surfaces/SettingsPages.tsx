@@ -515,10 +515,15 @@ export function Discipline() {
  *  a link is opened by its name, never by an address made here. */
 type AboutInfo = { version: string; copyright: string | null; links: { name: string; label: string }[] };
 
-/** APP-14: what the last check said (`get_update`, then the `update` event). */
-type UpdateState = { state: "idle" | "checking" | "current" | "newer" | "failed"; version?: string };
+/** APP-14: what the last check said (`get_update`, then the `update` event); APP-10: how an install is going. */
+type UpdateState = {
+  state: "idle" | "checking" | "current" | "newer" | "failed" | "downloading" | "ready" | "restarting" | "install-failed" | "by-hand";
+  version?: string;
+  installable?: boolean;
+};
 
-/** APP-14: *Check for updates*, and its answer in place. Works with the daily check off. */
+/** APP-14: *Check for updates*, and its answer in place. Works with the daily check off. APP-10: *Install and
+ *  restart* when the newer version can be installed, and how that goes. */
 function Updates() {
   const [u, setU] = createSignal<UpdateState>({ state: "idle" });
   onMount(() => {
@@ -526,6 +531,9 @@ function Updates() {
     const un = listen<UpdateState>("update", (e) => setU(e.payload));
     onCleanup(() => void un.then((f) => f()).catch(() => {}));
   });
+  const installing = () => ["downloading", "ready", "restarting"].includes(u().state);
+  /** *Download* after a failed install, or for a copy that can't replace itself: the release's page. */
+  const download = () => <button class="link" onClick={() => invoke("open_link", { name: "latest" })}>{t("settings.about.download")}</button>;
   return (
     <div class="updates">
       <p class="update-state" role="status">
@@ -538,9 +546,17 @@ function Updates() {
             })}
           </Match>
           <Match when={u().state === "failed"}>{t("settings.about.failed")}</Match>
+          <Match when={u().state === "downloading"}>{t("settings.about.downloading")}</Match>
+          <Match when={u().state === "ready"}>{t("settings.about.restartsAfterBreak")}</Match>
+          <Match when={u().state === "restarting"}>{t("settings.about.restarting")}</Match>
+          <Match when={u().state === "install-failed"}>{rich(t("settings.about.installFailed"), { link: download() })}</Match>
+          <Match when={u().state === "by-hand"}>{rich(t("settings.about.byHand"), { link: download() })}</Match>
         </Switch>
       </p>
-      <button class="ghost" disabled={u().state === "checking"} onClick={() => invoke("check_updates")}>{t("settings.general.checkUpdates")}</button>
+      <Show when={u().state === "newer" && u().installable}
+            fallback={<button class="ghost" disabled={u().state === "checking" || installing()} onClick={() => invoke("check_updates")}>{t("settings.general.checkUpdates")}</button>}>
+        <button class="primary" onClick={() => invoke("install_update")}>{t("settings.about.install")}</button>
+      </Show>
     </div>
   );
 }

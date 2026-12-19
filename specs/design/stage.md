@@ -52,8 +52,9 @@ that opens doesn't animate its catch-up.
   another toast that takes its place. Once it's shown the version counts as told (`kv.updateTold`), whether it's
   read, dismissed or let go after 15 s; *What's new* opens `latest` and dismisses it. *Install and restart*
   (APP-10) sends `install_update` and dismisses it. Once the update is `ready`, `sustau_core::update` holds the
-  restart while anything of a break is on screen (the heads-up, the break, a check-in), as it holds the toast; then
-  the runner saves as on any quit, calls `sm_relaunch()`, and quits without asking (APP-12). If that answers
+  restart while anything of a break is on screen (the heads-up, the last seconds, the break, a check-in, a toast), as
+  it holds the toast; then the runner writes the crash checkpoint and the engine's state, calls `sm_relaunch()`, and
+  quits without asking (APP-12), saving as on any quit. If that answers
   `{error: swap}`, it carries on and About says *Couldn't update*.
 - Messages (BRK-3): the stage counts turns per list (short, long, `type:<id>`, custom; `sustau_core::messages`)
   and sends this break's turn as `view.message`, with `view.seed` (per launch). The break screen shows

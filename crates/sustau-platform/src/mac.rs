@@ -3,7 +3,7 @@
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::sync::OnceLock;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::{InputAges, NativeEvent, Platform, Surface};
 
@@ -37,6 +37,8 @@ unsafe extern "C" {
     safe fn sm_os_version() -> *mut c_char;
     safe fn sm_preferred_language() -> *mut c_char;
     fn sm_check_release(url: *const c_char, user_agent: *const c_char);
+    fn sm_install_update(json: *const c_char);
+    safe fn sm_relaunch() -> *mut c_char;
     safe fn sm_watch_power(on: bool);
 }
 
@@ -172,6 +174,14 @@ impl Platform for Mac {
         let (Ok(url), Ok(user_agent)) = (CString::new(url), CString::new(user_agent)) else { return };
         // SAFETY: Swift copies both strings before returning.
         unsafe { sm_check_release(url.as_ptr(), user_agent.as_ptr()) }
+    }
+    fn install_update(&self, request: &Value) {
+        let Ok(json) = CString::new(request.to_string()) else { return };
+        // SAFETY: Swift copies the string before returning.
+        unsafe { sm_install_update(json.as_ptr()) }
+    }
+    fn relaunch(&self) -> Value {
+        take(sm_relaunch()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_else(|| json!({ "error": "swap" }))
     }
     fn watch_power(&self, on: bool) {
         sm_watch_power(on)

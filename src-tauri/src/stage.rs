@@ -615,10 +615,11 @@ impl Stage {
         self.tells.push(Tell { kind: ToastKind::History, from: t.mono + TELL_AFTER, payload });
     }
 
-    /// APP-14: say that `version` is out, once, in a toast. It waits like the history file's toast.
-    pub fn tell_update(&mut self, t: Now, version: &str) {
+    /// APP-14: say that `version` is out, once, in a toast. It waits like the history file's toast. APP-10: with
+    /// *Install and restart* when it's `installable`.
+    pub fn tell_update(&mut self, t: Now, version: &str, installable: bool) {
         self.tells.retain(|x| x.kind != ToastKind::Update);
-        let payload = json!({ "kind": "update", "version": version, "preview": false });
+        let payload = json!({ "kind": "update", "version": version, "installable": installable, "preview": false });
         self.tells.push(Tell { kind: ToastKind::Update, from: t.mono, payload });
     }
 
@@ -1134,9 +1135,9 @@ impl Stage {
                 let payload = json!({ "kind": "history", "problem": problem, "preview": true });
                 self.show_toast(t, ToastKind::History, true, payload, 0, 0, s);
             }
-            // APP-14: the new-version toast (the version is made up)
+            // APP-14: the new-version toast (the version is made up), with APP-10's Install and restart
             "gallery:update" => {
-                let payload = json!({ "kind": "update", "version": "1.1.0", "preview": true });
+                let payload = json!({ "kind": "update", "version": "1.1.0", "installable": true, "preview": true });
                 self.show_toast(t, ToastKind::Update, true, payload, 0, 0, s);
             }
             "gallery:snoozelimit" => self.pill_t("alarm", "reason.noSnoozesToday"),

@@ -71,6 +71,7 @@ fn on_native_event(ev: NativeEvent) {
         }
         NativeEvent::Shortcut(action) => shortcuts::pressed(app, &action),
         NativeEvent::Release { status, body } => engine().send(Msg::Release { status, body }),
+        NativeEvent::Install { stage, error } => engine().send(Msg::Install { stage, error }),
         NativeEvent::Other(v) => {
             if cfg!(debug_assertions) || std::env::var_os("SUSTAU_TRACE").is_some() {
                 println!("[native] {v}")
@@ -145,7 +146,7 @@ fn open_history(app: &AppHandle) -> Launch {
         println!("[fast] test profile: a break every 2 min, 10 s long (change it in Settings)");
     }
     commands::prune_history(&history, &settings, "at launch");
-    login::at_launch(&history, &mut settings);
+    login::at_launch(&history, &mut settings, &app.package_info().version.to_string());
     let saved = history.kv_get("engine").and_then(|t| serde_json::from_str(&t).ok());
     Launch { history: Some(history), settings, saved, problem }
 }
@@ -221,6 +222,7 @@ fn main() {
             commands::open_link,
             commands::get_update,
             commands::check_updates,
+            commands::install_update,
             commands::get_smart,
             commands::choose_app,
             sounds::choose_sound,
