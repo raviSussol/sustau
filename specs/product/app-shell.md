@@ -135,7 +135,7 @@ Pause signal.
 Interval, length, launch at login, on the first run.
 
 ### APP-10 · Updates
-**Scope** v1.x · **Default** on
+**Scope** v1 · **Default** on
 
 sustau installs a new version itself when you choose to, built on APP-14's check
 ([ADR 0010](../decisions/0010-in-app-updates.md)). No dragging, no Finder dialog, and no *Open Anyway*.
