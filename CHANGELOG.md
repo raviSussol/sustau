@@ -5,12 +5,16 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
+Updates that install themselves, and work hours that can differ by day.
+
 ### Added
 
 - **Work hours can differ by day**: turn off *Same hours every day* in Settings › Breaks › Work hours and give each
   day its own hours, such as 09:00–18:00 on weekdays and 10:00–13:00 on Saturday. The hours you have now stay as
   they are.
-- sustau installs new versions itself: when one is out, the notice and Settings › About offer **Install and
+- **Updates install themselves**: when one is out, the notice and Settings › About offer **Install and
   restart**. sustau downloads it, checks that it was signed for sustau, and restarts as the new version once no break
   is on screen, with your settings, history and *Launch at login* as they were. No dragging, no Finder dialog and no
   *Open Anyway*. It never asks for a password: where it can't replace itself, About says *Update by hand*. This is
