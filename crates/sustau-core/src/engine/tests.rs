@@ -6,7 +6,7 @@ use chrono::NaiveDate;
 
 use super::sim::Sim;
 use super::*;
-use crate::settings::Strictness;
+use crate::settings::{DayHours, Strictness};
 
 fn fresh() -> Sim {
     Sim::new(Settings::default())
@@ -952,6 +952,65 @@ fn work_hours_across_midnight() {
     let mut sim = Sim::at(s, sat);
     sim.work(SEC);
     assert_eq!(sim.ui().phase, "off-hours");
+}
+
+/// Proves SCH-3 AC2.
+#[test]
+fn work_hours_per_day() {
+    // weekdays 09:00–18:00 (the shared hours), Saturday 10:00–13:00, Sunday off
+    let mut s = Settings::default();
+    (s.work_hours, s.work_same_hours) = (true, false);
+    s.work_days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(String::from).to_vec();
+    let hours = |a: &str, b: &str| DayHours { start: a.into(), end: b.into() };
+    s.work_by_day.insert("Sat".into(), hours("10:00", "13:00"));
+    let day = |d: u32, hm: &str| {
+        let t = crate::settings::parse_hm(hm).unwrap();
+        NaiveDate::from_ymd_opt(2026, 3, d).unwrap().and_time(t) // 9 March 2026 is a Monday
+    };
+    let phase = |s: &Settings, at| {
+        let mut sim = Sim::at(s.clone(), at);
+        sim.work(SEC);
+        sim.ui().phase
+    };
+    assert_eq!(phase(&s, day(9, "09:30")), "working", "Monday: the shared hours");
+    assert_eq!(phase(&s, day(9, "18:30")), "off-hours");
+    assert_eq!(phase(&s, day(14, "09:30")), "off-hours", "Saturday: only its own");
+    assert_eq!(phase(&s, day(14, "12:30")), "working");
+    assert_eq!(phase(&s, day(15, "11:00")), "off-hours", "Sunday is off");
+
+    // into Saturday's hours and out of them, as the clock runs
+    let mut sim = Sim::at(s.clone(), day(14, "09:55"));
+    sim.work(SEC);
+    assert_eq!(sim.ui().phase, "off-hours");
+    sim.work(10 * MIN);
+    assert_eq!(sim.ui().phase, "working");
+    sim.work(3 * 3_600_000);
+    assert_eq!(sim.ui().phase, "off-hours");
+    assert!(sim.log.iter().all(|(t, e)| !is_break(e) || ("10:00:00".."13:00:00").contains(&sim.clock(*t).as_str())));
+
+    // an overnight Friday still covers early Saturday when Saturday is off…
+    s.work_days.retain(|d| d != "Sat");
+    s.work_by_day.insert("Fri".into(), hours("22:00", "02:00"));
+    assert_eq!(phase(&s, day(13, "21:30")), "off-hours");
+    assert_eq!(phase(&s, day(14, "01:30")), "working");
+    assert_eq!(phase(&s, day(14, "02:30")), "off-hours");
+    // … and when Saturday is on, with its own hours: before them, Friday's night still counts
+    s.work_days.push("Sat".into());
+    assert_eq!(phase(&s, day(14, "01:30")), "working");
+    assert_eq!(phase(&s, day(14, "09:30")), "off-hours");
+    s.work_days.retain(|d| d != "Sat");
+
+    // a day whose start is its end is all day
+    s.work_days.push("Sun".into());
+    s.work_by_day.insert("Sun".into(), hours("07:00", "07:00"));
+    assert_eq!(phase(&s, day(15, "05:00")), "working");
+    assert_eq!(phase(&s, day(15, "23:30")), "working");
+
+    // Same hours every day again: Saturday uses the shared ones, its own are kept
+    s.work_days.push("Sat".into());
+    s.work_same_hours = true;
+    assert_eq!(phase(&s, day(14, "09:30")), "working");
+    assert_eq!(phase(&s, day(14, "01:30")), "off-hours", "Friday's own overnight hours aren't used");
 }
 
 // ── persistence and history ────────────────────────────────────────────────────────────────────────

@@ -49,7 +49,14 @@ sustau turns on *Launch at login* the first time it runs; Settings › General s
 **The rhythm** (Settings › Breaks). A short break after every 20 minutes at the Mac, 20 seconds long; every third
 break is a long one, 5 minutes. Only time you're actually using the Mac counts ([time away](#time-away)). The page
 sums up your rhythm in a sentence. Change the interval and lengths, turn long breaks off, or set **work hours**
-(days and times, overnight too) to have no breaks or reminders outside them.
+to have no breaks or reminders outside them:
+
+- With **Same hours every day** on, pick the days and one From–To for all of them. The end can be after midnight
+  (22:00 to 02:00): those hours belong to the day they start.
+- Turn it off to give each day its own row, Monday first, with its switch and its own From–To: say 09:00–18:00 on
+  weekdays and 10:00–13:00 on Saturday. A day starts with the shared hours; turn *Same hours every day* back on
+  and every day uses them again, while each day's own are kept for next time.
+- A From equal to its To means all day.
 
 **Before a break** (Settings › Heads-up & alerts):
 

@@ -5,6 +5,12 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- **Work hours can differ by day**: turn off *Same hours every day* in Settings › Breaks › Work hours and give each
+  day its own hours, such as 09:00–18:00 on weekdays and 10:00–13:00 on Saturday. The hours you have now stay as
+  they are.
+
 ## [1.1.1] - 2026-12-16
 
 Break messages that go through your whole list, and stand out more.

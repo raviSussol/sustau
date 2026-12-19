@@ -366,24 +366,29 @@ impl Engine {
         }
     }
 
-    /// SCH-3: inside work hours? Overnight hours (end ≤ start) belong to the day they start on.
+    /// SCH-3: inside work hours? Inside any active day's hours: the shared ones, or with *Same hours every day* off
+    /// its own. Overnight hours (end < start) belong to the day they start on; a start equal to its end is all day.
     fn in_hours(&self, t: NaiveDateTime) -> bool {
         if !self.s.work_hours {
             return true;
         }
-        let (Some(a), Some(b)) = (parse_hm(&self.s.work_start), parse_hm(&self.s.work_end)) else { return true };
-        let on = |d: chrono::NaiveDate| {
+        // an active day's hours (`None` for a day off); a time that doesn't read (a hand-edited file) sets no limit
+        let hours = |d: chrono::NaiveDate| {
             let name = d.format("%a").to_string();
-            self.s.work_days.iter().any(|x| x.eq_ignore_ascii_case(&name))
+            self.s.work_days.iter().any(|x| x.eq_ignore_ascii_case(&name)).then(|| {
+                let (a, b) = self.s.hours_on(&name);
+                parse_hm(a).zip(parse_hm(b))
+            })
         };
         let (d, tm) = (t.date(), t.time());
-        if a < b {
-            on(d) && (a..b).contains(&tm)
-        } else if a == b {
-            on(d)
-        } else {
-            (on(d) && tm >= a) || (on(d - Duration::days(1)) && tm < b)
-        }
+        let today = match hours(d) {
+            Some(Some((a, b))) if a < b => (a..b).contains(&tm),
+            Some(Some((a, b))) => a == b || tm >= a,
+            Some(None) => true,
+            None => false,
+        };
+        // … or the day before's overnight hours, into this morning
+        today || matches!(hours(d - Duration::days(1)), Some(Some((a, b))) if b < a && tm < b)
     }
 
     // ── history ────────────────────────────────────────────────────────────────────────────────────

@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
-import { render } from "@solidjs/testing-library";
+import { fireEvent, render } from "@solidjs/testing-library";
+import { setSettings, settings } from "../lib/settings";
 import { answers, calls, emit } from "../test/tauri";
-import { About } from "./SettingsPages";
+import { About, WorkHours } from "./SettingsPages";
 
 const flush = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
@@ -67,4 +68,66 @@ test("About shows a newer version an earlier check found", async () => {
   const { container } = render(() => <About />);
   await flush();
   expect(container.querySelector(".update-state")?.textContent).toBe("sustau 1.2.0 is out · What's new");
+});
+
+/// Proves SCH-3 AC5.
+test("Work hours show the Days and From–To rows with the same hours every day, and a row for each day without", () => {
+  setSettings({ workHours: true, workDays: ["Mon", "Tue", "Wed", "Thu", "Fri"], workStart: "09:00", workEnd: "18:00",
+                workSameHours: true, workByDay: { Sat: { start: "10:00", end: "13:00" } } });
+  const { container } = render(() => <WorkHours />);
+  const titles = () => [...container.querySelectorAll(".row .t")].map((p) => p.textContent);
+  const row = (title: string) => [...container.querySelectorAll(".row")].find((r) => r.querySelector(".t")?.textContent === title)!;
+  const toggle = (title: string) => row(title).querySelector<HTMLButtonElement>("[role=switch]")!;
+  const times = (title: string) => [...row(title).querySelectorAll<HTMLInputElement>("input.time")];
+  const hint = (title: string) => row(title).querySelector(".s")?.textContent;
+  const lastSet = () => calls("set_setting").at(-1);
+
+  expect(titles()).toEqual(["Only during work hours", "Same hours every day", "Days", "From – to"]);
+  expect(container.querySelectorAll(".days button")).toHaveLength(7);
+  expect(times("From – to").map((i) => i.value)).toEqual(["09:00", "18:00"]);
+
+  // off: a row for each day, Monday first, with its switch and its From–To (its own, or the shared hours)
+  toggle("Same hours every day").click();
+  expect(lastSet()).toEqual({ key: "workSameHours", value: false });
+  expect(titles()).toEqual(["Only during work hours", "Same hours every day",
+                            "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]);
+  expect(container.querySelector(".days")).toBeNull();
+  expect(times("Monday").map((i) => i.value)).toEqual(["09:00", "18:00"]);
+  expect(times("Saturday").map((i) => i.value)).toEqual(["10:00", "13:00"]);
+  expect(times("Monday").map((i) => i.getAttribute("aria-label"))).toEqual(["Monday from", "Monday to"]);
+  expect([toggle("Monday"), toggle("Saturday")].map((b) => b.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+  expect(times("Saturday").every((i) => i.disabled)).toBe(true);
+
+  // a day's switch changes the active days
+  toggle("Saturday").click();
+  expect(lastSet()).toEqual({ key: "workDays", value: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] });
+  expect(times("Saturday").some((i) => i.disabled)).toBe(false);
+  toggle("Tuesday").click();
+  expect(lastSet()).toEqual({ key: "workDays", value: ["Mon", "Wed", "Thu", "Fri", "Sat"] });
+
+  // its times change only that day, starting from the shared hours
+  fireEvent.change(times("Monday")[1], { target: { value: "17:00" } });
+  expect(lastSet()).toEqual({ key: "workByDay", value: { Sat: { start: "10:00", end: "13:00" }, Mon: { start: "09:00", end: "17:00" } } });
+  expect([settings().workStart, settings().workEnd]).toEqual(["09:00", "18:00"]);
+  expect(times("Wednesday").map((i) => i.value)).toEqual(["09:00", "18:00"]);
+
+  // the hints, row by row
+  expect(hint("Monday")).toBeUndefined();
+  fireEvent.change(times("Friday")[0], { target: { value: "22:00" } });
+  fireEvent.change(times("Friday")[1], { target: { value: "02:00" } });
+  expect(settings().workByDay.Fri).toEqual({ start: "22:00", end: "02:00" });
+  expect(hint("Friday")).toBe("Ends the next morning (overnight hours)");
+  fireEvent.change(times("Thursday")[1], { target: { value: "09:00" } });
+  expect(hint("Thursday")).toBe("Same time: all day");
+
+  // the whole card is dimmed while Work hours is off
+  setSettings({ ...settings(), workHours: false });
+  expect([...container.querySelectorAll(".row")].slice(1).every((r) => r.classList.contains("dim"))).toBe(true);
+  expect([...container.querySelectorAll<HTMLInputElement | HTMLButtonElement>(".row input, .row button")].slice(1).every((c) => c.disabled)).toBe(true);
+  setSettings({ ...settings(), workHours: true });
+
+  // Same hours every day again: the shared rows, and each day's own hours kept
+  toggle("Same hours every day").click();
+  expect(titles()).toEqual(["Only during work hours", "Same hours every day", "Days", "From – to"]);
+  expect(Object.keys(settings().workByDay)).toEqual(["Sat", "Mon", "Fri", "Thu"]);
 });
