@@ -99,11 +99,17 @@ settings and history, so `set:` steps in a fast run don't touch your real settin
 test profile: with `SUSTAU_FAST`, sustau refuses to replace a copy in any `Applications` folder (it says *Update by
 hand*). A debug binary isn't an app bundle, so it always says *Update by hand*. Only an archive signed with the
 update key installs, and only the release workflow has it, so the newer version is a pre-release the workflow made
-([release](../specs/design/release.md)):
+([release](../specs/design/release.md)).
+
+Keep your everyday sustau running the whole time, and never open a test copy from Finder. A copy opened without
+`SUSTAU_FAST` (a double-click, or the launch that follows *Open Anyway*) uses your real profile; with your own sustau
+running, it finds the profile in use and quits before it reads or writes anything.
 
 1. Download the older pre-release's `.dmg` from its draft **in a browser** (so it's marked as downloaded, as people's
-   copies are), open it, and drag the app with Finder into a new folder, `~/sustau-rc1`; open it once with *Open
-   Anyway*, then quit it.
+   copies are), open it, and drag the app with Finder into a new folder, `~/sustau-rc1`. Open it once on the test
+   profile, `open -n --env SUSTAU_FAST=1 ~/sustau-rc1/sustau.app`; macOS refuses it, so choose *Open Anyway* in
+   System Settings › Privacy & Security. Then stop any copy it left running by its PID
+   (`pgrep -f sustau-rc1/sustau.app`).
 2. Download the newer one's archive into its own folder:
    `gh release download v1.2.0-rc.2 --pattern 'sustau-*.zip*' --dir ~/sustau-rc2`.
 3. In `~/sustau-rc2`, write `latest.json` naming the newer version as published, with its assets, and serve the
@@ -124,8 +130,11 @@ update key installs, and only the release workflow has it, so the newer version 
    It reopens as the newer version, on the test profile (the `SUSTAU_*` switches but `SUSTAU_AUTOTEST` go along),
    with no *Open Anyway*. Stop it by its PID.
 
-To see a bad archive refused, put a fresh copy of the older app in `~/sustau-rc1` and serve, in place of the real
-files, a `.zip` with one byte changed, or a `.zip.sig` made with another key:
+To see a bad archive refused, put a fresh copy of the older app in `~/sustau-rc1`, run it as in step 4, and serve, in
+place of the real files, a `.zip` with one byte changed, or a `.zip.sig` made with another key. These checks don't
+need the downloaded mark, so copy the app from the open `.dmg` without it, and no *Open Anyway* is needed:
+`rm -rf ~/sustau-rc1/sustau.app && ditto --noqtn "/Volumes/sustau 1.2.0-rc.1/sustau.app" ~/sustau-rc1/sustau.app`.
+Another key's signature for the real archive:
 
 ```sh
 node -e 'const c = require("crypto"), f = require("fs"), z = process.argv[1], k = c.generateKeyPairSync("ed25519");
