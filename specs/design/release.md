@@ -50,13 +50,15 @@ history is never made, so a major version means a big change in behaviour, not a
   release counts: a draft or a pre-release is never told. From a version with the updater on, *Install and
   restart* installs the next one (APP-10); a copy downloaded from the page is opened past macOS's warning for
   downloaded apps once (ADR 0006). The README and the user guide say how to install and update.
-- **The update archive** (APP-10, [ADR 0010](../decisions/0010-in-app-updates.md)): the release workflow also packs
-  the verified app as `sustau-<version>.zip` (`ditto -c -k --keepParent`) and signs it, Ed25519 over the zip's
-  bytes, as `sustau-<version>.zip.sig`; both go on the draft beside the `.dmg`. The private key is the repository
-  secret `SUSTAU_UPDATE_KEY`, with one offline backup kept by the maintainer; it's never in the repository or on a
-  build machine's disk. The public half is in `sustau_core::update`, and the workflow checks the signature against
-  it before making the draft. Losing the key means every installed copy needs one more install by hand, onto a
-  build with a new key. A local `npm run release:build` makes no archive.
+- **The update archive** (APP-10, [ADR 0010](../decisions/0010-in-app-updates.md)): the release workflow also packs the
+  verified app as `sustau-<version>.zip` (`ditto -c -k --keepParent`), unpacks it and verifies the app inside, and signs
+  it, Ed25519 over the zip's bytes, as `sustau-<version>.zip.sig` (`scripts/release/update-archive.mjs`, `pack` then
+  `sign`); both go on the draft beside the `.dmg`. The private key is the secret `SUSTAU_UPDATE_KEY` of the repository's
+  `release` environment, with one offline backup kept by the maintainer; it's never in the repository or on a build
+  machine's disk, and it's used only in a signing job of its own, which runs none of the build's code. The public half
+  is in `sustau_core::update`, and the signing job checks the signature against it before the draft is made. Losing the
+  key means every installed copy needs one more install by hand, onto a build with a new key. A local `npm run
+  release:build` makes no archive.
 - **The key's form:** an Ed25519 pair made with Node's `crypto` (`scripts/release/update-key.mjs`). The secret holds
   the private half as PKCS#8 PEM; the app holds the public half as its raw 32 bytes in base64; a `.sig` is the raw
   64-byte signature. No build ever accepts another key, so a hand test of an update (APP-10) uses a pre-release made
@@ -78,12 +80,15 @@ Two workflows on GitHub Actions, on the same runner and toolchain:
 
 - **Check** (`.github/workflows/check.yml`) runs `npm run check` on every push to `main`, on every pull request, and
   by hand. A newer push to the same branch or pull request cancels the run in progress.
-- **Release** (`.github/workflows/release.yml`) runs on a tag `v*`: the version against the tag, `npm run check`,
-  `npm run trace -- --release`, `npm run release:build`, the signed update archive, then the draft release. Its one
-  secret is the update key, `SUSTAU_UPDATE_KEY`; the app is ad-hoc signed, and the workflow's own token makes the
-  draft.
+- **Release** (`.github/workflows/release.yml`) runs on a tag `v*`, in three jobs that hand files on as artifacts:
+  *build* (the version against the tag, `npm run check`, `npm run trace -- --release`, `npm run release:build`, the
+  update archive, packed and verified), *sign* and *draft* (the draft release, with the workflow's own token). Its one
+  secret, the update key `SUSTAU_UPDATE_KEY`, is only in *sign*: a Linux runner with GitHub's own actions and Node, and
+  no `npm ci`, so neither the build nor any of its dependencies runs where the key is. The key is a secret of the
+  `release` environment, which only a `v*` tag may use and the maintainer approves, so no other workflow or branch can
+  read it. The app is ad-hoc signed.
 
-Both:
+Both (for *Release*, its *build* job):
 
 - **Runner:** GitHub's `xcode-27` image (macOS, Apple silicon) with its default Xcode 27; the Swift package and
   Tauri's macOS code build only on macOS. It's the release's own architecture, so nothing is cross-built.

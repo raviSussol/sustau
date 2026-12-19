@@ -15,9 +15,10 @@ use crate::links::REPO;
 const MIN: i64 = 60_000;
 
 /// APP-10: the public half of the update key (Ed25519, its raw 32 bytes in base64; specs/design/release.md). Only an
-/// archive signed by its private half is installed, and no build accepts another key. Empty until the key is made:
-/// then nothing is offered as installable.
-pub const UPDATE_KEY: &str = "";
+/// archive signed by its private half is installed, and no build accepts another key. Never change it: installed
+/// copies accept only this one, so a new key means everyone updates by hand once more. (Empty, nothing would be
+/// offered as installable.)
+pub const UPDATE_KEY: &str = "b6YHzsd6Jp53w2lXmxN56a8VSiyUqC6XSh6je17C9ZA=";
 
 /// The address the check asks: the repository's latest published release.
 pub fn latest_url() -> String {
@@ -716,6 +717,17 @@ mod tests {
             u.answered(T0, ready.clone(), true);
             assert_eq!(u.install(), Some(v("1.2.0")));
         }
+    }
+
+    #[test]
+    fn the_update_key_is_built_in() {
+        // the raw 32 bytes in base64: 44 characters, one `=` of padding (release.md; the release's signing step checks
+        // each archive against it)
+        assert_eq!(UPDATE_KEY.len(), 44);
+        assert!(UPDATE_KEY.ends_with('=') && !UPDATE_KEY.ends_with("=="));
+        let mut u = Updates::new(v("1.1.0"), T0, Saved::default(), Timing::DAILY);
+        u.answered(T0, Answer::Latest { version: v("1.2.0"), installable: true }, false);
+        assert!(u.installable(), "this build offers installable versions");
     }
 
     #[test]

@@ -25,10 +25,11 @@ away. Its name is Nepali, सुस्ताउ, "rest a while".
 
 ## Privacy
 
-- **One request a day, and only that.** Once a day sustau asks GitHub whether a newer version is out. The request
-  carries nothing but sustau's version: no IDs, cookies or account. Turn it off in Settings › General › *Check for
-  updates*, and sustau connects to nothing. No accounts, analytics or crash reports. You can confirm it with any
-  network monitor.
+- **One request a day, and downloads only when you choose.** Once a day sustau asks GitHub whether a newer version
+  is out. The request carries nothing but sustau's version: no IDs, cookies or account. Only when you choose
+  *Install and restart* does it download that version from its release, again with nothing but its version. Turn the
+  check off in Settings › General › *Check for updates*, and sustau connects to nothing unless you check by hand or
+  choose *Install and restart*. No accounts, analytics or crash reports. You can confirm it with any network monitor.
 - **No permission prompts.** It asks for no access to the microphone, camera, screen recording, accessibility or
   input monitoring. Smart Pause only sees *whether* the microphone or camera is in use and which app is in front,
   never what they hear, see or show.
@@ -56,12 +57,20 @@ the Releases page.
 
 ## New versions
 
-Once a new version is published, sustau tells you, once, with a small notice: **What's new** opens its page here.
-*Check for Updates…* in its Help menu (or Settings › About) checks by hand. To hear about it on GitHub instead, click
-**Watch › Custom › Releases** at the top of this page (you need a GitHub account). Nothing installs by itself: to
-update, quit sustau (its menu-bar menu or the panel's power button), then install the new `.dmg` as above. Finder
-asks whether to replace the older "sustau" in Applications: click **Replace**, not *Keep Both* (which leaves two
-copies). Your settings and history stay. Changes in each version: [CHANGELOG.md](CHANGELOG.md).
+Once a new version is published, sustau tells you, once, with a small notice: **Install and restart** installs it,
+**What's new** opens its page here. *Check for Updates…* in its Help menu (or Settings › About) checks by hand, and
+About offers *Install and restart* too. To hear about it on GitHub instead, click **Watch › Custom › Releases** at
+the top of this page (you need a GitHub account).
+
+Nothing installs by itself. When you choose *Install and restart*, sustau downloads the new version, checks that it
+was signed for sustau, and restarts as the new version once no break is on screen: no dragging, no Finder dialog and
+no *Open Anyway*. Your settings, history and *Launch at login* stay. It never asks for a password: if it can't
+replace itself (say, you use a standard account, or run it from the disk image), Settings › About says *Update by
+hand*.
+
+**By hand**, and to reach 1.2.0 from an older version: quit sustau (its menu-bar menu or the panel's power button),
+then install the new `.dmg` as above. Finder asks whether to replace the older "sustau" in Applications: click
+**Replace**, not *Keep Both* (which leaves two copies). Changes in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Using sustau
 

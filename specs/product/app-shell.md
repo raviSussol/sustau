@@ -170,11 +170,11 @@ sustau installs a new version itself when you choose to, built on APP-14's check
 - **AC3** Whether the newer version is installable is kept across a restart, so About offers *Install and restart* before the next check. → test `crates/sustau-core/src/update.rs::whether_it_is_installable_is_kept_across_a_restart`
 - **AC4** The new-version toast offers *Install and restart* with *Later* and *What's new* when the version is installable, and only *Later* and *What's new* when it isn't; *Install and restart* sends `install_update`. → test `src/surfaces/Toast.test.tsx::the new-version toast offers Install and restart only when the version can be installed`
 - **AC5** When the version is installable, About offers *Install and restart* beside *What's new*, and says *Downloading…*, *Restarts after this break*, *Restarting…*, *Couldn't update* with *Download*, or *Update by hand* with *Download*. → test `src/surfaces/SettingsPages.test.tsx::About offers Install and restart for an installable version and says how the install goes`
-- **AC6** On a build: a copy of the previous version outside Applications (moved there by Finder), on the test profile with a faked newer release, updates with *Install and restart*: it opens again as the new version without macOS's warning for downloaded apps, with its settings and history. → todo
-- **AC7** On a build: an archive with one byte changed, or signed by another key, is refused: nothing is replaced and the running version carries on. → todo
-- **AC8** On a build: a copy that can't be replaced says *Update by hand* and asks for no password. → todo
-- **AC9** Choosing *Install and restart* shows, in the network monitor, only the downloads of that release's archive and signature from `github.com` (and the GitHub host it redirects to); without that choice, none. → todo
-- **AC10** On the maintainer's Mac, after updating the copy in Applications from a published release, *Launch at login* is still on and opens the new version. → todo
+- **AC6** On a build: a copy of the previous version outside Applications (moved there by Finder), on the test profile with a faked newer release, updates with *Install and restart*: it opens again as the new version without macOS's warning for downloaded apps, with its settings and history. → manual
+- **AC7** On a build: an archive with one byte changed, or signed by another key, is refused: nothing is replaced and the running version carries on. → manual
+- **AC8** On a build: a copy that can't be replaced says *Update by hand* and asks for no password. → manual
+- **AC9** Choosing *Install and restart* shows, in the network monitor, only the downloads of that release's archive and signature from `github.com` (and the GitHub host it redirects to); without that choice, none. → manual
+- **AC10** On the maintainer's Mac, after updating the copy in Applications from a published release, *Launch at login* is still on and opens the new version. → manual
 
 ### APP-11 · Languages
 **Scope** v1 · **Default** follow macOS

@@ -49,7 +49,7 @@ Environment variables for `npm run dev` or the built binary
 | `SUSTAU_TRACE=1` | Print the engine's decisions and what the stage did with them (toast, overlay web views, sounds, keep awake, refusals); also on the hidden Debug page (⌥-click the panel's ring) |
 | `SUSTAU_AUTOTEST="…"` | Scripted steps 3 s after launch, separated by `;` ([below](#autotest-steps)) |
 | `SUSTAU_DEMO_HISTORY=1` | Seed a week of flagged sample history (removable in Data & privacy) |
-| `SUSTAU_UPDATE_URL=<url>` | Debug builds and `SUSTAU_FAST` only: the new-version check (APP-14) asks this instead of GitHub, a `file:` URL or `http://localhost:…` serving a release's JSON (`{"tag_name":"v1.1.0","draft":false,"prerelease":false}`), to fake a newer release. With `SUSTAU_FAST` the check runs 10 s after launch, then every 2 min |
+| `SUSTAU_UPDATE_URL=<url>` | Debug builds and `SUSTAU_FAST` only: the new-version check (APP-14) asks this instead of GitHub, a `file:` URL or `http://localhost:…` serving a release's JSON (`{"tag_name":"v1.1.0","draft":false,"prerelease":false,"assets":[{"name":"sustau-1.1.0.zip"},{"name":"sustau-1.1.0.zip.sig"}]}`), to fake a newer release; without `assets` it has nothing to install. *Install and restart* (APP-10) then downloads the archive and its signature from beside that URL ([an update by hand](#an-update-by-hand)). With `SUSTAU_FAST` the check runs 10 s after launch, then every 2 min |
 | `SUSTAU_DISPLAY=rt,ic,rm` | Force Reduce Transparency, Increase Contrast and Reduce Motion, without touching System Settings |
 | `SUSTAU_POWER=64,battery` | Report a fixed battery to the break screen: `<percent>,battery`, `,charging` or `,ac`, or `none` for a Mac without one |
 | `SUSTAU_DATA_DIR=<folder>` | Debug builds only: keep the history file in this folder instead of the app's data folder, e.g. one that can't be written, to see HIS-9 without touching the real one. Release builds ignore it |
@@ -93,6 +93,48 @@ surfaces (toast, orb or cursor countdown, break screen, pills) with their sounds
 Settings › *Sounds* plays each theme's whole sequence and each moment on its own. `SUSTAU_FAST=1` keeps its own
 settings and history, so `set:` steps in a fast run don't touch your real settings.
 
+### An update by hand
+
+*Install and restart* (APP-10) replaces the app it runs from, so try it only on a copy outside Applications, on the
+test profile: with `SUSTAU_FAST`, sustau refuses to replace a copy in any `Applications` folder (it says *Update by
+hand*). A debug binary isn't an app bundle, so it always says *Update by hand*. Only an archive signed with the
+update key installs, and only the release workflow has it, so the newer version is a pre-release the workflow made
+([release](../specs/design/release.md)):
+
+1. Download the older pre-release's `.dmg` from its draft **in a browser** (so it's marked as downloaded, as people's
+   copies are), open it, and drag the app with Finder into a new folder, `~/sustau-rc1`; open it once with *Open
+   Anyway*, then quit it.
+2. Download the newer one's archive into its own folder:
+   `gh release download v1.2.0-rc.2 --pattern 'sustau-*.zip*' --dir ~/sustau-rc2`.
+3. In `~/sustau-rc2`, write `latest.json` naming the newer version as published, with its assets, and serve the
+   folder: `python3 -m http.server 8765 --bind 127.0.0.1 --directory ~/sustau-rc2`.
+
+   ```json
+   {"tag_name": "v1.2.0-rc.2", "draft": false, "prerelease": false,
+    "assets": [{"name": "sustau-1.2.0-rc.2.zip"}, {"name": "sustau-1.2.0-rc.2.zip.sig"}]}
+   ```
+
+4. Run the older copy, then choose *Install and restart*:
+
+   ```sh
+   SUSTAU_FAST=1 SUSTAU_TRACE=1 SUSTAU_UPDATE_URL=http://127.0.0.1:8765/latest.json \
+     ~/sustau-rc1/sustau.app/Contents/MacOS/sustau
+   ```
+
+   It reopens as the newer version, on the test profile (the `SUSTAU_*` switches but `SUSTAU_AUTOTEST` go along),
+   with no *Open Anyway*. Stop it by its PID.
+
+To see a bad archive refused, put a fresh copy of the older app in `~/sustau-rc1` and serve, in place of the real
+files, a `.zip` with one byte changed, or a `.zip.sig` made with another key:
+
+```sh
+node -e 'const c = require("crypto"), f = require("fs"), z = process.argv[1], k = c.generateKeyPairSync("ed25519");
+  f.writeFileSync(z + ".sig", c.sign(null, f.readFileSync(z), k.privateKey))' sustau-1.2.0-rc.2.zip
+```
+
+Either must leave the copy as it was. A copy in a folder you can't write (`chmod a-w ~/sustau-rc1`) says *Update by
+hand*.
+
 ## Previews
 
 `npm run preview -- <dir>` renders every surface to a PNG in an offscreen web view with a mocked Tauri runtime
@@ -117,8 +159,18 @@ The steps:
 3. `npm run release:build`, check the build by hand, and write its record: `npm run trace -- --record v<version>`,
    then check every line on that build ([verification](../specs/verification/README.md)).
 4. Merge by pull request; on the merged `main`, `git tag v<version>` and `git push origin v<version>`.
-5. The release workflow checks, builds and verifies, and makes a draft release. When it's green, read the draft on
-   the Releases page (notes, the `.dmg` and its `.sha256`), and publish it.
+5. The release workflow checks, builds and verifies, packs the update archive and signs it with the update key (in a
+   job of its own), and makes a draft release. When it's green, read the draft on the Releases page (notes, the `.dmg` and its `.sha256`,
+   `sustau-<version>.zip` and its `.zip.sig`), and publish it.
+
+**The update key** (APP-10): the secret `SUSTAU_UPDATE_KEY` of the `release` environment (open only to `v*` tags, with
+the maintainer as required reviewer: approve the *sign* job when a release runs) holds its private half, for the
+workflow's signing job (`scripts/release/update-archive.mjs sign`); its public half is `UPDATE_KEY` in
+`crates/sustau-core/src/update.rs`. It's made once, with `node scripts/release/update-key.mjs <file outside the
+repository>`, which prints only the public half; then `gh secret set SUSTAU_UPDATE_KEY --env release < <file>`, one copy
+in a password manager, and the file deleted. Never lose it, and never make a new one lightly: installed copies accept
+only this key, so a new one means everyone updates by hand once more ([release](../specs/design/release.md)). A release
+with a changed update path gets the hand test above.
 
 A failed run: fix it on `main`, delete the tag (`git push --delete origin v<version>`, `git tag -d v<version>`) and
 any draft it left, and tag again. To try the release build on CI without releasing, tag a pre-release version
@@ -145,7 +197,7 @@ any draft it left, and tag again. To try the release build on CI without releasi
 | `crates/sustau-platform` | `Platform` trait; macOS implementation in Swift (`native/SustauMac`); stub elsewhere |
 | `src-tauri` | Tauri app crate: setup, commands, the engine thread (`runner.rs`), the stage that turns break effects into surfaces and sound (`stage.rs`), tray, `tauri.conf.json`, capabilities, icons |
 | `src` | SolidJS interface: surfaces (`surfaces/`) on a shared design system (`design/`), helpers (`lib/`) |
-| `scripts` | `trace.mjs` (requirement trace), `version.mjs` (one version everywhere), `notices.mjs` (third-party notices, with `licenses/`), `release/` (release build and verify), `preview/` (offscreen renders) |
+| `scripts` | `trace.mjs` (requirement trace), `version.mjs` (one version everywhere), `notices.mjs` (third-party notices, with `licenses/`), `release/` (release build and verify, the update key and archive), `preview/` (offscreen renders) |
 | `specs/` | What sustau must do and how it's built ([specs/README.md](../specs/README.md)) |
 | `docs/` | This guide, the [user guide](user-guide.md), and the README's screenshots (`images/`) |
 | `design/` | Icon concepts (the Chautari mark and alternatives) and `icons/app-icon.svg`, the source of the app icon: regenerate `src-tauri/icons` with `npx tauri icon design/icons/app-icon.svg -o <tmp>` and copy `32x32.png`, `128x128*.png`, `icon.png`, `icon.icns` |
