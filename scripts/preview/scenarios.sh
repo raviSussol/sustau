@@ -117,6 +117,13 @@ snap main-breaks-types "main&page=breaks" "setTimeout(() => document.querySelect
 snap main-breaks-delete "main&page=breaks" "setTimeout(() => { document.querySelector('.types').scrollIntoView(); document.querySelector('.types li:nth-child(3) .tdel').click(); }, 300);" 940 660 "$WIN"
 snap main-breaks-sheet "main&page=breaks" "$(CLICK '.types .trow')" 940 660 "$WIN"
 snap main-breaks-sheet-back "main&page=breaks" "$(CLICK '.types li:nth-child(4) .trow')" 940 660 "$WIN"
+# SCH-3: work hours with the same hours every day; then per day (Same hours every day off): a short Saturday, an
+# overnight Friday, Sunday off, all day on Thursday; the same with Work hours off (all dimmed), and at the narrowest width
+HOURS() { echo "setTimeout(() => { __emit('settings', { ...window.__MOCK__.get_settings, workHours: $1, workSameHours: ${2:-false}, workDays: ['Mon','Tue','Wed','Thu','Fri','Sat'], workByDay: { Thu: {start:'08:00',end:'08:00'}, Fri: {start:'22:00',end:'02:00'}, Sat: {start:'10:00',end:'13:00'} } }); setTimeout(() => [...document.querySelectorAll('.card')].at(-1).scrollIntoView(), 100); }, 300);"; }
+snap main-breaks-hours "main&page=breaks" "$(HOURS true true)" 940 "${TALL:-760}" "$WIN"
+snap main-breaks-days "main&page=breaks" "$(HOURS true)" 940 "${TALL:-760}" "$WIN"
+snap main-breaks-days-off "main&page=breaks" "$(HOURS false)" 940 "${TALL:-760}" "$WIN"
+snap main-breaks-days-narrow "main&page=breaks" "$(HOURS true)" 820 "${TALL:-760}" "$WIN"
 # the narrowest the window goes (its min_inner_size)
 snap main-sounds-narrow "main&page=sounds" "" 820 "${TALL:-900}" "$WIN"
 # PRE-1: a 60 s interval caps the 60 s heads-up at half of it, and the row says so
