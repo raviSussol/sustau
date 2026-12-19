@@ -1,22 +1,27 @@
 # A tag v<version> checks, builds the app for Apple silicon (ADR 0007) and its .dmg, verifies them, packs and signs
 # the update archive (APP-10, ADR 0010) and makes a draft GitHub Release with the version's CHANGELOG section as its
-# notes; a person publishes it (specs/design/release.md). One secret, the update key (SUSTAU_UPDATE_KEY), used only by
-# the update archive's step; the app itself is ad-hoc signed. macOS minutes count ten times against a private
-# repository's allowance, so this runs only on a tag, on check.yml's runner, restoring check.yml's caches without
-# saving its own (a tag's cache is never read by another tag).
+# notes; a person publishes it (specs/design/release.md). Three jobs, so the one secret, the update key
+# (SUSTAU_UPDATE_KEY), never shares a runner with the build and its dependencies:
+# - build (macOS, no secret): the check, the app, the .dmg and the unsigned sustau-<version>.zip;
+# - sign (Linux, the secret): only GitHub's own actions and Node's built-ins, signing the zip it's handed;
+# - draft (Linux, no secret): the draft release with all five files.
+# The app itself is ad-hoc signed. macOS minutes count ten times against a private repository's allowance, so this
+# runs only on a tag, and the build runs on check.yml's runner, restoring check.yml's caches without saving its own (a
+# tag's cache is never read by another tag).
 name: release
 
 on:
   push:
     tags: ["v*"]
 
-permissions:
-  contents: write # the draft release
+permissions: {} # each job asks for what it needs
 
 jobs:
-  release:
+  build:
     runs-on: xcode-27
     timeout-minutes: 60
+    permissions:
+      contents: read
     env:
       CARGO_TERM_COLOR: always # as in check.yml: part of the Cargo cache's key
     steps:
@@ -56,24 +61,87 @@ jobs:
       # architecture, the minimum macOS and the signature of the app and of the app inside the .dmg.
       - run: npm run release:build
 
-      # APP-10: sustau-<version>.zip (the verified app, packed with ditto) and its Ed25519 signature, .zip.sig, made
-      # with the update key and checked against the key built into the app, then unpacked and verified again.
+      # APP-10: sustau-<version>.zip (the verified app, packed with ditto), unpacked and verified again. Signed in the
+      # next job, which never runs the build's code.
       - name: Update archive
+        run: |
+          bundle=target/aarch64-apple-darwin/release/bundle
+          node scripts/release/update-archive.mjs pack "$bundle/macos/sustau.app" "${GITHUB_REF_NAME#v}" "$bundle/dmg"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            target/aarch64-apple-darwin/release/bundle/dmg/sustau-*.dmg
+            target/aarch64-apple-darwin/release/bundle/dmg/sustau-*.dmg.sha256
+            target/aarch64-apple-darwin/release/bundle/dmg/sustau-*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+
+      # The update key is in this step only; the script reads the public half from the checkout, not the build.
+      - name: Sign the update archive
         env:
           SUSTAU_UPDATE_KEY: ${{ secrets.SUSTAU_UPDATE_KEY }}
         run: |
-          bundle=target/aarch64-apple-darwin/release/bundle
-          node scripts/release/update-archive.mjs "$bundle/macos/sustau.app" "${GITHUB_REF_NAME#v}" "$bundle/dmg"
+          version=${GITHUB_REF_NAME#v}
+          node scripts/release/update-archive.mjs sign "release/sustau-$version.zip" "$version"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: signature
+          path: release/sustau-*.zip.sig
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the draft release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
 
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=${GITHUB_REF_NAME#v}
-          dmg=target/aarch64-apple-darwin/release/bundle/dmg/sustau-$version.dmg
-          zip=target/aarch64-apple-darwin/release/bundle/dmg/sustau-$version.zip
           node scripts/version.mjs --notes "$version" >"$RUNNER_TEMP/notes.md"
           prerelease=
           case $version in *-*) prerelease=--prerelease ;; esac
+          cd release
           gh release create "$GITHUB_REF_NAME" --draft $prerelease --verify-tag --title "$GITHUB_REF_NAME" \
-            --notes-file "$RUNNER_TEMP/notes.md" "$dmg" "$dmg.sha256" "$zip" "$zip.sig"
+            --notes-file "$RUNNER_TEMP/notes.md" "sustau-$version.dmg" "sustau-$version.dmg.sha256" \
+            "sustau-$version.zip" "sustau-$version.zip.sig"
