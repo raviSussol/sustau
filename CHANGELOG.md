@@ -11,6 +11,11 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
   menu's is greyed, and the panel and the shortcut say why. Before, Strict only took Skip away. If you use Strict
   and want to snooze within limits, choose Balanced.
 
+### Fixed
+
+- The right-click menu's Snooze greys as soon as you're out of snoozes. Before, it could stay clickable for a while,
+  or for good with the menu bar showing the time alone, and then refuse.
+
 ## [1.2.0] - 2026-12-19
 
 Updates that install themselves, and work hours that can differ by day.

@@ -59,6 +59,7 @@ In Strict (DSC-1) it's the same with other words: the panel's row says "Strict m
 - **AC4** In Strict, the heads-up only offers *Start now*. → test `src/surfaces/Toast.test.tsx::in Strict the heads-up only offers Start now`
 - **AC5** Choosing or leaving Strict while a heads-up is up changes its buttons at once. → test `crates/sustau-core/src/engine/tests.rs::the_heads_up_follows_a_change_of_strictness`
 - **AC6** In Strict, the break screen has no Snooze. → test `src/surfaces/Overlay.test.tsx::in Strict a short break only offers Lock screen`
+- **AC7** The menu's Snooze greys as soon as there's none (the last one used, or Strict chosen), and comes back as soon as there is. → test `src-tauri/src/tray.rs::the_menus_snooze_greys_as_soon_as_there_is_none`
 
 ### DSC-4 · Blocking apps during a break
 **Scope** v1.x · **Default** off
