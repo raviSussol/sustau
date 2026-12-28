@@ -37,7 +37,7 @@ history is never made, so a major version means a big change in behaviour, not a
   `scripts/notices.mjs` generates the notices from `Cargo.lock` and `package-lock.json`: the crates linked into the
   app and the npm packages and fonts in its interface. `npm run check` fails when they're out of date.
 - **Checked as built** (`scripts/release/verify.sh`, on the `.app` and on the app inside the `.dmg`): arm64 code and
-  nothing else, built for the bundle's minimum macOS (15.0); the licence files are there; `codesign --verify --deep
+  nothing else, built for the bundle's minimum macOS (14.0); the licence files are there; `codesign --verify --deep
   --strict` passes and the signature is ad-hoc; the version is the one being released.
 - **The `.dmg` comes from `hdiutil`,** not Tauri's dmg bundler: that one lays out the window by scripting Finder,
   which needs a permission on a Mac and is skipped on CI. The image is the same wherever it's built.

@@ -23,7 +23,8 @@ done. Design: [design/smart-pause.md](../design/smart-pause.md).
 A call holds breaks: any microphone in use, named after the app using it ("Microphone in use · Zoom"); several apps
 are each a hold of their own. A helper process counts as its app (Google Chrome Helper is Google Chrome). macOS's
 own helpers that listen along with any recording (speech recognition) are named only when no app is recording, so
-they can still be excluded. When the app can't be told, the reason is just "Microphone in use".
+they can still be excluded. When the app can't be told, the reason is just "Microphone in use". On macOS 14.0 and
+14.1 it never can: a call still holds, and *Never for these apps* has no effect.
 
 The hold starts after the microphone has been in use for 5 s and ends 3 s after it stops, so a short blip
 doesn't hold and a short gap doesn't let go. A second app joining a call already holding shows after the same 3 s.

@@ -6,7 +6,7 @@ so read those for anything this file only points at.
 
 ## The project
 
-A menu-bar break reminder for macOS (Apple silicon, macOS 15+). Tauri 2 (Rust), a SolidJS interface, a Swift 6
+A menu-bar break reminder for macOS (Apple silicon, macOS 14+). Tauri 2 (Rust), a SolidJS interface, a Swift 6
 native layer linked by `swift-rs`. Everything stays on the Mac; one network request a day (the new-version check).
 
 | Path | What |

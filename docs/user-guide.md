@@ -147,7 +147,8 @@ Breaks wait instead of interrupting (Settings › Smart Pause):
 
 - **Calls**: any microphone in use, named after the app ("Microphone in use · Zoom"). Apps that keep the microphone
   on without a call (dictation, voice assistants) can be listed under *Never for these apps*, and virtual
-  microphones are ignored by default. **Camera in use** is an extra signal, off by default.
+  microphones are ignored by default. On macOS 14.0 and 14.1 sustau can't tell which app it is, so there's no name
+  and the list has no effect; macOS 14.2 fixes that. **Camera in use** is an extra signal, off by default.
 - **Video**: an app playing video in front (or any app, under *Which video*).
 - **Full-screen apps**: a game, a presentation or a full-screen video in front.
 - **Your apps**: apps that should hold breaks while they're open, in front, or full screen.

@@ -41,10 +41,10 @@ Look and feel: [look-and-feel.md](look-and-feel.md). The words used throughout: 
 
 ## Platforms
 
-macOS 15 Sequoia or later on Apple silicon Macs first (per-app microphone attribution needs 14.2; Intel Macs aren't
-built for, [ADR 0007](../decisions/0007-apple-silicon-only.md)), with the newer look on macOS 26. Windows next, Linux
-later. Downloaded directly, not sandboxed, not on the App Store; no accounts, licensing or
-analytics.
+macOS 14 Sonoma or later on Apple silicon Macs first ([ADR 0012](../decisions/0012-macos-14-minimum.md); naming the
+app that uses the microphone needs 14.2, SMP-1; Intel Macs aren't built for,
+[ADR 0007](../decisions/0007-apple-silicon-only.md)), with the newer look on macOS 26. Windows next, Linux later.
+Downloaded directly, not sandboxed, not on the App Store; no accounts, licensing or analytics.
 
 ## Scope
 

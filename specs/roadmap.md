@@ -112,6 +112,14 @@ from it on, *Install and restart* brings the next.
 - **Done when:** on a `SUSTAU_FAST=1` build with *Same hours every day* off, a day's own short hours show Off hours
   in the menu bar outside them
 
+### macOS 14
+
+- [x] **Spec**: ADR 0012, Platforms, SMP-1's note on 14.0 and 14.1
+- [x] **The minimum**: 14.0 in the bundle, the build script and the Swift package
+- [ ] **Hand test** on an Apple silicon Mac running macOS 14: the panel, toast and break screen, locking the screen,
+  Smart Pause, launch at login, shortcuts, and *Install and restart*
+- **Done when:** the hand test passes on macOS 14
+
 ## Windows
 
 ### M8 — Windows platform layer

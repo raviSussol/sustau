@@ -39,11 +39,12 @@ What sustau reads and changes on your Mac: [SECURITY.md](SECURITY.md).
 
 ## Install
 
-sustau runs on **Mac computers with Apple silicon** (M1 or later) with **macOS 15 Sequoia or later**.
+sustau runs on **Mac computers with Apple silicon** (M1 or later) with **macOS 14 Sonoma or later**.
 
 1. Download `sustau-<version>.dmg` from the [Releases page](../../releases/latest).
 2. Open it and drag **sustau** onto **Applications**.
 3. Open sustau from Applications. macOS says *Apple could not verify "sustau" is free of malware…*; click **Done**.
+   macOS 14 words this and the next step a little differently; close the message without moving sustau to the Trash.
 4. Open **System Settings › Privacy & Security** and scroll down to **Security**. Next to *"sustau" was blocked to
    protect your Mac*, click **Open Anyway**. Click **Open Anyway** again in the dialog that follows, and enter your
    password (or use Touch ID) when asked.

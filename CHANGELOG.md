@@ -5,6 +5,11 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- **sustau runs on macOS 14 Sonoma**, as well as macOS 15 and later, still on Apple silicon Macs. On macOS 14.0 and
+  14.1, Smart Pause can't tell which app is using the microphone; 14.2 and later can.
+
 ## [1.2.0] - 2026-12-19
 
 Updates that install themselves, and work hours that can differ by day.
