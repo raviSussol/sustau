@@ -146,7 +146,7 @@ pub fn describe(e: &Effect, start: Now) -> Option<String> {
             "   heads-up: {} break in {} s{}",
             t.kind.as_str(),
             t.secs,
-            if t.can_snooze { "" } else { " (no snoozes left)" }
+            if t.can_snooze || t.snooze_out.is_none() { "" } else { " (no snoozes left)" }
         ),
         Effect::ShowCountdown { secs } => format!("   countdown {secs}…"),
         Effect::PresentBreak(b) => format!(

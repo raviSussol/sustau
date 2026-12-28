@@ -103,11 +103,13 @@ export function Panel() {
   const paused = () => st().phase === "paused";
   /** Out of snoozes: the tile still opens its row, which says why (and where to change the limit). */
   const snoozeOut = () => (st().snoozesLeft === 0 ? st().snoozeOut ?? t("break.hintNoSnoozes") : null);
+  /** DSC-3: in Strict it's the strictness, not a limit, that rules snoozing out. */
+  const strict = () => settings().strictness === "strict";
   const types = (): BreakType[] => ((settings().breakTypes ?? []) as BreakType[]).filter((b) => b.on);
   const tiles = (): Tile[] => [
     { id: "break", icon: "cup", label: t("panel.tile.breakNow"), hint: types().length ? t("panel.hint.yourBreaks") : t("panel.hint.custom"), key: "B", tone: "marigold", opens: "break" },
     { id: "long", icon: "mark", label: t("panel.tile.longBreak"), hint: t("panel.hint.long", { length: spoken(st().longFor) }), key: "L", tone: "teal" },
-    { id: "snooze", icon: "alarm", label: t("menu.snooze"), hint: snoozeOut() ? t("panel.hint.noneLeft") : t("panel.hint.snooze", { a: 5, b: 10, c: 15 }), key: "S", tone: "violet", opens: "snooze", off: !!snoozeOut() },
+    { id: "snooze", icon: "alarm", label: t("menu.snooze"), hint: snoozeOut() ? (strict() ? t("panel.hint.notInStrict") : t("panel.hint.noneLeft")) : t("panel.hint.snooze", { a: 5, b: 10, c: 15 }), key: "S", tone: "violet", opens: "snooze", off: !!snoozeOut() },
     paused()
       ? { id: "resume", icon: "play", label: t("menu.resume"), hint: st().paused > 0 ? t("panel.hint.pausedFor", { time: fmt(st().paused) }) : t("panel.hint.paused"), key: "P", tone: "rose" }
       : { id: "pause", icon: "pause", label: t("menu.pause"), hint: t("panel.hint.pause", { m: 30, h: 1 }), key: "P", tone: "rose", opens: "pause" },
@@ -122,7 +124,7 @@ export function Panel() {
     open() === "break"
       ? (custom() ? [] : breakSubs())
       : open() === "snooze"
-      ? (snoozeOut() ? [{ id: "discipline", label: t("panel.changeLimit") }]
+      ? (snoozeOut() ? [{ id: "discipline", label: strict() ? t("panel.changeStrictness") : t("panel.changeLimit") }]
                      : [{ id: "snooze5", label: t("time.min", { n: 5 }) }, { id: "snooze10", label: t("time.min", { n: 10 }) }, { id: "snooze15", label: t("time.min", { n: 15 }) }])
       : open() === "pause"
         ? [{ id: "pause30", label: t("time.min", { n: 30 }) }, { id: "pause60", label: t("time.hours", { n: 1 }) }, { id: "pauseday", label: t("menu.untilTomorrow") }]

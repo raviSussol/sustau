@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { fireEvent, render } from "@solidjs/testing-library";
 import { setSettings, settings } from "../lib/settings";
 import { answers, calls, emit } from "../test/tauri";
-import { About, WorkHours } from "./SettingsPages";
+import { About, Discipline, WorkHours } from "./SettingsPages";
 
 const flush = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
@@ -172,4 +172,17 @@ test("Work hours show the Days and From–To rows with the same hours every day,
   toggle("Same hours every day").click();
   expect(titles()).toEqual(["Only during work hours", "Same hours every day", "Days", "From – to"]);
   expect(Object.keys(settings().workByDay)).toEqual(["Sat", "Mon", "Fri", "Thu"]);
+});
+
+/// Proves DSC-1 AC6.
+test("Discipline dims the snooze limits in Strict only", () => {
+  setSettings({ strictness: "balanced", skipHold: 5, escEsc: "skip", endLongAfter: 80, snoozePerDay: 6, snoozePerSession: 2 });
+  const { container } = render(() => <Discipline />);
+  const rows = () => ["Per day", "In a row"].map((title) =>
+    [...container.querySelectorAll(".row")].find((r) => r.querySelector(".t")?.textContent === title)!);
+  const off = () => rows().map((r) => r.classList.contains("dim") && [...r.querySelectorAll<HTMLInputElement>("button, input")].every((c) => c.disabled));
+  expect(off()).toEqual([false, false]);
+  setSettings({ strictness: "strict" });
+  expect(off()).toEqual([true, true]);
+  expect(container.textContent).toContain("No skipping or snoozing");
 });

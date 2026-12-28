@@ -271,7 +271,7 @@ impl Engine {
             Input::ToastHover(on) => self.hovered = on,
             Input::User(intent) => self.intent(now, intent, &mut fx),
             Input::SettingsChanged(s) => {
-                let interval = self.interval();
+                let (interval, strict) = (self.interval(), self.strict());
                 self.s = *s;
                 // PRE-1: a new interval wins over a snooze. The snoozes are taken back and the new interval counts
                 // from the work actually done (leaving room for the heads-up if that's already past it).
@@ -282,6 +282,13 @@ impl Engine {
                     self.prev_remaining = None;
                 }
                 self.cycle = self.cycle.min(self.s.long_every.saturating_sub(1));
+                // DSC-3: the heads-up that's up gets the buttons it should have now
+                if self.toast
+                    && self.strict() != strict
+                    && let Some(r) = self.remaining(now)
+                {
+                    fx.push(Effect::ShowToast(self.heads_up(r)));
+                }
                 // a reminder for a type that was deleted, turned off or unscheduled goes
                 if self.ready.as_ref().is_some_and(|r| self.schedule_of(&r.id).is_none()) {
                     self.clear_ready(&mut fx);
@@ -296,6 +303,20 @@ impl Engine {
 
     // ── rules ──────────────────────────────────────────────────────────────────────────────────────
 
+    fn strict(&self) -> bool {
+        self.s.strictness == Strictness::Strict
+    }
+    /// PRE-1: the heads-up for a break `r` ms away.
+    fn heads_up(&self, r: i64) -> Toast {
+        Toast {
+            kind: self.next_kind(),
+            secs: secs_up(r),
+            can_snooze: self.snoozes_left() != Some(0),
+            // DSC-3: in Strict there's nothing to offer, so nothing to explain
+            snooze_out: if self.strict() { None } else { self.snooze_refusal() },
+            can_skip: !self.strict(),
+        }
+    }
     fn interval(&self) -> i64 {
         i64::from(self.s.short_every_secs) * SEC
     }
@@ -359,6 +380,10 @@ impl Engine {
         }
     }
     fn snoozes_left(&self) -> Option<u32> {
+        // DSC-1: none in Strict, whatever the limits
+        if self.strict() {
+            return Some(0);
+        }
         let left = |limit: u32, used: u32| (limit > 0).then(|| limit.saturating_sub(used));
         match (left(self.s.snooze_per_day, self.snoozes_today), left(self.s.snooze_per_session, self.snoozes_session)) {
             (Some(a), Some(b)) => Some(a.min(b)),
@@ -516,13 +541,7 @@ impl Engine {
                 }
                 if self.s.heads_up && lead > 0 && r <= lead && r > cd && crossed && !self.toast {
                     self.toast = true;
-                    fx.push(Effect::ShowToast(Toast {
-                        kind: self.next_kind(),
-                        secs: secs_up(r),
-                        can_snooze: self.snoozes_left() != Some(0),
-                        snooze_out: self.snooze_refusal(),
-                        can_skip: self.s.strictness != Strictness::Strict,
-                    }));
+                    fx.push(Effect::ShowToast(self.heads_up(r)));
                 }
                 if cd > 0 && r <= cd && r > 0 && !self.countdown && !self.hovered {
                     if self.toast {
@@ -1211,9 +1230,7 @@ impl Engine {
                 self.snooze(now, minutes, fx);
             }
 
-            (Intent::Skip, _) if self.s.strictness == Strictness::Strict => {
-                reject(fx, Text::new("reason.strictNoSkip"))
-            }
+            (Intent::Skip, _) if self.strict() => reject(fx, Text::new("reason.strictNoSkip")),
             (Intent::Skip, Some(run)) => match run.skip_unlocks_at {
                 Some(t) if now.mono < t => {
                     reject(fx, Text::new("reason.skipUnlocksIn").arg("secs", secs_up(t - now.mono)))
@@ -1380,9 +1397,11 @@ impl Engine {
         }
     }
 
-    /// DSC-2/3: why a snooze isn't allowed, if it isn't.
+    /// DSC-1/2/3: why a snooze isn't allowed, if it isn't.
     fn snooze_refusal(&self) -> Option<Text> {
-        if self.s.snooze_per_day > 0 && self.snoozes_today >= self.s.snooze_per_day {
+        if self.strict() {
+            Some(Text::new("reason.strictNoSnooze"))
+        } else if self.s.snooze_per_day > 0 && self.snoozes_today >= self.s.snooze_per_day {
             Some(Text::new("reason.noSnoozesToday"))
         } else if self.s.snooze_per_session > 0 && self.snoozes_session >= self.s.snooze_per_session {
             Some(Text::new("reason.noSnoozesSession"))

@@ -52,7 +52,7 @@ export type BatteryShown = { percent: number; charging: boolean; low: boolean } 
 /** What the toast shows (`stage.rs`). */
 export type ToastModel =
   | { kind: "heads-up"; next: "short" | "long"; length: number; secs: number; total: number; canSnooze: boolean;
-      /** Why it can't snooze ("No snoozes left today"). */
+      /** Why it can't snooze ("No snoozes left today"); none while it can't: no snoozing at all (Strict). */
       snoozeOut?: string | null; canSkip: boolean; preview: boolean }
   | { kind: "welcome"; awaySecs: number; long: boolean; undoSecs: number; maybe?: ReadyView | null; preview: boolean }
   | { kind: "ready"; id: string; name: string; icon: string; preview: boolean }

@@ -236,6 +236,8 @@ struct Runner {
     last_icon: Option<tray::Icon>,
     /// What the right-click menu was last built from (it changes with your break types and reminders).
     last_menu: Option<tray::MenuModel>,
+    /// Which of its rows could be used.
+    last_menu_state: Option<tray::MenuState>,
     /// APP-14: the new-version check's rules and what's kept of them.
     updates: Updates,
     /// A check is on its way: by hand (`true`) or the daily one.
@@ -274,6 +276,7 @@ impl Runner {
             last_tooltip: None,
             last_icon: None,
             last_menu: None,
+            last_menu_state: None,
             checking: None,
             update_queued: None,
             log: VecDeque::new(),
@@ -868,12 +871,20 @@ impl Runner {
                 println!("[tray] icon {icon:?}");
             }
             tray::set_icon(&self.app, icon);
-            tray::set_menu_state(&self.app, &status);
             self.last_icon = Some(icon);
+        }
+        // DSC-3: on its own change, not the icon's: a used-up snooze or Strict changes nothing else up here
+        let state = tray::MenuState::of(&status);
+        if self.last_menu_state != Some(state) {
+            if self.trace {
+                println!("[tray] menu {state:?}");
+            }
+            tray::set_menu_state(&self.app, state);
+            self.last_menu_state = Some(state);
         }
         let menu = tray::MenuModel::of(lang, self.engine.settings(), &status);
         if self.last_menu.as_ref() != Some(&menu) {
-            tray::rebuild(&self.app, &menu, &status);
+            tray::rebuild(&self.app, &menu, state);
             self.last_menu = Some(menu);
         }
         let value = serde_json::to_value(&status).unwrap_or(Value::Null);

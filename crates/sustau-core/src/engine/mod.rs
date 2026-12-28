@@ -271,7 +271,8 @@ pub struct Toast {
     /// Seconds until the break.
     pub secs: i64,
     pub can_snooze: bool,
-    /// Why not, when it can't ("No snoozes left today"): the toast greys its snooze buttons and says so.
+    /// Why not, when it can't ("No snoozes left today"): the toast says so in the buttons' place. `None` while it
+    /// can't means there's no snoozing at all (Strict, DSC-1): the toast shows neither.
     pub snooze_out: Option<Text>,
     pub can_skip: bool,
 }
@@ -339,7 +340,7 @@ pub struct UiModel {
     pub holding: Option<Text>,
     /// Seconds of pause left; `None` when not paused or paused until resumed.
     pub paused_for: Option<i64>,
-    /// `None` = unlimited (DSC-2/3).
+    /// `None` = unlimited (DSC-2/3); always 0 in Strict (DSC-1).
     pub snoozes_left: Option<u32>,
     /// DSC-2/3: why a snooze would be refused now ("No snoozes left today" …), so the panel can say so.
     pub snooze_out: Option<Text>,

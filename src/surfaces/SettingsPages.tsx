@@ -505,8 +505,8 @@ export function Discipline() {
       <p class="rownote">{t("settings.discipline.shortNote")}</p>
     </Card>
     <Card title={t("settings.discipline.snoozeLimits")}>
-      <Row title={t("settings.discipline.perDay")} sub={t("settings.discipline.noLimit", { n: 0 })}><Stepper k="snoozePerDay" unit={t("settings.discipline.unitSnoozes")} /></Row>
-      <Row title={t("settings.discipline.inARow")} sub={t("settings.discipline.inARowSub", { n: 0 })}><Stepper k="snoozePerSession" unit={t("settings.discipline.unitSnoozes")} /></Row>
+      <Row title={t("settings.discipline.perDay")} sub={t("settings.discipline.noLimit", { n: 0 })} dim={st() === "strict"}><Stepper k="snoozePerDay" disabled={st() === "strict"} unit={t("settings.discipline.unitSnoozes")} /></Row>
+      <Row title={t("settings.discipline.inARow")} sub={t("settings.discipline.inARowSub", { n: 0 })} dim={st() === "strict"}><Stepper k="snoozePerSession" disabled={st() === "strict"} unit={t("settings.discipline.unitSnoozes")} /></Row>
     </Card>
   </>);
 }

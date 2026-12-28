@@ -10,6 +10,17 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 - **sustau runs on macOS 14 Sonoma**, as well as macOS 15 and later, still on Apple silicon Macs. On macOS 14.0 and
   14.1, Smart Pause can't tell which app is using the microphone; 14.2 and later can.
 
+### Changed
+
+- **Strict means no snoozing either** (Settings › Discipline): the break screen and the heads-up have no snooze, the
+  menu's is greyed, and the panel and the shortcut say why. Before, Strict only took Skip away. If you use Strict
+  and want to snooze within limits, choose Balanced.
+
+### Fixed
+
+- The right-click menu's Snooze greys as soon as you're out of snoozes. Before, it could stay clickable for a while,
+  or for good with the menu bar showing the time alone, and then refuse.
+
 ## [1.2.0] - 2026-12-19
 
 Updates that install themselves, and work hours that can differ by day.
