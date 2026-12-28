@@ -62,8 +62,8 @@ to have no breaks or reminders outside them:
 **Before a break** (Settings › Heads-up & alerts):
 
 - **The heads-up**: a small toast a minute before the break, at the top of the display with the mouse (centre or
-  right). **Start now** takes the break at once; **+1**, **+5** and **+15 min** snooze it. It goes by itself if you
-  ignore it.
+  right). **Start now** takes the break at once; **+1**, **+5** and **+15 min** snooze it (not in Strict). It goes by
+  itself if you ignore it.
 - **The last seconds**: a countdown in the middle of the screen (*Centre orb*), beside the pointer (*Cursor
   countdown*), or none, for the last 3, 5 or 10 seconds.
 
@@ -72,12 +72,13 @@ of day, with the battery beside it while your Mac is on battery (in red at 20% o
 buttons:
 
 - **Skip**: skips this break. It counts as used: the next one comes a full interval later.
-- **Snooze ▾**: +1 or +5 minutes.
+- **Snooze ▾**: +1 or +5 minutes (not in Strict).
 - **End break**: on long breaks, once most of the break has passed (it then replaces Skip); always on your own break
   types. Short breaks don't have it.
 - **Lock screen**: locks the Mac; the break keeps counting while it's locked.
 
-Pressing **Esc twice** skips the break (or snoozes it, or does nothing: Settings › Discipline). When the break ends,
+Pressing **Esc twice** skips the break (or snoozes it, or does nothing: Settings › Discipline; in Strict it never
+skips or snoozes). When the break ends,
 the app you were using is in front again. In Settings › Break screen: the background (*Frosted glass*, your
 *Wallpaper* blurred, or *Dusk*), the messages, **Wait for Done** (the break waits for you to click Done instead of
 ending by itself), **Keep Mac awake** during breaks (long breaks only by default), and **Show battery**.
@@ -86,9 +87,11 @@ ending by itself), **Keep Mac awake** during breaks (long breaks only by default
 
 - **Relaxed**: Skip any time.
 - **Balanced** (the default): Skip unlocks after a few seconds, shown as a filling ring.
-- **Strict**: no Skip; snooze within the limits only.
+- **Strict**: no Skip and no Snooze. A short break has only *Lock screen*, and the break keeps counting while the Mac
+  is locked. You can still pause sustau before a break.
 
-**Snooze limits** (Settings › Discipline): how many snoozes a day and in a row; 0 means no limit. Once you're out,
+**Snooze limits** (Settings › Discipline): how many snoozes a day and in a row; 0 means no limit (Strict
+has none, whatever the limits). Once you're out,
 the snooze buttons go and the panel says why. **End break on long breaks** sets how much of a long break must pass
 before *End break* appears: 50 %, 80 % (the default), or never.
 

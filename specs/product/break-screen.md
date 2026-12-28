@@ -54,7 +54,8 @@ The break screen fades in and out.
 **Scope** v1
 
 **Skip**, **Snooze ▾** (+1 / +5 min) and **End break**, which depends on the break:
-- **short breaks** never show it (ending a 20 s break early saves nothing; Skip and Snooze remain, under DSC-1);
+- **short breaks** never show it (ending a 20 s break early saves nothing; Skip and Snooze remain, under DSC-1:
+  neither in Strict);
 - **long breaks** show it once the share set in DSC-6 has passed, and then it **replaces Skip** (one way out at a
   time) and counts as taken;
 - **your break types** always show it (TYP-5).

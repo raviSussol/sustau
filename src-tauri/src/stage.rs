@@ -342,8 +342,12 @@ impl Stage {
                 let payload = json!({ "kind": "heads-up", "next": m.kind, "length": length, "secs": m.secs,
                     "total": lead, "canSnooze": m.can_snooze, "snoozeOut": m.snooze_out.as_ref().map(|x| x.render(self.lang())), "canSkip": m.can_skip,
                     "preview": false });
+                // DSC-3: sent again with other buttons while it's up, it doesn't chime again
+                let up = self.toast.as_ref().is_some_and(|x| x.kind == ToastKind::HeadsUp && !x.preview);
                 self.show_toast(t, ToastKind::HeadsUp, false, payload, m.secs, lead, s);
-                self.cue(Cue::HeadsUp, s);
+                if !up {
+                    self.cue(Cue::HeadsUp, s);
+                }
             }
             Effect::HideToast => {
                 // (the keep-awake warning's Got it is a plain dismiss)
@@ -1048,7 +1052,7 @@ impl Stage {
     /// The engine said no: shake the break screen's button and say why next to the cursor (NOT-5).
     fn refused(&mut self, intent: &Intent, reason: &Text, s: &Settings) {
         let limit = matches!(intent, Intent::Snooze { .. })
-            && matches!(reason.key, "reason.noSnoozesToday" | "reason.noSnoozesSession");
+            && matches!(reason.key, "reason.noSnoozesToday" | "reason.noSnoozesSession" | "reason.strictNoSnooze");
         let reason = reason.render(self.lang());
         self.emit("reject", json!({ "reason": reason, "intent": intent }));
         if limit && !s.not_snooze_limit {
@@ -1173,7 +1177,7 @@ impl Stage {
         };
         if lead > 0 {
             let payload = json!({ "kind": "heads-up", "next": kind, "length": length.max(DEMO_BREAK) / SEC,
-                "secs": lead / SEC, "total": lead / SEC, "canSnooze": true, "canSkip": hold.is_some(), "preview": true });
+                "secs": lead / SEC, "total": lead / SEC, "canSnooze": hold.is_some(), "canSkip": hold.is_some(), "preview": true });
             self.show_toast(t, ToastKind::HeadsUp, true, payload, lead / SEC, lead / SEC, s);
             self.cue(Cue::HeadsUp, s);
             self.script = Some(sc);
@@ -1196,7 +1200,7 @@ impl Stage {
             kind: if own.is_some() { BreakKind::Own } else { sc.kind },
             secs: if own.as_ref().is_some_and(|o| o.open) { 0 } else { sc.length / SEC },
             skip_in: if own.is_some() { None } else { sc.hold.map(ceil_secs) },
-            can_snooze: own.is_none(),
+            can_snooze: own.is_none() && sc.hold.is_some(), // DSC-1: no hold is Strict
             own,
         };
         let view = self.view(&b, s, true);

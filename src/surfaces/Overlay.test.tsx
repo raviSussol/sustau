@@ -57,6 +57,16 @@ test("Esc closes the break screen's snooze menu without skipping", async () => {
   expect(calls("engine_intent")).toEqual([]);
 });
 
+/// Proves DSC-3 AC6.
+test("in Strict a short break only offers Lock screen", async () => {
+  answers.get_break = { view: { ...view("dusk"), kind: "short", skipIn: null, canSnooze: false, lockButton: true },
+                        progress: { ...progress, skipIn: null, canEnd: false } };
+  answers.get_settings = {};
+  render(() => <Overlay />);
+  await screen.findByText("Rest your eyes");
+  expect([...document.querySelectorAll(".actions button")].map((b) => b.textContent)).toEqual(["Lock screen"]);
+});
+
 /// Proves BRK-13 AC3.
 test("the break screen shows the battery as told and follows a change", async () => {
   answers.get_break = { view: view("dusk"), progress, battery: { percent: 64, charging: false, low: false } };

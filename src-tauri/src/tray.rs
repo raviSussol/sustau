@@ -42,6 +42,27 @@ pub struct MenuModel {
     holding: Option<String>,
 }
 
+/// Which of the menu's rows can be used now. Applied when this changes, whatever the icon does (DSC-3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MenuState {
+    take: bool,
+    snooze: bool,
+    pause: bool,
+    resume: bool,
+}
+
+impl MenuState {
+    pub fn of(st: &Status) -> MenuState {
+        let paused = st.phase == "paused";
+        MenuState {
+            take: st.phase != "break",
+            snooze: st.snoozes_left != Some(0) && matches!(st.phase.as_str(), "working" | "held" | "break"),
+            pause: !paused && st.phase != "break",
+            resume: paused,
+        }
+    }
+}
+
 impl MenuModel {
     pub fn of(lang: Lang, s: &Settings, st: &Status) -> MenuModel {
         MenuModel {
@@ -168,15 +189,15 @@ fn menu<M: Manager<Wry>>(app: &M, model: &MenuModel) -> tauri::Result<(Menu<Wry>
 }
 
 /// The right-click menu again, for new break types or a reminder (on the main thread, like all menu work).
-pub fn rebuild(app: &AppHandle, model: &MenuModel, st: &Status) {
-    let (h, model, st) = (app.clone(), model.clone(), st.clone());
+pub fn rebuild(app: &AppHandle, model: &MenuModel, state: MenuState) {
+    let (h, model) = (app.clone(), model.clone());
     let _ = app.run_on_main_thread(move || {
         let Some(tray) = h.tray_by_id(ID) else { return };
         match menu(&h, &model) {
             Ok((m, items)) => {
                 let _ = tray.set_menu(Some(m));
                 *ITEMS.lock().unwrap_or_else(|p| p.into_inner()) = Some(items);
-                set_menu_state(&h, &st);
+                apply(state);
             }
             Err(e) => eprintln!("[tray] menu: {e}"),
         }
@@ -219,15 +240,17 @@ pub fn set_icon(app: &AppHandle, icon: Icon) {
     }
 }
 
-pub fn set_menu_state(_app: &AppHandle, st: &Status) {
+/// Grey the rows that can't be used (on the main thread, in turn with [`rebuild`]).
+pub fn set_menu_state(app: &AppHandle, state: MenuState) {
+    let _ = app.run_on_main_thread(move || apply(state));
+}
+
+fn apply(state: MenuState) {
     if let Some(i) = ITEMS.lock().unwrap_or_else(|p| p.into_inner()).as_ref() {
-        let paused = st.phase == "paused";
-        let _ = i.take.set_enabled(st.phase != "break");
-        let _ = i.resume.set_enabled(paused);
-        let _ = i.pause.set_enabled(!paused && st.phase != "break");
-        let _ = i
-            .snooze
-            .set_enabled(st.snoozes_left != Some(0) && matches!(st.phase.as_str(), "working" | "held" | "break"));
+        let _ = i.take.set_enabled(state.take);
+        let _ = i.snooze.set_enabled(state.snooze);
+        let _ = i.pause.set_enabled(state.pause);
+        let _ = i.resume.set_enabled(state.resume);
     }
 }
 
@@ -448,6 +471,29 @@ mod tests {
             ..Status::default()
         };
         assert_ne!(MenuModel::of(EN, &s, &st), m, "a reminder changes the menu");
+    }
+
+    /// Proves DSC-3 AC7.
+    #[test]
+    fn the_menus_snooze_greys_as_soon_as_there_is_none() {
+        let left = |n| Status { snoozes_left: n, ..st("working", 754) };
+        let (some, none, unlimited) = (left(Some(1)), left(Some(0)), left(None));
+        assert!(MenuState::of(&some).snooze && MenuState::of(&unlimited).snooze);
+        assert!(!MenuState::of(&none).snooze);
+        // nothing else about the menu bar says so: the state has to be followed by itself
+        for mode in [MenuBar::IconTime, MenuBar::Icon, MenuBar::Time] {
+            assert_eq!(Icon::of(&some, mode), Icon::of(&none, mode));
+        }
+        let s = Settings::default();
+        assert_eq!(MenuModel::of(EN, &s, &some), MenuModel::of(EN, &s, &none));
+        // the other rows follow the phase
+        let on = |phase| {
+            let m = MenuState::of(&st(phase, 0));
+            (m.take, m.snooze, m.pause, m.resume)
+        };
+        assert_eq!(on("working"), (true, true, true, false));
+        assert_eq!(on("break"), (false, true, false, false));
+        assert_eq!(on("paused"), (true, false, false, true));
     }
 
     /// Proves APP-11 AC4 (the menu bar's side: the menu, its tooltip and the hold's reason).

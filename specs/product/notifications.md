@@ -37,7 +37,7 @@ applies (TYP-9a).
 ### NOT-5 · Snooze limit
 **Scope** v1 · **Default** on
 
-A cursor pill, "No snoozes left today", when a snooze is refused.
+A cursor pill, "No snoozes left today" (in Strict, "Strict mode: breaks can't be snoozed"), when a snooze is refused.
 
 **Settings** `notSnoozeLimit`
 

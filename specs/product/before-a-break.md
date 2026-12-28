@@ -10,7 +10,7 @@ A break never arrives out of nowhere: a heads-up a minute before, then the last 
 A toast *L* before a break. Its heading names the coming break ("Almost time" / "Long break soon"), the time left
 counts down with rolling digits, and its buttons are **Start now** and the snooze group **+1 · +5 · +15 min**,
 always shown; × appears on hover or focus. Out of snoozes (DSC-2/3), the snooze group's place says so instead: "No
-snoozes left today".
+snoozes left today". In Strict (DSC-1) there's no snooze group, only **Start now**.
 
 *L* is at most half the interval, so 60 s breaks with a 60 s heads-up show it 30 s before rather than all the
 time; the setting's row says so when the cap applies. If the break moves out of reach while the toast is up (a
