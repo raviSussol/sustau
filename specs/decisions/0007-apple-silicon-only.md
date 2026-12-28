@@ -1,6 +1,7 @@
 # 0007 · Release builds for Apple silicon only
 
-**Status** Accepted · 2026-12-08 · **Applies to** the release build ([release](../design/release.md))
+**Status** Accepted · 2026-12-08, partly superseded by [0012](0012-macos-14-minimum.md) (the minimum macOS) ·
+**Applies to** the release build ([release](../design/release.md))
 
 ## Context
 

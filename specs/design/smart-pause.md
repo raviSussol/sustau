@@ -27,7 +27,7 @@ queue (utility QoS for the polled ones); nothing blocks the main thread.
 
 | Event | Source | When |
 |---|---|---|
-| `mic` | CoreAudio: `DeviceIsRunningSomewhere` per input device; the process object list and `IsRunningInput` per process (a second app joining is seen); transport type virtual / aggregate | listeners |
+| `mic` | CoreAudio: `DeviceIsRunningSomewhere` per input device; the process object list and `IsRunningInput` per process (macOS 14.2+; a second app joining is seen); transport type virtual / aggregate | listeners |
 | `camera` | CoreMediaIO `DeviceIsRunningSomewhere` per device, and the device list | listeners |
 | `assertions` | `IOPMCopyAssertionsByProcess`, display-awake types only (`PreventUserIdleDisplaySleep`, and `NoDisplaySleepAssertion`, its old name, still used by Chrome and Firefox), not sustau's own | every 5 s |
 | `front` | `NSWorkspace.frontmostApplication` (sustau itself is none); full screen = a layer-0 window of its pid whose bounds match a display's within 2 pt (`CGWindowListCopyWindowInfo`, bounds only, never titles) | app or Space change, again 1.5 s later, every 5 s |

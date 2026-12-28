@@ -117,6 +117,14 @@ from it on, *Install and restart* brings the next.
 - [x] **Strict without snooze** (DSC-1, DSC-3): the engine refuses it, and the surfaces stop offering it
   ([ADR 0011](decisions/0011-strict-has-no-snooze.md))
 
+### macOS 14
+
+- [x] **Spec**: ADR 0012, Platforms, SMP-1's note on 14.0 and 14.1
+- [x] **The minimum**: 14.0 in the bundle, the build script and the Swift package
+- [ ] **Hand test** on an Apple silicon Mac running macOS 14: the panel, toast and break screen, locking the screen,
+  Smart Pause, launch at login, shortcuts, and *Install and restart*
+- **Done when:** the hand test passes on macOS 14
+
 ## Windows
 
 ### M8 — Windows platform layer

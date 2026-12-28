@@ -23,7 +23,8 @@ done. Design: [design/smart-pause.md](../design/smart-pause.md).
 A call holds breaks: any microphone in use, named after the app using it ("Microphone in use · Zoom"); several apps
 are each a hold of their own. A helper process counts as its app (Google Chrome Helper is Google Chrome). macOS's
 own helpers that listen along with any recording (speech recognition) are named only when no app is recording, so
-they can still be excluded. When the app can't be told, the reason is just "Microphone in use".
+they can still be excluded. When the app can't be told, the reason is just "Microphone in use". On macOS 14.0 and
+14.1 it never can: a call still holds, and *Never for these apps* has no effect.
 
 The hold starts after the microphone has been in use for 5 s and ends 3 s after it stops, so a short blip
 doesn't hold and a short gap doesn't let go. A second app joining a call already holding shows after the same 3 s.
@@ -39,7 +40,7 @@ devices (BlackHole, Loopback, a meeting app's own device) that can stay on witho
 - **AC1** A microphone in use holds after 5 s, named per app; several apps hold separately; with no app known the hold has no name. → test `crates/sustau-core/src/smart/tests.rs::the_mic_holds_per_app_or_for_the_mic_when_unknown`
 - **AC2** The hold ends 3 s after the microphone stops; a blip off and on doesn't end it; a second app joining shows after 3 s. → test `crates/sustau-core/src/smart/tests.rs::the_mic_waits_5s_to_hold_and_3s_to_let_go`
 - **AC3** macOS's own helpers are named only when no app is recording. → test `crates/sustau-core/src/smart/tests.rs::macos_helpers_are_named_only_when_no_app_records`
-- **AC4** An excluded app doesn't hold; other apps recording still do. → test `crates/sustau-core/src/smart/tests.rs::excluded_apps_dont_hold`
+- **AC4** An excluded app doesn't hold; other apps recording still do, and so does a call whose app can't be told. → test `crates/sustau-core/src/smart/tests.rs::excluded_apps_dont_hold`
 - **AC5** Excluding an app applies to a call already holding. → test `crates/sustau-core/src/smart/tests.rs::an_exclusion_applies_to_a_call_already_holding`
 - **AC6** Virtual devices don't hold by default and do when the setting is off. → test `crates/sustau-core/src/smart/tests.rs::virtual_devices_can_be_ignored`
 - **AC7** With the microphone signal off, a call doesn't hold. → test `crates/sustau-core/src/engine/tests.rs::a_disabled_signal_doesnt_hold`

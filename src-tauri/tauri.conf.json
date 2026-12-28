@@ -24,6 +24,6 @@
       "../NOTICE": "NOTICE",
       "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
     },
-    "macOS": { "minimumSystemVersion": "15.0", "signingIdentity": "-" }
+    "macOS": { "minimumSystemVersion": "14.0", "signingIdentity": "-" }
   }
 }
