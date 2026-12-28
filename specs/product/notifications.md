@@ -44,7 +44,7 @@ A cursor pill, "No snoozes left today" (in Strict, "Strict mode: breaks can't be
 **Acceptance**
 
 - **AC1** A refused snooze says why. → test `crates/sustau-core/src/engine/tests.rs::the_heads_up_says_why_it_cant_snooze`
-- **AC2** Snoozing from the menu with none left shows the pill at the cursor; shaking the mouse dismisses it. → manual
+- **AC2** Snoozing with the shortcut with none left shows the pill at the cursor; shaking the mouse dismisses it. → manual
 
 ### NOT-6 · Overtime nudge
 **Scope** v1.x · **Default** off
