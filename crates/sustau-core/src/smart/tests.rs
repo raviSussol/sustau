@@ -62,6 +62,7 @@ fn excluded_apps_dont_hold() {
     assert!(mic_holds(&call(&[zoom()]), &s).is_empty());
     let dictation = AppRef::new("com.apple.SpeechRecognitionCore", "Dictation");
     assert_eq!(mic_holds(&call(&[dictation, chrome()]), &s), BTreeSet::from([Hold::Microphone(Some(chrome()))]));
+    assert_eq!(mic_holds(&call(&[]), &s), BTreeSet::from([Hold::Microphone(None)]), "as on macOS 14.0 and 14.1");
 }
 
 /// Proves SMP-1 AC6.

@@ -40,7 +40,7 @@ devices (BlackHole, Loopback, a meeting app's own device) that can stay on witho
 - **AC1** A microphone in use holds after 5 s, named per app; several apps hold separately; with no app known the hold has no name. → test `crates/sustau-core/src/smart/tests.rs::the_mic_holds_per_app_or_for_the_mic_when_unknown`
 - **AC2** The hold ends 3 s after the microphone stops; a blip off and on doesn't end it; a second app joining shows after 3 s. → test `crates/sustau-core/src/smart/tests.rs::the_mic_waits_5s_to_hold_and_3s_to_let_go`
 - **AC3** macOS's own helpers are named only when no app is recording. → test `crates/sustau-core/src/smart/tests.rs::macos_helpers_are_named_only_when_no_app_records`
-- **AC4** An excluded app doesn't hold; other apps recording still do. → test `crates/sustau-core/src/smart/tests.rs::excluded_apps_dont_hold`
+- **AC4** An excluded app doesn't hold; other apps recording still do, and so does a call whose app can't be told. → test `crates/sustau-core/src/smart/tests.rs::excluded_apps_dont_hold`
 - **AC5** Excluding an app applies to a call already holding. → test `crates/sustau-core/src/smart/tests.rs::an_exclusion_applies_to_a_call_already_holding`
 - **AC6** Virtual devices don't hold by default and do when the setting is off. → test `crates/sustau-core/src/smart/tests.rs::virtual_devices_can_be_ignored`
 - **AC7** With the microphone signal off, a call doesn't hold. → test `crates/sustau-core/src/engine/tests.rs::a_disabled_signal_doesnt_hold`

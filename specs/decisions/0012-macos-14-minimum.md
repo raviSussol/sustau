@@ -16,8 +16,8 @@ sustau needed macOS 15, and people who want it are on macOS 14. Nothing in the a
 ## Decision
 
 - The minimum is macOS 14.0, still on Apple silicon only (ADR 0007).
-- On macOS 14.0 and 14.1 a call holds without the app's name, and *Never for these apps* has no effect. sustau
-  doesn't warn about it: updating macOS brings it back.
+- On macOS 14.0 and 14.1 a call holds without the app's name, and the microphone's *Never for these apps* has no
+  effect. sustau doesn't warn about it: updating macOS brings it back.
 - Building from source still needs macOS 15 or later: the code uses the macOS 26 SDK, and the Xcode that has it
   doesn't run on macOS 14.
 
