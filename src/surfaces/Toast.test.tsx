@@ -88,3 +88,17 @@ test("the new-version toast offers Install and restart only when the version can
   screen.getByText("Install and restart").click();
   expect(calls("install_update")).toHaveLength(1);
 });
+
+/// Proves DSC-3 AC4.
+test("in Strict the heads-up only offers Start now", async () => {
+  render(() => <Toast />);
+  await flush();
+  emit("toast", { ...HEADS_UP, canSnooze: false, snoozeOut: null, canSkip: false });
+  await flush();
+  expect([...document.querySelectorAll(".foot button")].map((b) => b.textContent)).toEqual(["Start now"]);
+  expect(document.querySelector(".snooze-out")).toBeNull();
+  // out of snoozes is another matter: it says why
+  emit("toast", { ...HEADS_UP, canSnooze: false, snoozeOut: "No snoozes left today" });
+  await flush();
+  expect(document.querySelector(".snooze-out")?.textContent).toBe("No snoozes left today");
+});

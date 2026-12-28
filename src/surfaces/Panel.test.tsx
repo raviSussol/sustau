@@ -113,3 +113,26 @@ test("with Ask before quitting off, Quit quits at once", async () => {
   expect(calls("panel_action")).toEqual([{ action: "quit-now" }]);
   expect(document.querySelector("[role='alertdialog']")).toBeNull();
 });
+
+/// Proves DSC-3 AC3.
+test("in Strict the Snooze row says why and offers the strictness, not the limit", async () => {
+  await previewAnswers();
+  const why = "Strict mode: breaks can't be snoozed";
+  answers.get_settings = { ...(answers.get_settings as object), strictness: "strict" };
+  render(() => <Panel />);
+  await flush(10);
+  emit("panel-open", {});
+  emit("status", { phase: "working", next: 278, nextLong: false, held: null, paused: 0, breakLeft: null, snoozesLeft: 0, snoozeOut: why,
+                   worked: 2820, breaks: 3, interval: 1200, breakFor: 20, longFor: 300 });
+  await flush(10);
+  const tile = document.querySelector<HTMLElement>("[data-nav=snooze]")!;
+  expect(tile.textContent).toContain("not in Strict");
+  tile.click();
+  await flush();
+  expect(document.querySelector(".subs .why")?.textContent).toBe(why);
+  expect(document.querySelector("[data-nav=snooze5]")).toBeNull();
+  const link = document.querySelector<HTMLElement>("[data-nav=discipline]")!;
+  expect(link.textContent).toBe("Change strictness");
+  link.click();
+  expect(calls("panel_action").at(-1)).toEqual({ action: "discipline" });
+});

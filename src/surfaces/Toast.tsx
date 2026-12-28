@@ -18,7 +18,7 @@ import "./toast.css";
 type Action = { id: string; label: string; intent: Intent; primary?: boolean; reveal?: string; link?: string; command?: string };
 type ToastSpec = { variant: string; icon: string; eyebrow: string; title: string;
                    countdown?: boolean; animate?: boolean; undoSecs?: number; actions: Action[];
-                   /** Snooze buttons, in minutes, as one group on the left; greyed out with the reason when out. */
+                   /** Snooze buttons, in minutes, as one group on the left; when out, the reason in its place. */
                    snooze?: number[]; snoozeOut?: string;
                    /** What ×, Esc and a swipe mean (default: dismiss), and how the toast says so. */
                    close?: { intent: Intent; label: string } };
@@ -38,8 +38,9 @@ export function toastSpec(m: ToastModel): ToastSpec {
         variant: "heads-up", icon: "mark", eyebrow: long ? t("toast.headsUp.longSoon") : t("toast.headsUp.almost"), title: t("toast.headsUp.title"),
         countdown: true, animate: true,
         actions: [{ id: "start", label: t("toast.headsUp.startNow"), primary: true, intent: { intent: "start-now" } }],
-        // Out of snoozes (DSC-2/3): the snooze group's place says so, so the buttons don't just look broken
-        snooze: [1, 5, 15], snoozeOut: m.canSnooze ? undefined : m.snoozeOut ?? t("break.hintNoSnoozes"),
+        // Out of snoozes (DSC-2/3): the snooze group's place says so, so the buttons don't just look broken. No reason
+        // means there's no snoozing at all (Strict, DSC-1): only Start now
+        snooze: m.canSnooze ? [1, 5, 15] : undefined, snoozeOut: m.canSnooze ? undefined : m.snoozeOut ?? undefined,
       };
     }
     case "welcome":

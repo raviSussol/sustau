@@ -81,6 +81,7 @@ struct UiModel { phase /* working | held | paused | off-hours | break | away */,
 | Away | input, absence ≥ *R* | Working, stretch reset | WelcomeBack; the natural break is recorded on *Fresh start* or after 20 s (ADB-4/5) |
 | Working, Away | WillSleep, ScreenLocked | Away { since: now } | (SCH-8) |
 | InBreak | `Skip` before the hold has passed, or in Strict | InBreak | Reject "Skip unlocks in Ns" (DSC-1) |
+| any but an own run | `Snooze` in Strict | unchanged | Reject "Strict mode: breaks can't be snoozed" (DSC-1) |
 | InBreak | `Skip`, `EndEarly` (as BRK-5 allows), `Snooze` (within limits) | Working | DismissBreak, Record |
 | InBreak | `LockScreen` | InBreak | LockScreen; locked time counts toward the break (ADB-6) |
 | InBreak | elapsed ≥ length | Working (or overtime, BRK-6) | DismissBreak(Completed), PlaySound, KeepAwake(false) |
@@ -95,6 +96,9 @@ limits count per 04:00 day and per session (until a break completes).
 - **Snooze** moves a showing or due break to *N minutes from now*; with nothing showing (menu, shortcut) it pushes
   the next break back by *N*. Either way it counts as active time, so the menu-bar countdown simply shows the
   snooze. The engine keeps how far snoozes moved the count (`snoozed_by`), so a new interval can take them back.
+  In Strict (DSC-1) `snoozes_left` is 0 whatever the limits, and the heads-up's `can_snooze` is false with no
+  `snooze_out`: there's nothing to offer or explain. Choosing or leaving Strict while the heads-up is up sends
+  `ShowToast` again with the new buttons; the stage doesn't chime for one that's already showing.
 - **Skip**, before or during a break, uses up that break's place (DSC-7); snooze counts don't reset.
 - **Holds** also silence the heads-up and countdown while they last; when they clear, the cooldown doubles as the
   heads-up. Held time is its own `held` segment.

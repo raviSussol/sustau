@@ -30,6 +30,8 @@ snap panel-ready panel '__emit("status",{phase:"working",next:278,nextLong:false
 snap panel-snooze panel "$STATUS $(CLICK '[data-nav=snooze]')" 340 452 "$GLASS"
 # out of snoozes (DSC-2/3): the row says why
 snap panel-snooze-out panel '__emit("status",{phase:"working",next:278,nextLong:false,held:null,paused:0,breakLeft:null,snoozesLeft:0,snoozeOut:"No snoozes left until you take a break",worked:2820,breaks:3,interval:1200,breakFor:20,longFor:300});'" $(CLICK '[data-nav=snooze]')" 340 452 "$GLASS"
+# Strict (DSC-3): the row says so, and offers the strictness
+snap panel-snooze-strict panel "setTimeout(() => { __emit('settings', { ...window.__MOCK__.get_settings, strictness: 'strict' }); __emit('status',{phase:'working',next:278,nextLong:false,held:null,paused:0,breakLeft:null,snoozesLeft:0,snoozeOut:\"Strict mode: breaks can't be snoozed\",worked:2820,breaks:3,interval:1200,breakFor:20,longFor:300}); $(CLICK '[data-nav=snooze]') }, 200);" 340 452 "$GLASS"
 snap panel-away panel '__emit("status",{phase:"away",next:754,nextLong:false,held:null,paused:0,breakLeft:null,snoozesLeft:2,worked:2820,breaks:3,interval:1200,breakFor:20,longFor:300,awayFor:100,freshAt:180});' 340 452 "$GLASS"
 snap panel-away-fresh panel '__emit("status",{phase:"away",next:754,nextLong:false,held:null,paused:0,breakLeft:null,snoozesLeft:2,worked:2820,breaks:3,interval:1200,breakFor:20,longFor:300,awayFor:412,freshAt:180});' 340 452 "$GLASS"
 snap panel-own panel '__emit("status",{phase:"break",next:1200,nextLong:false,held:null,paused:0,breakLeft:-1325,snoozesLeft:2,worked:2820,breaks:3,interval:1200,breakFor:20,longFor:300,own:{id:"stepping-out",name:"Stepping out",icon:"door",open:true},ready:null});' 340 452 "$GLASS"
@@ -40,6 +42,8 @@ HU='{kind:"heads-up",next:"short",length:20,secs:42,total:60,canSnooze:true,canS
 snap toast toast "__emit('toast',$HU); __emit('toast-tick',{secs:42,total:60});" 420 116 "$GLASS"
 snap toast-hover toast "__emit('toast',$HU); __emit('toast-tick',{secs:42,total:60}); __emit('toast-hover',{inside:true});" 420 116 "$GLASS"
 snap toast-long toast '__emit("toast",{kind:"heads-up",next:"long",length:300,secs:58,total:60,canSnooze:false,snoozeOut:"No snoozes left today",canSkip:false,preview:false}); __emit("toast-tick",{secs:58,total:60}); __emit("toast-key",{key:true});' 420 116 "$GLASS"
+# Strict (DSC-1/3): nothing but Start now
+snap toast-strict toast '__emit("toast",{kind:"heads-up",next:"short",length:20,secs:42,total:60,canSnooze:false,canSkip:false,preview:false}); __emit("toast-tick",{secs:42,total:60});' 420 116 "$GLASS"
 snap toast-welcome toast '__emit("toast",{kind:"welcome",awaySecs:262,long:false,undoSecs:20,preview:false});' 420 116 "$GLASS"
 snap toast-ready toast '__emit("toast",{kind:"ready",id:"lunch",name:"Lunch",icon:"fork",preview:false});' 420 116 "$GLASS"
 snap toast-welcome-long toast '__emit("toast",{kind:"welcome",awaySecs:2820,long:true,undoSecs:20,preview:false}); setTimeout(() => window.dispatchEvent(new Event("focus")), 200);' 420 116 "$GLASS"
@@ -57,7 +61,7 @@ brk() { echo "__emit('break',{view:{kind:'$1',secs:$2,skipIn:$3,canSnooze:$4,own
 snap overlay overlay "$(brk short 20 5 true frosted false 2 3 false false)" 1200 750 "$DESK"
 snap overlay-skip overlay "$(brk short 20 5 true frosted false 17 0 false false)" 1200 750 "$DESK"
 snap overlay-overtime overlay "$(brk long 300 5 true frosted false 374 0 true true)" 1200 750 "$DESK"
-snap overlay-strict-dusk overlay "$(brk long 300 null true dusk true 40 null false false) setTimeout(() => document.querySelector('.snooze button').click(), 300);" 1200 750 "$DESK"
+snap overlay-strict-dusk overlay "$(brk long 300 null false dusk true 40 null false false)" 1200 750 "$DESK"
 snap overlay-long-end overlay "$(brk long 300 5 true frosted false 250 0 true false)" 1200 750 "$DESK"
 # the battery beside the clock (BRK-13): on battery, low, charging, and none (plugged in and full, or no battery)
 BAT() { echo "setTimeout(() => __emit('battery',$1), 200);"; }

@@ -5,6 +5,12 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- **Strict means no snoozing either** (Settings › Discipline): the break screen and the heads-up have no snooze, the
+  menu's is greyed, and the panel and the shortcut say why. Before, Strict only took Skip away. If you use Strict
+  and want to snooze within limits, choose Balanced.
+
 ## [1.2.0] - 2026-12-19
 
 Updates that install themselves, and work hours that can differ by day.

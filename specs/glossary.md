@@ -15,7 +15,7 @@ The words the specs and the code use, with one meaning each. In the UI some have
 | **Cycle** | The count of rhythm breaks toward the next long one. |
 | **Day** | From 04:00 to 04:00 local time, so a late evening counts toward the day it began. |
 | **Fresh start** | After an absence of at least *R*, the stretch starts over and the time away is recorded as a natural break. |
-| **Heads-up** | The toast before a rhythm break, with Snooze and *Start now*. |
+| **Heads-up** | The toast before a rhythm break, with *Start now* and, except in Strict, Snooze. |
 | **Hold** | Something Smart Pause sees that keeps breaks back: the microphone, the camera, video, a full-screen app, an app you chose. While a hold is on you count as present. |
 | **Intent** | What the person asked for (Skip, Snooze, Start now…), sent from the UI to the engine, which decides. |
 | **Long break** | Every *n*-th rhythm break, longer (5 min by default). |
@@ -28,10 +28,10 @@ The words the specs and the code use, with one meaning each. In the UI some have
 | **Rhythm break** | A short or long break from the interval, as opposed to a break type. |
 | **Session** | From one completed break to the next; per-session snooze limits count in it. |
 | **Skip hold** | The seconds at the start of a break before Skip works (Balanced). |
-| **Snooze** | Put a break off by some minutes; limited per day and per session. |
+| **Snooze** | Put a break off by some minutes; limited per day and per session, and never in Strict. |
 | **Stage** | The part of the app that turns the engine's effects into surfaces and sounds. |
 | **Stretch** | Continuous screen time between breaks or absences. |
-| **Strictness** | How easy a break is to skip: Relaxed, Balanced, Strict. |
+| **Strictness** | How easy a break is to skip or snooze: Relaxed, Balanced, Strict. |
 | **Surface** | Anything sustau puts on screen: a toast, the countdown, the break screen, the panel, a check-in, a cursor pill, the window. |
 | **Toast** | sustau's own small pop-up at the top of the screen, never a macOS notification. |
 | **Welcome back** | The toast after a fresh start: *Fresh start* or *Keep going*, 20 s. |

@@ -570,6 +570,68 @@ fn skip_waits_for_the_hold() {
     assert!(rejection(&sim.user(Intent::Skip)).unwrap().starts_with("Strict"));
 }
 
+/// Proves DSC-1 AC4.
+#[test]
+fn strict_never_snoozes() {
+    const WHY: Option<&str> = Some("Strict mode: breaks can't be snoozed");
+    // no limits: Strict refuses all the same
+    let mut sim = with(|s| (s.strictness, s.snooze_per_day, s.snooze_per_session) = (Strictness::Strict, 0, 0));
+    // with nothing showing (menu, shortcut)
+    sim.work(5 * MIN);
+    assert_eq!(rejection(&sim.user(Intent::Snooze { minutes: 5 })).as_deref(), WHY);
+    assert_eq!((sim.ui().next_in, sim.ui().snoozed), (15 * 60, false));
+    assert_eq!((sim.ui().snoozes_left, en(&sim.ui().snooze_out).as_deref()), (Some(0), WHY), "the panel says why");
+    // from the heads-up, which has nothing to offer and nothing to explain
+    sim.work(14 * MIN + 10 * SEC);
+    let t = toasts(&sim.take());
+    assert_eq!((t[0].can_snooze, t[0].snooze_out.clone()), (false, None));
+    assert_eq!(rejection(&sim.user(Intent::Snooze { minutes: 15 })).as_deref(), WHY);
+    // the break comes on time, and stays
+    assert!(sim.work_until(MIN, is_break));
+    assert_near(when(&sim, is_break).unwrap(), 20 * MIN, SEC);
+    assert!(!breaks(&sim.take())[0].can_snooze);
+    assert_eq!(rejection(&sim.user(Intent::Snooze { minutes: 1 })).as_deref(), WHY);
+    assert_eq!(sim.ui().phase, "break");
+    assert!(!events(&sim).iter().any(|e| matches!(e, Event::Snoozed { .. })));
+}
+
+/// Proves DSC-3 AC5.
+#[test]
+fn the_heads_up_follows_a_change_of_strictness() {
+    let mut sim = fresh();
+    sim.work(19 * MIN + 10 * SEC);
+    assert!(toasts(&sim.take())[0].can_snooze);
+    let mut change = |strictness| {
+        let mut s = sim.engine.settings().clone();
+        s.strictness = strictness;
+        toasts(&sim.send(Input::SettingsChanged(Box::new(s))))
+    };
+    let t = change(Strictness::Strict);
+    assert_eq!((t.len(), t[0].secs, t[0].can_snooze, t[0].can_skip), (1, 50, false, false));
+    assert!(change(Strictness::Strict).is_empty(), "nothing changed: not sent again");
+    assert!(change(Strictness::Relaxed)[0].can_snooze);
+    assert!(change(Strictness::Balanced).is_empty(), "the same buttons: not sent again");
+    // once it's gone, a change doesn't bring it back
+    sim.user(Intent::DismissToast);
+    let mut s = sim.engine.settings().clone();
+    s.strictness = Strictness::Strict;
+    assert!(toasts(&sim.send(Input::SettingsChanged(Box::new(s)))).is_empty());
+}
+
+/// Proves DSC-1 AC5.
+#[test]
+fn strict_keeps_a_snooze_already_taken() {
+    let mut sim = fresh();
+    sim.work(19 * MIN + 10 * SEC);
+    sim.user(Intent::Snooze { minutes: 5 });
+    let mut s = sim.engine.settings().clone();
+    s.strictness = Strictness::Strict;
+    sim.send(Input::SettingsChanged(Box::new(s)));
+    assert_eq!((sim.ui().next_in, sim.ui().snoozed), (5 * 60, true));
+    assert!(rejection(&sim.user(Intent::Snooze { minutes: 5 })).is_some());
+    assert_eq!(sim.ui().next_in, 5 * 60);
+}
+
 /// DSC-7: a skip uses up the break's place.
 /// Proves DSC-7 AC1.
 #[test]
