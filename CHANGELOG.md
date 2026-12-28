@@ -5,6 +5,10 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-28
+
+sustau on macOS 14, and a Strict that means it.
+
 ### Added
 
 - **sustau runs on macOS 14 Sonoma**, as well as macOS 15 and later, still on Apple silicon Macs. On macOS 14.0 and

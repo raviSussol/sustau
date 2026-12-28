@@ -112,7 +112,7 @@ from it on, *Install and restart* brings the next.
 - **Done when:** on a `SUSTAU_FAST=1` build with *Same hours every day* off, a day's own short hours show Off hours
   in the menu bar outside them
 
-## Next
+## v1.3
 
 - [x] **Strict without snooze** (DSC-1, DSC-3): the engine refuses it, and the surfaces stop offering it
   ([ADR 0011](decisions/0011-strict-has-no-snooze.md))
