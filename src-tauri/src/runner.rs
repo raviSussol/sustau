@@ -565,7 +565,6 @@ impl Runner {
         let line = match what {
             "mic" => {
                 sig.mic = serde_json::from_value(raw.clone()).unwrap_or_default();
-                let on = raw["active"].as_bool().unwrap_or(false);
                 self.seen_mic.extend(sig.mic.apps.iter().cloned());
                 let devices: Vec<String> = sig
                     .mic
@@ -573,7 +572,12 @@ impl Runner {
                     .iter()
                     .map(|d| if d.is_virtual { format!("{} (virtual)", d.name) } else { d.name.clone() })
                     .collect();
-                format!("mic {} {:?} on {:?}", if on { "on" } else { "off" }, names(&sig.mic.apps), devices)
+                let state = match (sig.mic.in_use(), devices.is_empty()) {
+                    (true, _) => "on",
+                    (false, false) => "playing only",
+                    (false, true) => "off",
+                };
+                format!("mic {state} {:?} helpers {:?} on {devices:?}", names(&sig.mic.apps), names(&sig.mic.daemons))
             }
             "camera" => {
                 sig.camera = raw["active"].as_bool().unwrap_or(false);
@@ -615,7 +619,7 @@ impl Runner {
         let video: Vec<&AppRef> =
             sig.assertions.iter().filter(|a| smart::is_video(a)).filter_map(|a| a.app.as_ref()).collect();
         let value = json!({
-            "mic": { "active": !sig.mic.devices.is_empty(), "apps": sig.mic.apps, "devices": sig.mic.devices },
+            "mic": { "active": sig.mic.in_use(), "apps": sig.mic.apps, "devices": sig.mic.devices },
             "camera": sig.camera,
             "video": video,
             "front": sig.front,

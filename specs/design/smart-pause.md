@@ -40,13 +40,19 @@ assertion is named by the process it was made on behalf of (`AssertionOnBehalfOf
 asserted by WebKit for Safari's WebContent process. WebKit processes outside any app count as Safari's when Safari is
 open. Microphone users under `/System` or `/usr` outside any app are reported separately as `daemons`.
 
+**Playing or recording.** `DeviceIsRunningSomewhere` is about the whole device: one with a microphone and a speaker
+in one is running while it only plays. `apps_known` says macOS has the process list (14.2+), so a running device
+with no `apps` and no `daemons` is only playing, and `Mic::in_use()` is false. Without the list a running device
+counts as in use.
+
 ## Contracts
 
 **Events** (JSON through `smEmit`, parsed by `NativeEvent::Smart { what, raw }`):
 
 ```jsonc
 mic:        { "active": true, "devices": [{ "name": "MacBook Pro Microphone", "virtual": false }],
-              "apps": [{ "id": "us.zoom.xos", "name": "zoom.us" }], "daemons": [{ "id": "corespeechd", "name": "corespeechd" }] }
+              "apps": [{ "id": "us.zoom.xos", "name": "zoom.us" }], "daemons": [{ "id": "corespeechd", "name": "corespeechd" }],
+              "apps_known": true }
 camera:     { "active": true, "devices": ["FaceTime HD Camera"] }
 front:      { "app": { "id": "com.apple.Safari", "name": "Safari" } | null, "fullscreen": false }
 apps:       { "running": [{ "id": "…", "name": "…" }] }

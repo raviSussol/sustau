@@ -16,7 +16,7 @@ fn mic_dev(name: &str, is_virtual: bool) -> MicDevice {
     MicDevice { name: name.into(), is_virtual }
 }
 fn call(apps: &[AppRef]) -> Mic {
-    Mic { devices: vec![mic_dev("MacBook Pro Microphone", false)], apps: apps.to_vec(), daemons: vec![] }
+    Mic { devices: vec![mic_dev("MacBook Pro Microphone", false)], apps: apps.to_vec(), ..Mic::default() }
 }
 fn video(app: Option<AppRef>, process: &str, kind: &str, name: &str) -> Assertion {
     Assertion { pid: 1, process: process.into(), kind: kind.into(), name: name.into(), app }
@@ -52,6 +52,30 @@ fn macos_helpers_are_named_only_when_no_app_records() {
     assert_eq!(mic_holds(&alone, &s), BTreeSet::from([Hold::Microphone(Some(speech))]), "so it can be excluded");
 }
 
+/// Proves SMP-1 AC10.
+#[test]
+fn a_device_only_playing_sound_doesnt_hold() {
+    let s = Settings::default();
+    // a speakerphone: one device with a microphone and a speaker, "running" for either
+    let speakerphone = Mic { devices: vec![mic_dev("Speakerphone", false)], apps_known: true, ..Mic::default() };
+    assert!(!speakerphone.in_use());
+    let mut sm = Smart::new();
+    sm.sig.mic = speakerphone.clone();
+    assert_eq!(sm.update(0, &s), None);
+    assert_eq!(sm.update(60_000, &s), None, "however long it plays");
+    // a call on it holds, and so does one of macOS's own helpers listening
+    let zoom_on_it = Mic { apps: vec![zoom()], ..speakerphone.clone() };
+    assert!(zoom_on_it.in_use());
+    assert_eq!(mic_holds(&zoom_on_it, &s), BTreeSet::from([Hold::Microphone(Some(zoom()))]));
+    let speech = AppRef::new("corespeechd", "corespeechd");
+    let listening = Mic { daemons: vec![speech.clone()], ..speakerphone.clone() };
+    assert_eq!(mic_holds(&listening, &s), BTreeSet::from([Hold::Microphone(Some(speech))]));
+    // macOS 14.0 and 14.1 can't tell playing from recording: it holds rather than interrupt a call
+    let cant_tell = Mic { apps_known: false, ..speakerphone };
+    assert!(cant_tell.in_use());
+    assert_eq!(mic_holds(&cant_tell, &s), BTreeSet::from([Hold::Microphone(None)]));
+}
+
 /// Proves SMP-1 AC4.
 #[test]
 fn excluded_apps_dont_hold() {
@@ -70,12 +94,12 @@ fn excluded_apps_dont_hold() {
 fn virtual_devices_can_be_ignored() {
     let mut s = Settings::default();
     assert!(s.smart_ignore_virtual, "on by default");
-    let loopback = Mic { devices: vec![mic_dev("BlackHole 2ch", true)], apps: vec![zoom()], daemons: vec![] };
+    let loopback = Mic { devices: vec![mic_dev("BlackHole 2ch", true)], apps: vec![zoom()], ..Mic::default() };
     assert!(mic_holds(&loopback, &s).is_empty());
     let both = Mic {
         devices: vec![mic_dev("BlackHole 2ch", true), mic_dev("AirPods", false)],
         apps: vec![zoom()],
-        daemons: vec![],
+        ..Mic::default()
     };
     assert_eq!(mic_holds(&both, &s).len(), 1);
     s.smart_ignore_virtual = false;
