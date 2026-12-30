@@ -125,6 +125,10 @@ from it on, *Install and restart* brings the next.
   Smart Pause, launch at login, shortcuts, and *Install and restart*
 - **Done when:** the hand test passes on macOS 14
 
+### Fixes
+
+- [x] **Playing isn't recording** (SMP-1): a speakerphone or headset that only plays sound doesn't hold breaks
+
 ## Windows
 
 ### M8 — Windows platform layer

@@ -26,6 +26,10 @@ own helpers that listen along with any recording (speech recognition) are named 
 they can still be excluded. When the app can't be told, the reason is just "Microphone in use". On macOS 14.0 and
 14.1 it never can: a call still holds, and *Never for these apps* has no effect.
 
+Playing sound isn't using the microphone, even on a device that has a microphone and a speaker in one (a USB
+headset, a speakerphone): with nobody recording there's no hold, and sustau's own sounds never cause one. macOS 14.0
+and 14.1 can't tell the two apart on such a device, so there it holds.
+
 The hold starts after the microphone has been in use for 5 s and ends 3 s after it stops, so a short blip
 doesn't hold and a short gap doesn't let go. A second app joining a call already holding shows after the same 3 s.
 
@@ -46,6 +50,8 @@ devices (BlackHole, Loopback, a meeting app's own device) that can stay on witho
 - **AC7** With the microphone signal off, a call doesn't hold. → test `crates/sustau-core/src/engine/tests.rs::a_disabled_signal_doesnt_hold`
 - **AC8** A Zoom, Meet and FaceTime call each hold with the app's name; AirPods count like the built-in microphone. → manual
 - **AC9** With a virtual microphone in use, there's no hold while *Ignore virtual microphones* is on, and a hold within 5 s of turning it off. → manual
+- **AC10** A device that's running with nobody recording doesn't hold; an app or a macOS helper recording on it does, and so does one where macOS can't tell. → test `crates/sustau-core/src/smart/tests.rs::a_device_only_playing_sound_doesnt_hold`
+- **AC11** On macOS 14.2 or later, with a USB speakerphone or headset as the sound output, neither music nor sustau's own sounds hold a break; a call on it does. → manual
 
 ### SMP-2 · Camera in use
 **Scope** v1 · **Default** off

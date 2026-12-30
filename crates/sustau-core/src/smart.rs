@@ -50,6 +50,17 @@ pub struct Mic {
     pub apps: Vec<AppRef>,
     /// macOS's own processes recording (`corespeechd` joins whenever an app records): named only when no app is.
     pub daemons: Vec<AppRef>,
+    /// macOS can tell who's recording (14.2+), so none listed means nobody is.
+    pub apps_known: bool,
+}
+
+impl Mic {
+    /// SMP-1: something is recording. A device with a microphone and a speaker in one (a headset, a speakerphone)
+    /// also runs while it only plays sound, sustau's own included; then nobody is recording.
+    pub fn in_use(&self) -> bool {
+        let unknown = !self.apps_known;
+        !self.devices.is_empty() && (unknown || !self.apps.is_empty() || !self.daemons.is_empty())
+    }
 }
 
 /// SMP-3, NOT-4: a power assertion some process holds.
@@ -100,10 +111,10 @@ const KEEP_AWAKE_WORDS: [&str; 8] =
     ["caffeine", "amphetamine", "keepingyouawake", "lungo", "theine", "jiggl", "mousemover", "movemouse"];
 
 /// SMP-1: the microphone holds for each app recording (not excluded), or for "the microphone" when the apps
-/// can't be told; only while a device that counts is running.
+/// can't be told; only while a device that counts is running, and not when it's only playing sound.
 pub fn mic_holds(m: &Mic, s: &Settings) -> BTreeSet<Hold> {
     let counts = m.devices.iter().any(|d| !(d.is_virtual && s.smart_ignore_virtual));
-    if !counts {
+    if !counts || !m.in_use() {
         return BTreeSet::new();
     }
     let named = if m.apps.is_empty() { &m.daemons } else { &m.apps };

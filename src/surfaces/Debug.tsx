@@ -8,7 +8,7 @@ type DebugState = {
   /** Smart Pause: the signals as observed, the holds in effect (mic delays applied), typing as last told. */
   smart: {
     signals: {
-      mic: { devices: { name: string; virtual: boolean }[]; apps: Ref[]; daemons: Ref[] };
+      mic: { devices: { name: string; virtual: boolean }[]; apps: Ref[]; daemons: Ref[]; apps_known: boolean };
       camera: boolean;
       assertions: { process: string; type: string; name: string; app: Ref | null }[];
       front: { app: Ref | null; fullscreen: boolean };
@@ -51,7 +51,7 @@ export function Debug() {
           <Row title="Screen locked by"><code>{x().locked.length ? x().locked.join(", ") : "—"}</code></Row>
           <Row title="Microphone" sub="Holds after 5 s on, lets go 3 s after off">
             <code>{x().smart.signals.mic.devices.length
-              ? `on ${x().smart.signals.mic.devices.map((d) => d.name + (d.virtual ? " (virtual)" : "")).join(", ")} · ${names(x().smart.signals.mic.apps) || names(x().smart.signals.mic.daemons) || "app unknown"}`
+              ? `on ${x().smart.signals.mic.devices.map((d) => d.name + (d.virtual ? " (virtual)" : "")).join(", ")} · ${names(x().smart.signals.mic.apps) || names(x().smart.signals.mic.daemons) || (x().smart.signals.mic.apps_known ? "nobody recording" : "app unknown")}`
               : "off"}</code>
           </Row>
           <Row title="Camera"><code>{x().smart.signals.camera ? "on" : "off"}</code></Row>

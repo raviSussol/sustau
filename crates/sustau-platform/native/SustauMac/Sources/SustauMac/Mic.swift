@@ -3,7 +3,8 @@ import Foundation
 
 /// SMP-1, microphone in use: CoreAudio "is running somewhere" per input device, plus per-app attribution from
 /// the process objects (macOS 14.2+), each with its own listener so a second app joining a running device is
-/// noticed. Each running device says whether it's virtual (or an aggregate). No permission needed.
+/// noticed. A device with a microphone and a speaker in one also runs while it only plays; `apps_known` lets Rust
+/// tell that from a recording. Each running device says whether it's virtual (or an aggregate). No permission needed.
 /// The on/off delays, exclusions and the ignore-virtual setting are applied in Rust (`sustau_core::smart`).
 final class MicMonitor {
     static let shared = MicMonitor()
@@ -84,7 +85,9 @@ final class MicMonitor {
         let running = inputs.filter { u32($0, kAudioDevicePropertyDeviceIsRunningSomewhere) != 0 }
         let me = ProcessInfo.processInfo.processIdentifier
         var apps: [[String: String]] = [], daemons: [[String: String]] = []
-        for p in ids(system, kAudioHardwarePropertyProcessObjectList) where u32(p, kAudioProcessPropertyIsRunningInput) != 0 {
+        // sustau is itself an audio client, so where macOS has the list (14.2+) it's never empty
+        let procs = ids(system, kAudioHardwarePropertyProcessObjectList)
+        for p in procs where u32(p, kAudioProcessPropertyIsRunningInput) != 0 {
             let pid = Int32(bitPattern: u32(p, kAudioProcessPropertyPID))
             if pid == me { continue }
             let bundle = str(p, kAudioProcessPropertyBundleID)
@@ -102,6 +105,7 @@ final class MicMonitor {
             "all_inputs": inputs.compactMap { str($0, kAudioObjectPropertyName) },
             "apps": apps,
             "daemons": daemons,
+            "apps_known": !procs.isEmpty,
         ]
         let key = "\(payload)"
         if key != last { last = key; smEmit("mic", payload) }

@@ -5,6 +5,13 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Playing sound no longer looks like a call.** With a headset or speakerphone that has its microphone and speaker in
+  one, sustau's own heads-up sound could hold the break as "Microphone in use", again and again, so it never came.
+  On macOS 14.0 and 14.1, which can't tell playing from recording, update macOS or turn off Settings › Smart Pause ›
+  Microphone in use.
+
 ## [1.3.0] - 2026-12-28
 
 sustau on macOS 14, and a Strict that means it.
