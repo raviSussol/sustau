@@ -5,6 +5,10 @@ versions: [semantic](https://semver.org/) ([release](specs/design/release.md)).
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-30
+
+Breaks come again when your headset or speakerphone plays sound.
+
 ### Fixed
 
 - **Playing sound no longer looks like a call.** With a headset or speakerphone that has its microphone and speaker in
